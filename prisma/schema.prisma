@@ -3,8 +3,13 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  // Migrations precisam de conexão direta: a DATABASE_URL do Neon na Vercel
+  // é pooled (PgBouncer) e o advisory lock do Prisma dá timeout nela (P1002).
+  // A integração Neon/Vercel fornece DATABASE_URL_UNPOOLED automaticamente;
+  // localmente, use a mesma URL do Docker (ver .env.example).
+  directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
 model User {

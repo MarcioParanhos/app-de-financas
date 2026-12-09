@@ -22,10 +22,10 @@
   "name": "app-de-financas",
   "private": true,
   "scripts": {
-    "build": "prisma generate && prisma migrate deploy && next build",
+    "build": "node scripts/build.mjs",
     "dev": "next dev",
     "lint": "next lint",
-    "postinstall": "prisma generate",
+    "postinstall": "node scripts/prisma-generate.mjs",
     "start": "next start"
   },
   "version": "1.0.0"

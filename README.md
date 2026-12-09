@@ -26,8 +26,8 @@ Abra http://localhost:3000 e crie sua conta.
 2. Na Vercel, clique em **Add New → Project** e importe o repositório.
 3. Em **Settings → Environment Variables**, adicione:
    - `SESSION_SECRET` — uma frase longa e aleatória (ex.: gerada em um gerador de senhas).
-4. Na aba **Storage** do projeto na Vercel, crie um banco **Neon Postgres** e conecte ao projeto. Isso cria a variável `DATABASE_URL` automaticamente.
-5. Faça o deploy. O comando de build (`prisma generate && prisma migrate deploy && next build`) cria as tabelas no banco durante o build.
+4. Na aba **Storage** do projeto na Vercel, crie um banco **Neon Postgres** e conecte ao projeto. Isso cria as variáveis `DATABASE_URL` (pooled, usada pelo app) e `DATABASE_URL_UNPOOLED` (direta, usada pelas migrations) automaticamente.
+5. Faça o deploy. O comando de build (`node scripts/build.mjs`) gera o Prisma Client, aplica as migrations pela conexão direta e compila o Next.js, criando as tabelas no banco durante o build.
 
 Depois do deploy, abra a URL do app no celular e use **Instalar app** (menu do Chrome) para adicionar à tela inicial como PWA.
 
@@ -35,7 +35,8 @@ Depois do deploy, abra a URL do app no celular e use **Instalar app** (menu do C
 
 | Variável | Descrição |
 | --- | --- |
-| `DATABASE_URL` | Conexão PostgreSQL (local via Docker ou Neon na Vercel) |
+| `DATABASE_URL` | Conexão PostgreSQL do app (local via Docker ou Neon pooled na Vercel) |
+| `DATABASE_URL_UNPOOLED` | Conexão direta usada pelas migrations (local: mesma URL do Docker; na Vercel a integração do Neon cria sozinha) |
 | `SESSION_SECRET` | Segredo usado para assinar o cookie de sessão |
 
 ## Estrutura
