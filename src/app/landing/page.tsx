@@ -3,15 +3,16 @@ import {
   IconAlertTriangle,
   IconArrowRight,
   IconBellRinging,
-  IconBuildingBank,
   IconChartBar,
   IconCheck,
+  IconChevronDown,
   IconCreditCard,
   IconDeviceMobile,
   IconFileTypePdf,
   IconListCheck,
   IconLock,
   IconReceipt,
+  IconSparkles,
   IconTarget,
   IconTrendingUp,
   IconUserCheck,
@@ -29,13 +30,7 @@ const APP_URL = "https://app.myfinzy.com.br";
 function Logo({ size = 40 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 512 512" aria-hidden="true" className="shrink-0">
-      <defs>
-        <linearGradient id="myfinzy-logo" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#ff7a1a" />
-          <stop offset="1" stopColor="#e85d04" />
-        </linearGradient>
-      </defs>
-      <rect width="512" height="512" rx="112" fill="url(#myfinzy-logo)" />
+      <rect width="512" height="512" rx="112" fill="#f06414" />
       <path
         d="M110 372V150l92 118 54-70 54 70 92-118v222"
         fill="none"
@@ -51,11 +46,21 @@ function Logo({ size = 40 }: { size?: number }) {
 
 // Celular desenhado em CSS com uma tela ilustrativa do app.
 // Os valores são fictícios, só para mostrar como o MyFinzy funciona.
-function Phone({ title, children }: { title: string; children: React.ReactNode }) {
+function Phone({
+  title,
+  caption,
+  className = "",
+  children,
+}: {
+  title: string;
+  caption?: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
   return (
-    <figure className="mx-auto w-full max-w-[290px]">
-      <div className="rounded-[2.2rem] border border-black/60 bg-[#101215] p-2.5 shadow-2xl shadow-black/30">
-        <div className="overflow-hidden rounded-[1.8rem] bg-[#101215] text-[#f4f1ea]">
+    <figure className={`w-full max-w-[300px] ${className}`}>
+      <div className="rounded-[2.4rem] border border-white/15 bg-[#0b0c0f] p-2.5 shadow-[0_35px_70px_-25px_rgba(0,0,0,0.65)]">
+        <div className="overflow-hidden rounded-[2rem] bg-[#101215] text-[#f4f1ea]">
           <div className="flex items-center justify-between px-5 pt-4">
             <div className="flex items-center gap-2">
               <Logo size={22} />
@@ -66,9 +71,16 @@ function Phone({ title, children }: { title: string; children: React.ReactNode }
           <div className="space-y-3 px-4 pb-5 pt-4">{children}</div>
         </div>
       </div>
-      <figcaption className="mt-3 text-center text-sm font-semibold" style={{ color: "var(--text)" }}>
-        {title}
-      </figcaption>
+      {caption ? (
+        <figcaption className="mt-5 text-center">
+          <span className="font-display block text-base font-bold" style={{ color: "var(--text)" }}>
+            {title}
+          </span>
+          <span className="mt-1 block text-sm leading-relaxed" style={{ color: "var(--dim)" }}>
+            {caption}
+          </span>
+        </figcaption>
+      ) : null}
     </figure>
   );
 }
@@ -78,7 +90,7 @@ function BalanceScreen() {
     <>
       <div className="rounded-3xl bg-[#1a1d22] p-4">
         <p className="text-[11px] text-[#9aa0ab]">Sobra prevista no mês</p>
-        <p className="font-display text-[26px] font-extrabold leading-tight">R$ 1.350,00</p>
+        <p className="font-display text-[27px] font-extrabold leading-tight">R$ 1.350,00</p>
         <div className="mt-3 grid grid-cols-3 gap-2 text-center">
           {[
             ["Entra", "R$ 5.200", "#2dd4bf"],
@@ -108,7 +120,10 @@ function BalanceScreen() {
           ["Fatura do cartão", "Vence dia 10", "R$ 750,00"],
           ["Energia", "Vence dia 15", "R$ 180,00"],
         ].map(([name, detail, value]) => (
-          <div key={name} className="flex items-center justify-between border-t border-[#2e323b] py-2 first:border-t-0">
+          <div
+            key={name}
+            className="flex items-center justify-between gap-2 border-t border-[#2e323b] py-2 first:border-t-0"
+          >
             <div>
               <p className="text-[12px] font-semibold">{name}</p>
               <p className="text-[10px] text-[#9aa0ab]">{detail}</p>
@@ -151,10 +166,10 @@ function BillsScreen() {
             <IconCheck size={15} stroke={3} />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[13px] font-semibold">{name}</p>
-            <p className="truncate text-[10px] text-[#9aa0ab]">{detail}</p>
+            <p className="text-[13px] font-semibold leading-snug">{name}</p>
+            <p className="text-[10px] leading-snug text-[#9aa0ab]">{detail}</p>
           </div>
-          <p className="font-display text-[12px] font-bold">{value}</p>
+          <p className="font-display shrink-0 text-[12px] font-bold">{value}</p>
         </div>
       ))}
       <p className="px-1 text-[10px] leading-relaxed text-[#9aa0ab]">
@@ -177,7 +192,7 @@ function CardsScreen() {
         </div>
         <p className="mt-3 text-[10px] text-white/80">Fatura do mês · vence dia 10</p>
         <p className="font-display text-[24px] font-extrabold leading-tight">R$ 750,00</p>
-        <div className="mt-3 flex gap-2 text-[10px] font-semibold">
+        <div className="mt-3 flex flex-wrap gap-2 text-[10px] font-semibold">
           <span className="rounded-full bg-black/30 px-2.5 py-1.5">Informar fatura</span>
           <span className="rounded-full bg-black/30 px-2.5 py-1.5">Parcelamento</span>
           <span className="rounded-full bg-white px-2.5 py-1.5 text-[#4338ca]">Marcar paga</span>
@@ -189,12 +204,15 @@ function CardsScreen() {
           ["Celular", "Parcela 3 de 10", "R$ 150,00/mês"],
           ["Geladeira", "Parcela 7 de 12", "R$ 220,00/mês"],
         ].map(([name, detail, value]) => (
-          <div key={name} className="flex items-center justify-between border-t border-[#2e323b] py-2 first:border-t-0">
+          <div
+            key={name}
+            className="flex items-center justify-between gap-2 border-t border-[#2e323b] py-2 first:border-t-0"
+          >
             <div>
               <p className="text-[12px] font-semibold">{name}</p>
               <p className="text-[10px] text-[#9aa0ab]">{detail}</p>
             </div>
-            <p className="font-display text-[12px] font-bold">{value}</p>
+            <p className="font-display shrink-0 text-[12px] font-bold">{value}</p>
           </div>
         ))}
         <p className="mt-1 text-[10px] leading-relaxed text-[#9aa0ab]">
@@ -205,26 +223,29 @@ function CardsScreen() {
   );
 }
 
-const FEATURES = [
+const PAINS = [
+  {
+    icon: IconReceipt,
+    title: "A fatura sempre surpreende?",
+    text: "Registre cada cartão e cada parcelamento. Você enxerga a fatura do mês antes de ela vencer, sem susto.",
+  },
+  {
+    icon: IconBellRinging,
+    title: "Esquece vencimento e paga juros?",
+    text: "O MyFinzy destaca o que está atrasado, vence hoje ou nos próximos dias, direto na tela inicial.",
+  },
   {
     icon: IconChartBar,
-    title: "Balanço do mês",
-    text: "Quanto entra, quanto sai e quanto você guarda, em caixinhas simples de entender. Sem planilha e sem conta de cabeça.",
+    title: "Não sabe quanto sobra de verdade?",
+    text: "Entra, sai e você guarda, em caixinhas claras. A sobra do mês aparece sem planilha e sem conta de cabeça.",
   },
+];
+
+const FEATURES = [
   {
     icon: IconListCheck,
     title: "Contas fixas e variáveis",
     text: "Aluguel, energia, internet, mercado… Marque como paga com um toque e veja o que ainda falta no mês.",
-  },
-  {
-    icon: IconCreditCard,
-    title: "Cartões e parcelamentos",
-    text: "Informe a fatura de cada cartão e registre compras parceladas: cada parcela cai na fatura do mês certo, automaticamente.",
-  },
-  {
-    icon: IconBellRinging,
-    title: "Alertas de vencimento",
-    text: "O MyFinzy avisa o que está atrasado, vence hoje ou nos próximos dias, para você não pagar juros por esquecimento.",
   },
   {
     icon: IconTarget,
@@ -234,12 +255,12 @@ const FEATURES = [
   {
     icon: IconTrendingUp,
     title: "Investimentos",
-    text: "Caixinha, cofrinho ou onde você guarda seu dinheiro: registre o saldo e o aporte do mês, já descontado da sobra.",
+    text: "Caixinha, cofrinho ou onde você guarda seu dinheiro: saldo e aporte do mês, já descontados da sobra.",
   },
   {
     icon: IconFileTypePdf,
     title: "PDF completo do mês",
-    text: "Baixe um relatório detalhado e colorido com receitas, contas, cartões, metas e investimentos do mês.",
+    text: "Baixe um relatório detalhado e colorido com receitas, contas, cartões, metas e investimentos.",
   },
   {
     icon: IconDeviceMobile,
@@ -265,124 +286,367 @@ const DIFFERENTIALS = [
     text: "Você informa os valores que quiser. Nada é puxado da sua conta bancária e seus dados ficam só na sua conta do app.",
   },
   {
-    icon: IconReceipt,
+    icon: IconSparkles,
     title: "Direto ao ponto",
     text: "Nada de telas complicadas: abra, veja a sobra do mês e o que vence em seguida. Em segundos você sabe onde está.",
   },
 ];
 
+const FAQS = [
+  {
+    q: "Preciso conectar minha conta do banco?",
+    a: "Não. Você informa os valores que quiser acompanhar — contas, faturas, metas e investimentos. Nada é puxado da sua conta bancária.",
+  },
+  {
+    q: "Funciona no celular?",
+    a: "Sim. O MyFinzy abre pelo navegador e pode ser adicionado à tela inicial, funcionando como um aplicativo em tela cheia, sem baixar de loja. Também funciona no computador.",
+  },
+  {
+    q: "Outra pessoa consegue ver minhas finanças?",
+    a: "Não. Cada pessoa cria a própria conta com e-mail e senha e enxerga apenas as próprias informações.",
+  },
+  {
+    q: "Como começo?",
+    a: "Abra o app, crie sua conta com e-mail e senha e cadastre suas receitas, contas e cartões. Em minutos você já vê a sobra do seu mês.",
+  },
+];
+
+function SectionHeading({
+  eyebrow,
+  title,
+  text,
+  dark = false,
+}: {
+  eyebrow: string;
+  title: React.ReactNode;
+  text?: string;
+  dark?: boolean;
+}) {
+  return (
+    <div className="mx-auto max-w-3xl text-center">
+      <p
+        className="font-display text-xs font-extrabold uppercase tracking-[0.22em]"
+        style={{ color: dark ? "#2dd4bf" : "var(--teal)" }}
+      >
+        {eyebrow}
+      </p>
+      <h2
+        className="font-display mt-3 text-3xl font-extrabold leading-tight sm:text-4xl"
+        style={dark ? { color: "#f4f1ea" } : undefined}
+      >
+        {title}
+      </h2>
+      {text ? (
+        <p className="mt-4 text-base leading-relaxed sm:text-lg" style={{ color: dark ? "#9aa0ab" : "var(--dim)" }}>
+          {text}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export default function LandingPage() {
   return (
-    <main style={{ background: "var(--bg)", color: "var(--text)" }}>
-      {/* Topo */}
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-5">
-        <div className="flex items-center gap-2.5">
-          <Logo size={38} />
-          <span className="font-display text-xl font-extrabold">MyFinzy</span>
-        </div>
-        <a
-          href={APP_URL}
-          className="inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-bold text-white shadow-sm"
-          style={{ background: "var(--accent)" }}
-        >
-          Abrir o app <IconArrowRight size={16} />
-        </a>
-      </header>
-
+    <main className="overflow-x-clip" style={{ background: "var(--bg)", color: "var(--text)" }}>
       {/* Hero */}
-      <section className="mx-auto grid w-full max-w-6xl items-center gap-10 px-5 pb-16 pt-6 md:grid-cols-2 md:pt-12">
-        <div>
-          <p
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold"
-            style={{ background: "var(--teal-soft)", color: "var(--teal)" }}
-          >
-            <IconDeviceMobile size={14} /> Direto no seu celular, sem instalar de loja
-          </p>
-          <h1 className="font-display mt-5 text-4xl font-extrabold leading-[1.08] sm:text-5xl">
-            Saiba quanto sobra no seu mês, <span style={{ color: "var(--accent)" }}>sem complicação</span>.
-          </h1>
-          <p className="mt-5 max-w-xl text-lg leading-relaxed" style={{ color: "var(--dim)" }}>
-            O MyFinzy junta suas contas, cartões, metas e investimentos num só lugar e mostra, de forma
-            simples, quanto entra, quanto sai e quanto você guarda a cada mês.
-          </p>
-          <div className="mt-7 flex flex-wrap items-center gap-3">
+      <section
+        className="relative text-[#f4f1ea]"
+        style={{
+          background:
+            "radial-gradient(900px 520px at 88% -10%, rgba(255,122,26,0.34), transparent 62%), radial-gradient(760px 520px at -12% 108%, rgba(45,212,191,0.22), transparent 60%), linear-gradient(160deg, #171a20 0%, #101215 58%, #0c0e11 100%)",
+        }}
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-[0.14]"
+          style={{
+            backgroundImage:
+              "linear-gradient(rgba(244,241,234,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(244,241,234,0.5) 1px, transparent 1px)",
+            backgroundSize: "56px 56px",
+            maskImage: "radial-gradient(ellipse 90% 70% at 50% 0%, black, transparent)",
+            WebkitMaskImage: "radial-gradient(ellipse 90% 70% at 50% 0%, black, transparent)",
+          }}
+        />
+        <div className="relative mx-auto w-full max-w-7xl px-5">
+          <header className="flex items-center justify-between py-6">
+            <div className="flex items-center gap-2.5">
+              <Logo size={40} />
+              <span className="font-display text-xl font-extrabold">MyFinzy</span>
+            </div>
+            <nav className="hidden items-center gap-8 text-sm font-semibold text-[#c9cdd6] md:flex">
+              <a href="#telas" className="transition hover:text-white">
+                O app
+              </a>
+              <a href="#funcionalidades" className="transition hover:text-white">
+                Funcionalidades
+              </a>
+              <a href="#como-funciona" className="transition hover:text-white">
+                Como funciona
+              </a>
+              <a href="#duvidas" className="transition hover:text-white">
+                Dúvidas
+              </a>
+            </nav>
             <a
               href={APP_URL}
-              className="inline-flex items-center gap-2 rounded-full px-6 py-3.5 font-display text-base font-bold text-white shadow-md"
-              style={{ background: "var(--accent)" }}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#ff7a1a] px-4 py-2.5 text-sm font-bold text-white shadow-[0_12px_30px_-10px_rgba(255,122,26,0.8)] transition hover:bg-[#ff8a3d] sm:px-5"
             >
-              Começar agora <IconArrowRight size={18} />
+              Abrir o app <IconArrowRight size={16} />
             </a>
-            <a
-              href="#funcionalidades"
-              className="inline-flex items-center gap-2 rounded-full border px-6 py-3.5 font-display text-base font-bold"
-              style={{ borderColor: "var(--border)", background: "var(--surface)", color: "var(--text)" }}
-            >
-              Ver como funciona
-            </a>
+          </header>
+
+          <div className="grid items-center gap-14 pb-20 pt-8 lg:grid-cols-[1.05fr_0.95fr] lg:pb-28 lg:pt-14">
+            <div className="text-center lg:text-left">
+              <p className="inline-flex items-center gap-2 rounded-full border border-[#2dd4bf]/40 bg-[#0c2b28]/80 px-4 py-2 text-xs font-bold text-[#5eead4] sm:text-sm">
+                <IconSparkles size={16} /> Grátis para começar · sem conectar no banco
+              </p>
+              <h1 className="font-display mx-auto mt-6 max-w-2xl text-[2.6rem] font-extrabold leading-[1.04] sm:text-6xl lg:mx-0 lg:text-[4.2rem]">
+                Descubra para onde seu dinheiro vai —{" "}
+                <span className="bg-gradient-to-r from-[#ff7a1a] via-[#ffb27a] to-[#2dd4bf] bg-clip-text text-transparent">
+                  e quanto sobra.
+                </span>
+              </h1>
+              <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-[#c9cdd6] lg:mx-0">
+                Contas, cartões, parcelamentos, metas e investimentos num só lugar. O MyFinzy mostra quanto
+                entra, quanto sai e quanto você guarda, direto no seu celular.
+              </p>
+              <div className="mt-9 flex flex-col items-center gap-3 sm:flex-row sm:justify-center lg:justify-start">
+                <a
+                  href={APP_URL}
+                  className="font-display inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#ff7a1a] to-[#e85d04] px-8 py-4 text-base font-extrabold text-white shadow-[0_20px_40px_-14px_rgba(255,122,26,0.85)] transition hover:-translate-y-0.5 hover:shadow-[0_26px_46px_-14px_rgba(255,122,26,0.9)] sm:w-auto"
+                >
+                  Começar agora <IconArrowRight size={19} />
+                </a>
+                <a
+                  href="#telas"
+                  className="font-display inline-flex w-full items-center justify-center gap-2 rounded-full border border-white/25 bg-white/5 px-8 py-4 text-base font-bold text-white backdrop-blur transition hover:bg-white/10 sm:w-auto"
+                >
+                  Ver o app por dentro
+                </a>
+              </div>
+              <ul className="mt-9 flex flex-col items-center gap-x-7 gap-y-2.5 text-sm font-medium text-[#c9cdd6] sm:flex-row sm:flex-wrap sm:justify-center lg:justify-start">
+                {[
+                  "Conta com e-mail e senha em menos de 1 minuto",
+                  "Suas finanças só na sua conta",
+                  "Celular e computador",
+                ].map((item) => (
+                  <li key={item} className="flex items-center gap-2">
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#0d9488] text-white">
+                      <IconCheck size={12} stroke={3.5} />
+                    </span>
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Composição de celulares */}
+            <div className="relative mx-auto w-full max-w-[560px]">
+              <div
+                aria-hidden="true"
+                className="absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#ff7a1a]/25 blur-3xl"
+              />
+              <div className="relative flex items-end justify-center">
+                <Phone
+                  title="Contas do mês"
+                  className="z-0 -mr-16 hidden w-[240px] shrink-0 -rotate-6 opacity-95 sm:block lg:-mr-20"
+                >
+                  <BillsScreen />
+                </Phone>
+                <Phone title="Balanço do mês" className="relative z-10 w-[300px] shrink-0">
+                  <BalanceScreen />
+                </Phone>
+                <Phone
+                  title="Cartões"
+                  className="z-0 -ml-16 hidden w-[240px] shrink-0 rotate-6 opacity-95 sm:block lg:-ml-20"
+                >
+                  <CardsScreen />
+                </Phone>
+              </div>
+              <div className="absolute -left-2 top-10 z-20 hidden items-center gap-2.5 rounded-2xl bg-white px-4 py-3 text-[#1b1d21] shadow-2xl md:flex">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#d7f0ec] text-[#0d9488]">
+                  <IconTarget size={19} />
+                </span>
+                <span>
+                  <span className="font-display block text-sm font-extrabold leading-tight">Meta em 68%</span>
+                  <span className="block text-xs text-[#6d6a61]">viagem quase lá</span>
+                </span>
+              </div>
+              <div className="absolute -right-2 bottom-16 z-20 hidden items-center gap-2.5 rounded-2xl bg-white px-4 py-3 text-[#1b1d21] shadow-2xl md:flex">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#fdeadd] text-[#e85d04]">
+                  <IconFileTypePdf size={19} />
+                </span>
+                <span>
+                  <span className="font-display block text-sm font-extrabold leading-tight">PDF do mês</span>
+                  <span className="block text-xs text-[#6d6a61]">relatório completo</span>
+                </span>
+              </div>
+            </div>
           </div>
-          <ul className="mt-7 space-y-2 text-sm" style={{ color: "var(--dim)" }}>
-            {[
-              "Crie sua conta com e-mail e senha em menos de um minuto",
-              "Suas finanças ficam só na sua conta, ninguém mais vê",
-              "Funciona no celular e no computador, pelo navegador",
-            ].map((item) => (
-              <li key={item} className="flex items-start gap-2">
-                <IconCheck size={17} className="mt-0.5 shrink-0" style={{ color: "var(--teal)" }} />
-                {item}
-              </li>
-            ))}
-          </ul>
         </div>
-        <Phone title="Balanço do mês">
-          <BalanceScreen />
-        </Phone>
+      </section>
+
+      {/* Faixa de benefícios */}
+      <section className="bg-gradient-to-r from-[#e85d04] via-[#ff7a1a] to-[#0d9488] text-white">
+        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-center gap-x-8 gap-y-2 px-5 py-4 text-center">
+          {["Contas do mês", "Cartões e parcelamentos", "Alertas de vencimento", "Metas", "Investimentos", "PDF completo"].map(
+            (item) => (
+              <span key={item} className="font-display flex items-center gap-2 text-sm font-bold">
+                <IconCheck size={16} stroke={3} /> {item}
+              </span>
+            ),
+          )}
+        </div>
+      </section>
+
+      {/* Dores que ele resolve */}
+      <section className="mx-auto w-full max-w-7xl px-5 py-20">
+        <SectionHeading
+          eyebrow="Você se reconhece?"
+          title="Chega de fechar o mês no escuro"
+          text="Se o dinheiro some e você não sabe para onde foi, o problema não é você: é falta de uma visão clara do mês."
+        />
+        <div className="mt-12 grid gap-5 md:grid-cols-3">
+          {PAINS.map(({ icon: Icon, title, text }) => (
+            <article
+              key={title}
+              className="rounded-[1.8rem] border p-7 shadow-[0_18px_40px_-28px_rgba(27,29,33,0.45)] transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_28px_50px_-26px_rgba(27,29,33,0.5)]"
+              style={{ background: "var(--surface)", borderColor: "var(--border)" }}
+            >
+              <span
+                className="inline-flex h-[52px] w-[52px] items-center justify-center rounded-2xl"
+                style={{ background: "var(--accent-soft)", color: "var(--accent)" }}
+              >
+                <Icon size={26} />
+              </span>
+              <h3 className="font-display mt-5 text-xl font-extrabold leading-snug">{title}</h3>
+              <p className="mt-2.5 leading-relaxed" style={{ color: "var(--dim)" }}>
+                {text}
+              </p>
+            </article>
+          ))}
+        </div>
       </section>
 
       {/* Telas do sistema */}
-      <section className="py-16" style={{ background: "var(--surface)" }}>
-        <div className="mx-auto w-full max-w-6xl px-5">
-          <h2 className="font-display text-center text-3xl font-extrabold">Veja o MyFinzy por dentro</h2>
-          <p className="mx-auto mt-3 max-w-2xl text-center" style={{ color: "var(--dim)" }}>
-            Telas pensadas para o celular: valores grandes, nada quebrado, nada escondido em menu complicado.
-          </p>
-          <div className="mt-12 grid gap-12 md:grid-cols-3 md:gap-6">
-            <Phone title="Balanço">
+      <section
+        id="telas"
+        className="relative py-20"
+        style={{
+          background:
+            "radial-gradient(820px 460px at 92% 0%, rgba(255,122,26,0.16), transparent 60%), radial-gradient(720px 460px at 0% 100%, rgba(45,212,191,0.16), transparent 60%), var(--surface)",
+        }}
+      >
+        <div className="mx-auto w-full max-w-7xl px-5">
+          <SectionHeading
+            eyebrow="O aplicativo"
+            title="Veja o MyFinzy por dentro"
+            text="Telas pensadas para o celular: valores grandes, nada quebrado, nada escondido em menu complicado."
+          />
+          <div className="mt-14 grid justify-items-center gap-14 md:grid-cols-3 md:gap-6">
+            <Phone title="Balanço" caption="A sobra do mês e os próximos vencimentos, num relance." className="md:-rotate-2">
               <BalanceScreen />
             </Phone>
-            <Phone title="Contas do mês">
+            <Phone
+              title="Contas do mês"
+              caption="Total, pago e falta sempre visíveis. Toque para marcar como paga."
+              className="md:-translate-y-4"
+            >
               <BillsScreen />
             </Phone>
-            <Phone title="Cartões">
+            <Phone
+              title="Cartões"
+              caption="Fatura e parcelamentos sob controle, parcela a parcela."
+              className="md:rotate-2"
+            >
               <CardsScreen />
             </Phone>
           </div>
-          <p className="mt-10 text-center text-xs" style={{ color: "var(--dim)" }}>
+          <p className="mt-12 text-center text-xs" style={{ color: "var(--dim)" }}>
             Telas ilustrativas, com valores de exemplo.
           </p>
         </div>
       </section>
 
       {/* Funcionalidades */}
-      <section id="funcionalidades" className="mx-auto w-full max-w-6xl px-5 py-16">
-        <h2 className="font-display text-center text-3xl font-extrabold">Tudo que ele faz por você</h2>
-        <p className="mx-auto mt-3 max-w-2xl text-center" style={{ color: "var(--dim)" }}>
-          Do salário à fatura do cartão, do cofrinho à meta da viagem: o mês inteiro organizado num app só.
-        </p>
-        <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <section id="funcionalidades" className="mx-auto w-full max-w-7xl px-5 py-20">
+        <SectionHeading
+          eyebrow="Funcionalidades"
+          title="Tudo que ele faz por você"
+          text="Do salário à fatura do cartão, do cofrinho à meta da viagem: o mês inteiro organizado num app só."
+        />
+        <div className="mt-12 grid gap-5 lg:grid-cols-3">
+          <article className="relative overflow-hidden rounded-[1.8rem] bg-[#101215] p-8 text-[#f4f1ea] shadow-[0_28px_55px_-30px_rgba(16,18,21,0.8)] lg:col-span-2">
+            <div
+              aria-hidden="true"
+              className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-[#ff7a1a]/30 blur-3xl"
+            />
+            <div className="relative grid items-center gap-8 sm:grid-cols-2">
+              <div>
+                <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#3a2413] text-[#ff7a1a]">
+                  <IconChartBar size={24} />
+                </span>
+                <h3 className="font-display mt-5 text-2xl font-extrabold">Balanço do mês, sem conta de cabeça</h3>
+                <p className="mt-3 leading-relaxed text-[#c9cdd6]">
+                  Quanto entra, quanto sai e quanto você guarda, em caixinhas simples de entender — com a
+                  porcentagem da renda já comprometida e os próximos vencimentos logo abaixo.
+                </p>
+              </div>
+              <div className="rounded-3xl bg-[#1a1d22] p-5">
+                <p className="text-xs text-[#9aa0ab]">Sobra prevista no mês</p>
+                <p className="font-display mt-1 text-3xl font-extrabold">R$ 1.350,00</p>
+                <div className="mt-5 flex h-24 items-end gap-2.5" aria-hidden="true">
+                  {[38, 52, 44, 66, 58, 82, 74].map((height, i) => (
+                    <div
+                      key={i}
+                      className="flex-1 rounded-t-lg"
+                      style={{
+                        height: `${height}%`,
+                        background: i === 5 ? "#ff7a1a" : i === 6 ? "#2dd4bf" : "#2e323b",
+                      }}
+                    />
+                  ))}
+                </div>
+                <p className="mt-3 text-xs text-[#9aa0ab]">Valores de exemplo</p>
+              </div>
+            </div>
+          </article>
+
+          <article
+            className="rounded-[1.8rem] p-8 text-white shadow-[0_28px_55px_-30px_rgba(67,56,202,0.8)]"
+            style={{ background: "linear-gradient(140deg, #7c3aed, #4338ca)" }}
+          >
+            <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15">
+              <IconCreditCard size={24} />
+            </span>
+            <h3 className="font-display mt-5 text-2xl font-extrabold">Cartões e parcelamentos</h3>
+            <p className="mt-3 leading-relaxed text-white/85">
+              Informe a fatura de cada cartão e registre as compras parceladas: cada parcela cai sozinha na
+              fatura do mês certo.
+            </p>
+            <div className="mt-6 space-y-2.5 text-sm font-semibold">
+              <p className="flex items-center justify-between rounded-2xl bg-black/25 px-4 py-3">
+                Celular <span>parcela 3 de 10</span>
+              </p>
+              <p className="flex items-center justify-between rounded-2xl bg-black/25 px-4 py-3">
+                Geladeira <span>parcela 7 de 12</span>
+              </p>
+            </div>
+          </article>
+
           {FEATURES.map(({ icon: Icon, title, text }) => (
             <article
               key={title}
-              className="rounded-3xl border p-6"
+              className="group rounded-[1.8rem] border p-7 shadow-[0_18px_40px_-30px_rgba(27,29,33,0.45)] transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_28px_50px_-26px_rgba(27,29,33,0.5)]"
               style={{ background: "var(--surface)", borderColor: "var(--border)" }}
             >
               <span
-                className="inline-flex h-11 w-11 items-center justify-center rounded-2xl"
-                style={{ background: "var(--accent-soft)", color: "var(--accent)" }}
+                className="inline-flex h-12 w-12 items-center justify-center rounded-2xl transition group-hover:scale-110"
+                style={{ background: "var(--teal-soft)", color: "var(--teal)" }}
               >
-                <Icon size={22} />
+                <Icon size={23} />
               </span>
-              <h3 className="font-display mt-4 text-lg font-bold">{title}</h3>
+              <h3 className="font-display mt-4 text-lg font-extrabold">{title}</h3>
               <p className="mt-2 text-sm leading-relaxed" style={{ color: "var(--dim)" }}>
                 {text}
               </p>
@@ -392,75 +656,128 @@ export default function LandingPage() {
       </section>
 
       {/* Diferenciais */}
-      <section className="py-16" style={{ background: "#101215", color: "#f4f1ea" }}>
-        <div className="mx-auto w-full max-w-6xl px-5">
-          <h2 className="font-display text-center text-3xl font-extrabold">
-            Por que o MyFinzy é diferente
-          </h2>
-          <div className="mt-12 grid gap-4 md:grid-cols-3">
+      <section
+        className="relative py-20 text-[#f4f1ea]"
+        style={{
+          background:
+            "radial-gradient(820px 460px at 8% -10%, rgba(45,212,191,0.2), transparent 60%), radial-gradient(820px 460px at 96% 110%, rgba(255,122,26,0.24), transparent 60%), #101215",
+        }}
+      >
+        <div className="mx-auto w-full max-w-7xl px-5">
+          <SectionHeading
+            dark
+            eyebrow="Diferenciais"
+            title="Por que o MyFinzy é diferente"
+            text="Sem conectar no banco, sem telas complicadas e sem planilha abandonada no meio do mês."
+          />
+          <div className="mt-12 grid gap-5 md:grid-cols-3">
             {DIFFERENTIALS.map(({ icon: Icon, title, text }) => (
-              <article key={title} className="rounded-3xl bg-[#1a1d22] p-6">
-                <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#0c2b28] text-[#2dd4bf]">
-                  <Icon size={22} />
+              <article
+                key={title}
+                className="rounded-[1.8rem] border border-white/10 bg-[#1a1d22]/90 p-7 transition duration-300 hover:-translate-y-1.5 hover:border-[#2dd4bf]/40"
+              >
+                <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0c2b28] text-[#2dd4bf]">
+                  <Icon size={23} />
                 </span>
-                <h3 className="font-display mt-4 text-lg font-bold">{title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#9aa0ab]">{text}</p>
+                <h3 className="font-display mt-5 text-xl font-extrabold">{title}</h3>
+                <p className="mt-2.5 leading-relaxed text-[#9aa0ab]">{text}</p>
               </article>
             ))}
           </div>
-          <div className="mx-auto mt-12 grid max-w-4xl gap-6 text-center sm:grid-cols-3">
-            {[
-              ["1", "Crie sua conta", "E-mail e senha, sem burocracia."],
-              ["2", "Informe seu mês", "Receitas, contas e cartões que você já conhece."],
-              ["3", "Acompanhe a sobra", "Veja o balanço e os vencimentos num relance."],
-            ].map(([step, title, text]) => (
-              <div key={step}>
-                <span
-                  className="font-display inline-flex h-10 w-10 items-center justify-center rounded-full text-base font-extrabold text-white"
-                  style={{ background: "var(--accent)" }}
-                >
-                  {step}
-                </span>
-                <h3 className="font-display mt-3 font-bold">{title}</h3>
-                <p className="mt-1 text-sm text-[#9aa0ab]">{text}</p>
-              </div>
-            ))}
+
+          {/* Como funciona */}
+          <div id="como-funciona" className="mt-20">
+            <SectionHeading dark eyebrow="Como funciona" title="Comece em 3 passos" />
+            <div className="relative mx-auto mt-12 grid max-w-5xl gap-10 text-center sm:grid-cols-3 sm:gap-6">
+              <div
+                aria-hidden="true"
+                className="absolute left-[18%] right-[18%] top-7 hidden border-t-2 border-dashed border-white/20 sm:block"
+              />
+              {[
+                ["1", "Crie sua conta", "E-mail e senha, sem burocracia e sem conectar no banco."],
+                ["2", "Informe seu mês", "Receitas, contas e cartões que você já conhece."],
+                ["3", "Acompanhe a sobra", "Veja o balanço e os vencimentos num relance, todo dia."],
+              ].map(([step, title, text]) => (
+                <div key={step} className="relative">
+                  <span className="font-display inline-flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[#ff7a1a] to-[#e85d04] text-xl font-extrabold text-white shadow-[0_16px_34px_-12px_rgba(255,122,26,0.9)] ring-8 ring-[#101215]">
+                    {step}
+                  </span>
+                  <h3 className="font-display mt-4 text-lg font-extrabold">{title}</h3>
+                  <p className="mx-auto mt-1.5 max-w-xs text-sm leading-relaxed text-[#9aa0ab]">{text}</p>
+                </div>
+              ))}
+            </div>
           </div>
+        </div>
+      </section>
+
+      {/* Dúvidas frequentes */}
+      <section id="duvidas" className="mx-auto w-full max-w-4xl px-5 py-20">
+        <SectionHeading eyebrow="Dúvidas frequentes" title="Perguntas de quem está chegando" />
+        <div className="mt-10 space-y-3.5">
+          {FAQS.map(({ q, a }) => (
+            <details
+              key={q}
+              className="group rounded-3xl border px-6 py-5 shadow-[0_14px_34px_-28px_rgba(27,29,33,0.5)]"
+              style={{ background: "var(--surface)", borderColor: "var(--border)" }}
+            >
+              <summary className="font-display flex cursor-pointer list-none items-center justify-between gap-4 text-base font-bold [&::-webkit-details-marker]:hidden">
+                {q}
+                <IconChevronDown size={20} className="shrink-0 transition group-open:rotate-180" style={{ color: "var(--accent)" }} />
+              </summary>
+              <p className="mt-3 leading-relaxed" style={{ color: "var(--dim)" }}>
+                {a}
+              </p>
+            </details>
+          ))}
         </div>
       </section>
 
       {/* Chamada final */}
-      <section className="mx-auto w-full max-w-6xl px-5 py-16 text-center">
-        <Logo size={56} />
-        <h2 className="font-display mx-auto mt-5 max-w-2xl text-3xl font-extrabold leading-tight">
-          Comece hoje a enxergar para onde seu dinheiro vai
-        </h2>
-        <p className="mx-auto mt-3 max-w-xl" style={{ color: "var(--dim)" }}>
-          Abra o MyFinzy, cadastre suas contas e cartões e veja a sobra do seu mês em minutos.
-        </p>
-        <a
-          href={APP_URL}
-          className="mt-7 inline-flex items-center gap-2 rounded-full px-7 py-4 font-display text-base font-bold text-white shadow-md"
-          style={{ background: "var(--accent)" }}
+      <section className="mx-auto w-full max-w-7xl px-5 pb-20">
+        <div
+          className="relative overflow-hidden rounded-[2.5rem] px-6 py-16 text-center text-white shadow-[0_40px_80px_-35px_rgba(232,93,4,0.75)] sm:px-12"
+          style={{
+            background:
+              "radial-gradient(640px 340px at 88% -20%, rgba(45,212,191,0.45), transparent 60%), linear-gradient(135deg, #ff7a1a 0%, #e85d04 55%, #c24e02 100%)",
+          }}
         >
-          <IconBuildingBank size={19} /> Abrir o MyFinzy
-        </a>
-        <p className="mt-4 text-sm" style={{ color: "var(--dim)" }}>
-          app.myfinzy.com.br
-        </p>
+          <div className="relative">
+            <div className="flex justify-center">
+              <span className="rounded-[1.4rem] bg-white/15 p-2.5 backdrop-blur">
+                <Logo size={52} />
+              </span>
+            </div>
+            <h2 className="font-display mx-auto mt-6 max-w-2xl text-3xl font-extrabold leading-tight sm:text-4xl">
+              Comece hoje a enxergar para onde seu dinheiro vai
+            </h2>
+            <p className="mx-auto mt-4 max-w-xl text-lg leading-relaxed text-white/90">
+              Crie sua conta, cadastre suas contas e cartões e veja a sobra do seu mês em minutos.
+            </p>
+            <a
+              href={APP_URL}
+              className="font-display mt-9 inline-flex items-center gap-2 rounded-full bg-white px-9 py-4 text-base font-extrabold text-[#c24e02] shadow-2xl transition hover:-translate-y-0.5"
+            >
+              Abrir o MyFinzy <IconArrowRight size={19} />
+            </a>
+            <p className="mt-5 text-sm font-semibold text-white/85">
+              Grátis para começar · app.myfinzy.com.br
+            </p>
+          </div>
+        </div>
       </section>
 
-      <footer
-        className="border-t px-5 py-8 text-center"
-        style={{ borderColor: "var(--border)", color: "var(--dim)" }}
-      >
+      <footer className="border-t px-5 py-10 text-center" style={{ borderColor: "var(--border)", color: "var(--dim)" }}>
         <div className="flex items-center justify-center gap-2">
-          <Logo size={24} />
-          <span className="font-display font-bold" style={{ color: "var(--text)" }}>
+          <Logo size={26} />
+          <span className="font-display text-lg font-extrabold" style={{ color: "var(--text)" }}>
             MyFinzy
           </span>
         </div>
-        <p className="mt-3 text-xs">Developer by Marcio Paranhos</p>
+        <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed">
+          Suas contas, cartões, metas e investimentos num só lugar, sem complicação.
+        </p>
+        <p className="mt-5 text-xs">Developer by Marcio Paranhos</p>
       </footer>
     </main>
   );
