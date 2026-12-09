@@ -1,0 +1,14 @@
+{
+  "description": "Um app de finanças pessoais com login e senha para cadastrar cartões, faturas, gastos fixos e variáveis, salário e renda extra, marcar contas como pagas e ver o balanço do orçamento.",
+  "entry": "client/dist/index.html",
+  "managedCronJobs": [],
+  "name": "App de Finanças",
+  "platformVersion": 33,
+  "runtime": "typescript",
+  "slug": "app-de-financas",
+  "targets": [
+    "mobile",
+    "desktop",
+    "widget"
+  ]
+}
