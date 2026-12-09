@@ -106,7 +106,7 @@ export default function Page() {
       : "No menu do navegador (três pontinhos), toque em \u201cInstalar app\u201d ou \u201cAdicionar à tela inicial\u201d.");
   };
   const installBanner = !installed && (
-    <div className="mb-4 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4">
+    <div className="mb-4 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 lg:hidden">
       <div className="flex items-center gap-3">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]"><IconDownload size={19} /></span>
         <div className="min-w-0 flex-1">
@@ -131,7 +131,7 @@ export default function Page() {
   const open = (m: string, init: Any = {}) => { setForm(init); setModal(m); };
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-4 pb-32 pt-5 sm:px-6 lg:mx-0 lg:ml-[264px] lg:w-[calc(100%-264px)] lg:max-w-[1320px] lg:px-10 lg:pb-12 lg:pt-8">
+    <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-4 pb-32 pt-5 sm:px-6 lg:mx-0 lg:ml-[264px] lg:w-[calc(100%-264px)] lg:max-w-none lg:px-8 lg:pb-8 lg:pt-7 2xl:px-12">
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[264px] flex-col border-r border-[var(--border)] bg-[var(--surface)] px-5 py-7 lg:flex">
         <div className="flex min-w-0 items-center gap-3 px-1"><Logo size={44} /><div className="min-w-0"><div className="truncate text-xl font-bold font-display">MyFinzy</div><div className="truncate text-xs text-[var(--dim)]">{user.email}</div></div></div>
         <nav aria-label="Seções do MyFinzy" className="mt-9 space-y-1.5">
@@ -164,7 +164,7 @@ export default function Page() {
         {tab === "balanco" && <section className="space-y-4 lg:grid lg:grid-cols-12 lg:gap-5 lg:space-y-0">
           {calc.due.some((d: Any) => d.status) && (() => { const n = calc.due.filter((d: Any) => d.status).length; const late = calc.due.some((d: Any) => d.status === "atrasado"); return <div role="alert" className="flex items-center gap-2.5 rounded-2xl bg-[var(--accent-soft)] px-4 py-3 text-[13px] font-semibold leading-snug text-[var(--accent)] lg:col-span-12"><IconAlertTriangle size={18} className="shrink-0" /><span className="min-w-0">{n} {n === 1 ? "conta" : "contas"} {late ? "atrasada(s) ou vencendo" : "vencendo em até 3 dias"}</span></div>; })()}
           <SectionHeader title="Resumo do mês" action={<button disabled={pdfBusy} onClick={async () => { setPdfBusy(true); try { const { downloadMonthPdf } = await import("@/lib/pdf"); await downloadMonthPdf({ user, month, calc, goals: data.goals }); } catch { setError("Não consegui gerar o PDF. Tente de novo."); } finally { setPdfBusy(false); } }} className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--teal-soft)] px-3.5 text-[13px] font-semibold text-[var(--teal)] disabled:opacity-50 font-display"><IconFileTypePdf size={16} />{pdfBusy ? "Gerando…" : "PDF do mês"}</button>} />
-          <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 lg:col-span-7 lg:p-7">
+          <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 lg:col-span-7 lg:p-7 xl:col-span-8">
             <p className="text-sm text-[var(--dim)]">Sobra prevista no mês</p>
             <p className="whitespace-nowrap font-extrabold text-[var(--teal)] font-display" style={fit(fmt(calc.remaining), 40)}>{fmt(calc.remaining)}</p>
             <div className="mt-3 grid grid-cols-3 gap-2 text-center">
@@ -180,13 +180,13 @@ export default function Page() {
               <div className="mt-1 h-3.5 overflow-hidden rounded-full bg-[var(--accent-soft)] "><div className="h-full bg-[var(--teal)]" style={{ width: `${calc.investPlanned ? Math.min(100, (calc.investDone / calc.investPlanned) * 100) : 0}%` }} /></div>
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-2 lg:col-span-5 lg:grid-cols-1 lg:grid-rows-3 lg:gap-3">
+          <div className="grid grid-cols-3 gap-2 lg:col-span-5 lg:grid-cols-1 lg:grid-rows-3 lg:gap-3 xl:col-span-4">
             {[["Faturas", calc.billsTotal], ["Fixos", calc.expenses.filter((e: Any) => e.kind === "fixed").reduce((s: number, e: Any) => s + e.amount, 0)], ["Variáveis", calc.expenses.filter((e: Any) => e.kind === "variable").reduce((s: number, e: Any) => s + e.amount, 0)]].map(([label, v]: Any) => (
-              <div key={label} className="min-w-0 overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-3 py-4 lg:flex lg:items-center lg:justify-between lg:px-5"><div className="text-[11px] uppercase text-[var(--dim)]">{label}</div><div className="whitespace-nowrap font-bold font-display" style={fit(fmt(v), 15)}>{fmt(v)}</div></div>
+              <div key={label} className="min-w-0 overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-3 py-4 lg:flex lg:flex-col lg:items-start lg:justify-center lg:gap-1.5 lg:px-6 lg:py-5"><div className="text-[11px] uppercase text-[var(--dim)]">{label}</div><div className="whitespace-nowrap font-bold font-display" style={fit(fmt(v), 15)}>{fmt(v)}</div></div>
             ))}
           </div>
           <Card title="Próximos vencimentos">
-            {calc.due.length === 0 ? <Empty text="Nada pendente neste mês. 🎉" /> : <div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0">{calc.due.slice(0, 6).map((d: Any, i: number) => (
+            {calc.due.length === 0 ? <Empty text="Nada pendente neste mês. 🎉" /> : <div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0 xl:grid-cols-3">{calc.due.slice(0, 6).map((d: Any, i: number) => (
               <Row key={i} title={d.name} sub={`Vence dia ${d.day}${d.status ? ` · ${d.status}` : ""}`} danger={!!d.status} value={fmt(d.amount)} />
             ))}</div>}
           </Card>
@@ -199,7 +199,7 @@ export default function Page() {
               <div key={label} className="min-w-0 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3"><div className="whitespace-nowrap text-[11px] uppercase tracking-wide text-[var(--dim)]">{label}</div><div className={`whitespace-nowrap font-bold font-display ${cls}`} style={fit(fmt(v), 15)}>{fmt(v)}</div></div>
             ))}
           </div>}
-          <div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0 xl:grid-cols-3">
+          <div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0 xl:grid-cols-3 2xl:grid-cols-4">
             {calc.expenses.map((e: Any) => (
               <Row key={e.id} title={e.name} sub={`${e.category} · ${e.kind === "fixed" ? "fixo" : "variável"}${e.dueDay ? ` · dia ${e.dueDay}` : ""}`} value={fmt(e.amount)} paid={e.paid} onToggle={() => post("toggleExpensePaid", { expenseId: e.id, month })} onEdit={() => open("expense", { id: e.id, name: e.name, amount: e.amount, kind: e.kind, category: e.category, dueDay: e.dueDay ?? "", month: e.month || month })} onDelete={() => del("expense", e.id)} />
             ))}
@@ -209,7 +209,7 @@ export default function Page() {
 
         {tab === "cartoes" && <section className="space-y-4">
           <SectionHeader title="Meus cartões" action={<AddBtn label="Novo cartão" onClick={() => open("card", { color: "#0f766e", dueDay: 10 })} />} />
-          <div className="space-y-4 empty:hidden lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:space-y-0 xl:grid-cols-3">
+          <div className="space-y-4 empty:hidden lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:space-y-0 xl:grid-cols-3 2xl:grid-cols-4">
           {calc.cardRows.map((r: Any) => (
             <div key={r.card.id} className="relative overflow-hidden rounded-3xl p-5 shadow-lg" style={{ background: `linear-gradient(130deg, ${r.card.color || "#f97316"}, color-mix(in srgb, ${r.card.color || "#f97316"} 55%, black))`, color: readableOn(r.card.color) }}>
               <div className="flex items-start justify-between gap-2">
@@ -234,7 +234,7 @@ export default function Page() {
 
         {tab === "metas" && <section className="space-y-4">
           <SectionHeader title="Minhas metas" action={<AddBtn label="Nova meta" onClick={() => open("goal", {})} />} />
-          <div className="space-y-4 empty:hidden lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:space-y-0 xl:grid-cols-3">
+          <div className="space-y-4 empty:hidden lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:space-y-0 xl:grid-cols-3 2xl:grid-cols-4">
           {data.goals.map((g: Any) => { const pct = g.target ? Math.min(100, (g.saved / g.target) * 100) : 0; const monthsLeft = g.deadlineMonth ? Math.max(1, monthDiff(month, g.deadlineMonth) + 1) : null; return (
             <div key={g.id} className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5">
               <div className="flex items-start justify-between gap-2"><strong className="min-w-0 line-clamp-2 break-words leading-snug">{g.name}</strong><RowMenu title={g.name} onDelete={() => del("goal", g.id)} /></div>
@@ -249,14 +249,14 @@ export default function Page() {
 
         {tab === "investir" && <section className="space-y-4">
           <SectionHeader title="Investimentos" action={<AddBtn label="Novo investimento" onClick={() => open("investment", { startMonth: month })} />} />
-          <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 lg:max-w-2xl lg:p-5">
+          <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 lg:p-5 xl:max-w-4xl">
             <div className="grid grid-cols-2 gap-2 text-center">
               <div className="min-w-0 overflow-hidden rounded-2xl bg-[var(--surface-2)] px-2 py-3"><div className="whitespace-nowrap text-[11px] text-[var(--dim)]">Previsto no mês</div><div className="mt-0.5 whitespace-nowrap font-bold font-display" style={fit(fmt(calc.investPlanned), 18)}>{fmt(calc.investPlanned)}</div></div>
               <div className="min-w-0 overflow-hidden rounded-2xl bg-[var(--surface-2)] px-2 py-3"><div className="whitespace-nowrap text-[11px] text-[var(--dim)]">Guardado</div><div className="mt-0.5 whitespace-nowrap font-bold text-[var(--teal)] font-display" style={fit(fmt(calc.investDone), 18)}>{fmt(calc.investDone)}</div></div>
             </div>
             <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-[var(--accent-soft)]"><div className="h-full bg-[var(--teal)]" style={{ width: `${calc.investPlanned ? Math.min(100, (calc.investDone / calc.investPlanned) * 100) : 0}%` }} /></div>
           </div>
-          <div className="space-y-4 empty:hidden lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:space-y-0 xl:grid-cols-3">
+          <div className="space-y-4 empty:hidden lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:space-y-0 xl:grid-cols-3 2xl:grid-cols-4">
           {calc.investments.map((i: Any) => (
             <div key={i.id} className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5">
               <div className="flex items-start justify-between gap-2"><div className="min-w-0"><strong className="block line-clamp-2 break-words leading-snug">{i.name}</strong><span className="break-words text-sm text-[var(--dim)]">{i.bank}</span></div>
@@ -282,14 +282,14 @@ export default function Page() {
             <span className="whitespace-nowrap text-[11px] uppercase tracking-wide text-[var(--dim)]">Total do mês</span>
             <span className="whitespace-nowrap font-bold text-[var(--teal)] font-display" style={fit(fmt(calc.incomes.reduce((s: number, i: Any) => s + i.amount, 0)), 17)}>{fmt(calc.incomes.reduce((s: number, i: Any) => s + i.amount, 0))}</span>
           </div>}
-          <div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0 xl:grid-cols-3">
+          <div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0 xl:grid-cols-3 2xl:grid-cols-4">
             {calc.incomes.map((i: Any) => <Row key={i.id} title={i.name} sub={`${i.recurring ? "Todo mês" : "Só neste mês"} · dia ${i.day}`} value={fmt(i.amount)} tone="text-[var(--teal)]" onEdit={() => open("income", { id: i.id, name: i.name, amount: i.amount, day: i.day, recurring: i.recurring ? "sim" : "nao", month: i.month || month })} onDelete={() => del("income", i.id)} />)}
             {calc.incomes.length === 0 && <Empty text="Cadastre seu salário e rendas extras." />}
           </div>
         </section>}
       </>}
 
-      <footer className="mt-auto pt-8 text-center text-[10px] leading-none text-[var(--dim)]/70 lg:pt-10 lg:text-[11px]">Developer by Marcio Paranhos</footer>
+      <footer className="mt-auto pt-8 text-center text-[10px] leading-none text-[var(--dim)]/70 lg:hidden">Developer by Marcio Paranhos</footer>
 
       <nav aria-label="Seções do MyFinzy" className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border)] bg-[var(--surface)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
         <div className="mx-auto grid max-w-3xl grid-cols-6">
