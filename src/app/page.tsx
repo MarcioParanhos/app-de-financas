@@ -173,13 +173,10 @@ export default function Page() {
         {tab === "contas" && <section className="space-y-5">
           <AddBtn label="Novo gasto" onClick={() => open("expense", { kind: "fixed", category: "Contas da casa", month })} />
           <Card title="Contas do mês">
-            {calc.cardRows.filter((r: Any) => r.total > 0).map((r: Any) => (
-              <Row key={r.card.id} title={`Fatura ${r.card.name}`} sub={`vence dia ${r.card.dueDay}`} value={fmt(r.total)} paid={r.paid} onToggle={() => post("toggleBillPaid", { cardId: r.card.id, month })} />
-            ))}
             {calc.expenses.map((e: Any) => (
               <Row key={e.id} title={e.name} sub={`${e.category} · ${e.kind === "fixed" ? "fixo" : "variável"}${e.dueDay ? ` · dia ${e.dueDay}` : ""}`} value={fmt(e.amount)} paid={e.paid} onToggle={() => post("toggleExpensePaid", { expenseId: e.id, month })} onDelete={() => del("expense", e.id)} />
             ))}
-            {calc.expenses.length === 0 && calc.cardRows.every((r: Any) => r.total === 0) && <Empty text="Nenhuma conta neste mês ainda." />}
+            {calc.expenses.length === 0 && <Empty text="Nenhuma conta neste mês ainda." />}
           </Card>
         </section>}
 
@@ -187,13 +184,12 @@ export default function Page() {
           <AddBtn label="Novo cartão" onClick={() => open("card", { color: "#0f766e", dueDay: 10 })} />
           {calc.cardRows.map((r: Any) => (
             <div key={r.card.id} className="relative overflow-hidden rounded-3xl p-5 shadow-lg" style={{ background: `linear-gradient(130deg, ${r.card.color || "#f97316"}, color-mix(in srgb, ${r.card.color || "#f97316"} 55%, black))`, color: readableOn(r.card.color) }}>
-              <div aria-hidden className="absolute right-5 top-5 h-8 w-11 rounded-md" style={{ background: "linear-gradient(135deg, rgba(255,255,255,.75), rgba(255,255,255,.25))" }} />
               <div className="flex items-start justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-3">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl" style={{ background: r.card.color || "#0f766e", color: readableOn(r.card.color) }}><IconCreditCard size={20} /></span>
                   <div className="min-w-0"><div className="truncate font-bold font-display">{r.card.name}</div><div className="truncate text-sm opacity-80">{r.card.bank} · vence dia {r.card.dueDay}{r.card.limit ? ` · limite ${fmt(r.card.limit)}` : ""}</div></div>
                 </div>
-                <button aria-label="Excluir cartão" className="shrink-0 opacity-80" onClick={() => del("card", r.card.id)}><IconTrash size={18} /></button></div>
+                <button aria-label="Excluir cartão" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-black/15 opacity-90" onClick={() => del("card", r.card.id)}><IconTrash size={18} /></button></div>
               <div className="mt-3 text-sm opacity-85">Fatura de {monthLabel(month)}</div>
               <div className="whitespace-nowrap font-extrabold font-display" style={fit(fmt(r.total), 30)}>{fmt(r.total)}</div>
               {r.parcels.map((p: Any) => <div key={p.id} className="mt-1 flex items-center justify-between gap-2 text-sm opacity-90"><span className="min-w-0 truncate">{p.name} · parcela {p.idx + 1} de {p.count}</span><span className="flex shrink-0 items-center gap-2">{fmt(p.value)}<button aria-label="Excluir parcelamento" className="text-[var(--dim)]" onClick={() => del("installment", p.id)}><IconTrash size={15} /></button></span></div>)}
