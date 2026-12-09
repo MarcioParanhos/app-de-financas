@@ -9,6 +9,13 @@ const addMonths = (m: string, n: number) => { const [y, mo] = m.split("-").map(N
 const monthDiff = (a: string, b: string) => { const [ay, am] = a.split("-").map(Number); const [by, bm] = b.split("-").map(Number); return (by - ay) * 12 + (bm - am); };
 const monthLabel = (m: string) => { const [y, mo] = m.split("-").map(Number); return new Date(y, mo - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" }); };
 const fit = (v: string, base = 28) => ({ fontSize: v.length > 14 ? base * 0.62 : v.length > 11 ? base * 0.78 : base });
+const readableOn = (hex?: string) => {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || "");
+  if (!m) return "#ffffff";
+  const n = parseInt(m[1], 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.35 ? "#18181b" : "#ffffff";
+};
 
 async function api(path: string, body?: Any, method = "POST") {
   const r = await fetch(path, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
@@ -27,6 +34,8 @@ export default function Page() {
   const [error, setError] = useState("");
   const [dark, setDark] = useState(false);
   const [installEvt, setInstallEvt] = useState<Any>(null);
+  const [installed, setInstalled] = useState(false);
+  const [installHelp, setInstallHelp] = useState("");
 
   useEffect(() => {
     const saved = localStorage.getItem("financas-theme");
@@ -34,9 +43,15 @@ export default function Page() {
     setDark(d); document.documentElement.classList.toggle("dark", d);
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
     const h = (e: Any) => { e.preventDefault(); setInstallEvt(e); };
+    const checkInstalled = () => setInstalled(window.matchMedia("(display-mode: standalone)").matches || !!(navigator as Any).standalone);
+    const onInstalled = () => { setInstalled(true); setInstallEvt(null); setInstallHelp(""); };
+    checkInstalled();
     window.addEventListener("beforeinstallprompt", h);
+    window.addEventListener("appinstalled", onInstalled);
+    const mq = window.matchMedia("(display-mode: standalone)");
+    mq.addEventListener?.("change", checkInstalled);
     fetch("/api/auth/status").then(r => r.json()).then(j => setUser(j.user)).catch(() => setUser(null));
-    return () => window.removeEventListener("beforeinstallprompt", h);
+    return () => { window.removeEventListener("beforeinstallprompt", h); window.removeEventListener("appinstalled", onInstalled); mq.removeEventListener?.("change", checkInstalled); };
   }, []);
 
   const load = useCallback(async () => { setData(await api("/api/data", undefined, "GET")); }, []);
@@ -72,8 +87,31 @@ export default function Page() {
     return { incomes, incomeTotal, cardRows, expenses, investments, billsTotal, expTotal, investPlanned, investDone, out, paid, remaining: incomeTotal - out - investPlanned, due };
   }, [data, month]);
 
+  const handleInstall = async () => {
+    if (installEvt) {
+      installEvt.prompt();
+      const choice = await installEvt.userChoice.catch(() => null);
+      setInstallEvt(null);
+      if (choice?.outcome === "accepted") setInstalled(true);
+      return;
+    }
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    setInstallHelp(ios
+      ? "No Safari, toque em Compartilhar e depois em \u201cAdicionar à Tela de Início\u201d."
+      : "No menu do navegador (três pontinhos), toque em \u201cInstalar app\u201d ou \u201cAdicionar à tela inicial\u201d.");
+  };
+  const installBanner = !installed && (
+    <div className="mb-4">
+      <button onClick={handleInstall} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-teal-600 py-3 font-semibold text-white shadow-sm">
+        <IconDownload size={19} /> Instalar app
+      </button>
+      <p className="mt-1.5 text-center text-xs text-zinc-500">Adicione à tela inicial do celular para abrir como um aplicativo.</p>
+      {installHelp && <p className="mt-2 rounded-xl bg-teal-50 px-3 py-2 text-center text-sm text-teal-800 dark:bg-teal-950 dark:text-teal-200">{installHelp}</p>}
+    </div>
+  );
+
   if (user === undefined) return <main className="grid min-h-dvh place-items-center">Carregando…</main>;
-  if (!user) return <Auth onDone={setUser} />;
+  if (!user) return <Auth onDone={setUser} installBanner={installBanner} />;
 
   const tabs = [
     ["balanco", "Balanço", IconChartBar], ["contas", "Contas", IconListCheck], ["cartoes", "Cartões", IconCreditCard],
@@ -87,12 +125,12 @@ export default function Page() {
       <header className="mb-4 flex items-center justify-between gap-2">
         <div className="min-w-0"><h1 className="truncate text-lg font-bold">App de Finanças</h1><p className="truncate text-xs text-zinc-500">{user.email}</p></div>
         <div className="flex shrink-0 gap-2">
-          {installEvt && <button aria-label="Instalar app" className="rounded-full bg-white p-2.5 shadow dark:bg-zinc-900" onClick={async () => { installEvt.prompt(); await installEvt.userChoice; setInstallEvt(null); }}><IconDownload size={18} /></button>}
           <button aria-label="Alternar tema" className="rounded-full bg-white p-2.5 shadow dark:bg-zinc-900" onClick={() => { const d = !dark; setDark(d); document.documentElement.classList.toggle("dark", d); localStorage.setItem("financas-theme", d ? "dark" : "light"); }}>{dark ? <IconSun size={18} /> : <IconMoon size={18} />}</button>
           <button aria-label="Sair" className="rounded-full bg-white p-2.5 shadow dark:bg-zinc-900" onClick={async () => { await api("/api/auth/logout"); setUser(null); setData(null); }}><IconLogout size={18} /></button>
         </div>
       </header>
 
+      {installBanner}
       <div className="mb-4 flex items-center justify-between rounded-2xl bg-white px-3 py-2 shadow-sm dark:bg-zinc-900">
         <button className="px-2 text-xl" onClick={() => setMonth(addMonths(month, -1))}>‹</button>
         <div className="text-center"><div className="font-semibold capitalize">{monthLabel(month)}</div>{month === monthKey() && <div className="text-xs text-teal-600">mês atual</div>}</div>
@@ -146,16 +184,21 @@ export default function Page() {
         {tab === "cartoes" && <section className="space-y-3">
           <AddBtn label="Novo cartão" onClick={() => open("card", { color: "#0f766e", dueDay: 10 })} />
           {calc.cardRows.map((r: Any) => (
-            <div key={r.card.id} className="rounded-3xl p-5 text-white shadow-sm" style={{ background: r.card.color }}>
-              <div className="flex items-start justify-between gap-2"><div className="min-w-0"><div className="truncate font-bold">{r.card.name}</div><div className="truncate text-sm opacity-80">{r.card.bank} · vence dia {r.card.dueDay}{r.card.limit ? ` · limite ${fmt(r.card.limit)}` : ""}</div></div>
-                <button aria-label="Excluir cartão" onClick={() => del("card", r.card.id)}><IconTrash size={18} /></button></div>
-              <div className="mt-3 text-sm opacity-80">Fatura de {monthLabel(month)}</div>
+            <div key={r.card.id} className="relative overflow-hidden rounded-3xl border border-zinc-200 bg-white p-5 pl-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+              <div aria-hidden className="absolute inset-y-0 left-0 w-1.5" style={{ background: r.card.color || "#0f766e" }} />
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl" style={{ background: r.card.color || "#0f766e", color: readableOn(r.card.color) }}><IconCreditCard size={20} /></span>
+                  <div className="min-w-0"><div className="truncate font-bold">{r.card.name}</div><div className="truncate text-sm text-zinc-500 dark:text-zinc-400">{r.card.bank} · vence dia {r.card.dueDay}{r.card.limit ? ` · limite ${fmt(r.card.limit)}` : ""}</div></div>
+                </div>
+                <button aria-label="Excluir cartão" className="shrink-0 text-zinc-400" onClick={() => del("card", r.card.id)}><IconTrash size={18} /></button></div>
+              <div className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">Fatura de {monthLabel(month)}</div>
               <div className="whitespace-nowrap font-extrabold" style={fit(fmt(r.total), 30)}>{fmt(r.total)}</div>
-              {r.parcels.map((p: Any) => <div key={p.id} className="mt-1 flex items-center justify-between gap-2 text-sm"><span className="min-w-0 truncate">{p.name} · parcela {p.idx + 1} de {p.count}</span><span className="flex shrink-0 items-center gap-2">{fmt(p.value)}<button aria-label="Excluir parcelamento" onClick={() => del("installment", p.id)}><IconTrash size={15} /></button></span></div>)}
+              {r.parcels.map((p: Any) => <div key={p.id} className="mt-1 flex items-center justify-between gap-2 text-sm text-zinc-600 dark:text-zinc-300"><span className="min-w-0 truncate">{p.name} · parcela {p.idx + 1} de {p.count}</span><span className="flex shrink-0 items-center gap-2">{fmt(p.value)}<button aria-label="Excluir parcelamento" className="text-zinc-400" onClick={() => del("installment", p.id)}><IconTrash size={15} /></button></span></div>)}
               <div className="mt-4 flex gap-2">
-                <button className="flex-1 rounded-xl bg-white/20 px-2 py-2 text-sm font-semibold" onClick={() => open("bill", { cardId: r.card.id, month, amount: r.bill?.amount ?? "" })}>Informar fatura</button>
-                <button className="flex-1 rounded-xl bg-white/20 px-2 py-2 text-sm font-semibold" onClick={() => open("installment", { cardId: r.card.id, startMonth: month, count: 10 })}>Parcelamento</button>
-                <button className="flex-1 rounded-xl bg-white px-2 py-2 text-sm font-semibold text-zinc-900" onClick={() => post("toggleBillPaid", { cardId: r.card.id, month })}>{r.paid ? "Paga ✓" : "Marcar paga"}</button>
+                <button className="flex-1 rounded-xl bg-zinc-100 px-2 py-2 text-sm font-semibold dark:bg-zinc-800" onClick={() => open("bill", { cardId: r.card.id, month, amount: r.bill?.amount ?? "" })}>Informar fatura</button>
+                <button className="flex-1 rounded-xl bg-zinc-100 px-2 py-2 text-sm font-semibold dark:bg-zinc-800" onClick={() => open("installment", { cardId: r.card.id, startMonth: month, count: 10 })}>Parcelamento</button>
+                <button className="flex-1 rounded-xl px-2 py-2 text-sm font-semibold" style={r.paid ? { background: "#0d9488", color: "#ffffff" } : { background: r.card.color || "#0f766e", color: readableOn(r.card.color) }} onClick={() => post("toggleBillPaid", { cardId: r.card.id, month })}>{r.paid ? "Paga ✓" : "Marcar paga"}</button>
               </div>
             </div>
           ))}
@@ -252,7 +295,7 @@ function Row({ title, sub, value, paid, danger, onToggle, onDelete }: Any) {
   </div>;
 }
 
-function Auth({ onDone }: Any) {
+function Auth({ onDone, installBanner }: Any) {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState(""); const [password, setPassword] = useState(""); const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
   return <main className="grid min-h-dvh place-items-center px-4">
@@ -260,6 +303,7 @@ function Auth({ onDone }: Any) {
       try { const j = await api(`/api/auth/${mode}`, { email, password }); onDone({ email: j.email }); } catch (err: Any) { setError(err.message); } finally { setBusy(false); } }}>
       <div className="mb-1 flex items-center gap-2"><span className="grid h-10 w-10 place-items-center rounded-xl bg-teal-600 font-extrabold text-white">R$</span><h1 className="text-xl font-bold">App de Finanças</h1></div>
       <p className="mb-5 text-sm text-zinc-500">Cartões, contas, metas e investimentos num só lugar.</p>
+      {installBanner}
       <div className="mb-4 grid grid-cols-2 rounded-xl bg-zinc-100 p-1 dark:bg-zinc-800">
         {(["login", "register"] as const).map(m => <button type="button" key={m} onClick={() => setMode(m)} className={`rounded-lg py-2 text-sm font-semibold ${mode === m ? "bg-white shadow dark:bg-zinc-900" : "text-zinc-500"}`}>{m === "login" ? "Entrar" : "Criar conta"}</button>)}
       </div>
