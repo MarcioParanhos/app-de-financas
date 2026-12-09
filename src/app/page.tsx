@@ -131,12 +131,13 @@ export default function Page() {
   const open = (m: string, init: Any = {}) => { setForm(init); setModal(m); };
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-4 pb-32 pt-5 sm:px-6 lg:mx-0 lg:ml-[264px] lg:w-[calc(100%-264px)] lg:max-w-none lg:px-8 lg:pb-8 lg:pt-7 2xl:px-12">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[264px] flex-col border-r border-[var(--border)] bg-[var(--surface)] px-5 py-7 lg:flex">
+    <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-4 pb-32 pt-5 sm:px-6 lg:mx-0 lg:ml-[264px] lg:w-[calc(100%-264px)] lg:max-w-none lg:px-10 lg:pb-10 lg:pt-8 lg:desktop-shell 2xl:px-14">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[264px] flex-col border-r border-[var(--border)] bg-[var(--surface)] px-5 py-7 shadow-[24px_0_48px_-40px_rgba(0,0,0,0.55)] lg:flex">
         <div className="flex min-w-0 items-center gap-3 px-1"><Logo size={44} /><div className="min-w-0"><div className="truncate text-xl font-bold font-display">MyFinzy</div><div className="truncate text-xs text-[var(--dim)]">{user.email}</div></div></div>
-        <nav aria-label="Seções do MyFinzy" className="mt-9 space-y-1.5">
+        <p className="mt-9 px-4 text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--dim)]/80">Menu principal</p>
+        <nav aria-label="Seções do MyFinzy" className="mt-3 space-y-1.5">
           {tabs.map(([key, label, Icon]) => (
-            <button key={key} onClick={() => setTab(key)} aria-current={tab === key ? "page" : undefined} className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-[15px] font-semibold font-display ${tab === key ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "text-[var(--dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"}`}><Icon size={21} className="shrink-0" />{label}</button>
+            <button key={key} onClick={() => setTab(key)} aria-current={tab === key ? "page" : undefined} className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-[15px] font-semibold transition-all hover:translate-x-0.5 font-display ${tab === key ? "bg-[var(--accent-soft)] text-[var(--accent)] shadow-sm ring-1 ring-[var(--accent)]/15" : "text-[var(--dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"}`}><Icon size={21} className="shrink-0" />{label}</button>
           ))}
         </nav>
         <div className="mt-auto space-y-1.5 border-t border-[var(--border)] pt-5">
@@ -154,64 +155,80 @@ export default function Page() {
       </header>
 
       {installBanner}
-      <div className="sticky top-3 z-40 mb-5 flex items-center justify-between gap-2 rounded-3xl border border-[var(--border)] bg-[var(--surface)]/95 p-2 shadow-sm backdrop-blur lg:top-6 lg:mb-7 lg:ml-auto lg:w-[440px]">
+      <div className="hidden lg:flex lg:h-[72px] lg:items-center lg:pr-[468px]">
+        <div className="min-w-0">
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--accent)]">MyFinzy · <span className="capitalize">{monthLabel(month)}</span></p>
+          <h1 className="mt-1 truncate text-[28px] font-extrabold leading-none tracking-tight font-display">{{ balanco: "Balanço", contas: "Contas", cartoes: "Cartões", metas: "Metas", investir: "Investir", receitas: "Receitas" }[tab]}</h1>
+          <p className="mt-1.5 truncate text-sm text-[var(--dim)]">{{ balanco: "Acompanhe sua sobra, pagamentos e próximos vencimentos.", contas: "Gerencie gastos fixos e variáveis e marque o que já foi pago.", cartoes: "Faturas, parcelamentos e vencimentos dos seus cartões.", metas: "Acompanhe o progresso dos seus objetivos.", investir: "Aportes mensais e saldo das suas reservas.", receitas: "Salário e rendas extras que entram no mês." }[tab]}</p>
+        </div>
+      </div>
+      <div className="sticky top-3 z-40 mb-5 flex items-center justify-between gap-2 rounded-3xl border border-[var(--border)] bg-[var(--surface)]/95 p-2 shadow-sm backdrop-blur lg:top-6 lg:-mt-[72px] lg:mb-8 lg:ml-auto lg:w-[440px] lg:rounded-2xl lg:p-2.5 lg:shadow-[0_16px_36px_-28px_rgba(0,0,0,0.55)]">
         <button aria-label="Mês anterior" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)]" onClick={() => setMonth(addMonths(month, -1))}><IconChevronLeft size={20} /></button>
         <div className="min-w-0 flex-1 text-center"><div className="truncate font-bold capitalize font-display">{monthLabel(month)}</div><div className="h-4 text-xs font-medium text-[var(--teal)]">{month === monthKey() ? "mês atual" : ""}</div></div>
         <button aria-label="Próximo mês" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)]" onClick={() => setMonth(addMonths(month, 1))}><IconChevronRight size={20} /></button>
       </div>
       {error && <p role="alert" className="mb-4 rounded-2xl border border-[var(--danger)]/30 bg-red-500/10 px-4 py-3 text-sm leading-snug text-[var(--danger)]">{error}</p>}
       {!calc ? <p className="py-10 text-center text-sm text-[var(--dim)]">Carregando dados…</p> : <>
-        {tab === "balanco" && <section className="space-y-4 lg:grid lg:grid-cols-12 lg:gap-5 lg:space-y-0">
+        {tab === "balanco" && <section className="space-y-4 lg:grid lg:grid-cols-12 lg:gap-6 lg:space-y-0">
           {calc.due.some((d: Any) => d.status) && (() => { const n = calc.due.filter((d: Any) => d.status).length; const late = calc.due.some((d: Any) => d.status === "atrasado"); return <div role="alert" className="flex items-center gap-2.5 rounded-2xl bg-[var(--accent-soft)] px-4 py-3 text-[13px] font-semibold leading-snug text-[var(--accent)] lg:col-span-12"><IconAlertTriangle size={18} className="shrink-0" /><span className="min-w-0">{n} {n === 1 ? "conta" : "contas"} {late ? "atrasada(s) ou vencendo" : "vencendo em até 3 dias"}</span></div>; })()}
           <SectionHeader title="Resumo do mês" action={<button disabled={pdfBusy} onClick={async () => { setPdfBusy(true); try { const { downloadMonthPdf } = await import("@/lib/pdf"); await downloadMonthPdf({ user, month, calc, goals: data.goals }); } catch { setError("Não consegui gerar o PDF. Tente de novo."); } finally { setPdfBusy(false); } }} className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--teal-soft)] px-3.5 text-[13px] font-semibold text-[var(--teal)] disabled:opacity-50 font-display"><IconFileTypePdf size={16} />{pdfBusy ? "Gerando…" : "PDF do mês"}</button>} />
-          <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 lg:col-span-7 lg:p-7 xl:col-span-8">
+          <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 lg:col-span-7 lg:rounded-[28px] lg:p-8 lg:desktop-card xl:col-span-8">
             <p className="text-sm text-[var(--dim)]">Sobra prevista no mês</p>
             <p className="whitespace-nowrap font-extrabold text-[var(--teal)] font-display" style={fit(fmt(calc.remaining), 40)}>{fmt(calc.remaining)}</p>
             <div className="mt-3 grid grid-cols-3 gap-2 text-center">
               {[["Entra", calc.incomeTotal], ["Sai", calc.out], ["Você guarda", calc.investPlanned]].map(([label, v]: Any) => (
-                <div key={label} className="min-w-0 overflow-hidden rounded-2xl bg-[var(--surface-2)] px-2 py-2.5"><div className="text-[11px] text-[var(--dim)]">{label}</div><div className="whitespace-nowrap font-bold font-display" style={fit(fmt(v), 14)}>{fmt(v)}</div></div>
+                <div key={label} className="min-w-0 overflow-hidden rounded-2xl bg-[var(--surface-2)] px-2 py-2.5 lg:rounded-3xl lg:px-4 lg:py-4 lg:desktop-stat"><div className="text-[11px] text-[var(--dim)]">{label}</div><div className="whitespace-nowrap font-bold font-display" style={fit(fmt(v), 14)}>{fmt(v)}</div></div>
               ))}
             </div>
             <p className="mt-2 text-xs text-[var(--dim)]">Contas e aportes usam {calc.incomeTotal ? Math.round(((calc.out + calc.investPlanned) / calc.incomeTotal) * 100) : 0}% da sua renda.</p>
             <div className="mt-4 flex justify-between gap-2 text-sm"><span className="whitespace-nowrap text-[var(--teal)]">Pago: {fmt(calc.paid)}</span><span className="whitespace-nowrap text-[var(--accent)]">Falta: {fmt(Math.max(0, calc.out - calc.paid))}</span></div>
-            <div className="mt-1 h-3.5 overflow-hidden rounded-full bg-[var(--accent-soft)] "><div className="h-full bg-[var(--teal)]" style={{ width: `${calc.out ? Math.min(100, (calc.paid / calc.out) * 100) : 0}%` }} /></div>
+            <div className="mt-1 h-3.5 overflow-hidden rounded-full bg-[var(--accent-soft)] lg:h-4 "><div className="h-full bg-[var(--teal)]" style={{ width: `${calc.out ? Math.min(100, (calc.paid / calc.out) * 100) : 0}%` }} /></div>
             <div className="mt-4 border-t border-[var(--border)] pt-3 ">
               <div className="flex justify-between gap-2 text-sm"><span className="whitespace-nowrap text-[var(--teal)]">Investido: {fmt(calc.investDone)}</span><span className="whitespace-nowrap text-[var(--dim)]">meta: {fmt(calc.investPlanned)}</span></div>
-              <div className="mt-1 h-3.5 overflow-hidden rounded-full bg-[var(--accent-soft)] "><div className="h-full bg-[var(--teal)]" style={{ width: `${calc.investPlanned ? Math.min(100, (calc.investDone / calc.investPlanned) * 100) : 0}%` }} /></div>
+              <div className="mt-1 h-3.5 overflow-hidden rounded-full bg-[var(--accent-soft)] lg:h-4 "><div className="h-full bg-[var(--teal)]" style={{ width: `${calc.investPlanned ? Math.min(100, (calc.investDone / calc.investPlanned) * 100) : 0}%` }} /></div>
             </div>
           </div>
           <div className="grid grid-cols-3 gap-2 lg:col-span-5 lg:grid-cols-1 lg:grid-rows-3 lg:gap-3 xl:col-span-4">
             {[["Faturas", calc.billsTotal], ["Fixos", calc.expenses.filter((e: Any) => e.kind === "fixed").reduce((s: number, e: Any) => s + e.amount, 0)], ["Variáveis", calc.expenses.filter((e: Any) => e.kind === "variable").reduce((s: number, e: Any) => s + e.amount, 0)]].map(([label, v]: Any) => (
-              <div key={label} className="min-w-0 overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-3 py-4 lg:flex lg:flex-col lg:items-start lg:justify-center lg:gap-1.5 lg:px-6 lg:py-5"><div className="text-[11px] uppercase text-[var(--dim)]">{label}</div><div className="whitespace-nowrap font-bold font-display" style={fit(fmt(v), 15)}>{fmt(v)}</div></div>
+              <div key={label} className="min-w-0 overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-3 py-4 lg:flex lg:flex-col lg:items-start lg:justify-center lg:gap-2 lg:rounded-[28px] lg:px-7 lg:py-6 lg:desktop-card lg:desktop-stat"><div className="text-[11px] uppercase text-[var(--dim)]">{label}</div><div className="whitespace-nowrap font-bold font-display" style={fit(fmt(v), 15)}>{fmt(v)}</div></div>
             ))}
           </div>
           <Card title="Próximos vencimentos">
-            {calc.due.length === 0 ? <Empty text="Nada pendente neste mês. 🎉" /> : <div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0 xl:grid-cols-3">{calc.due.slice(0, 6).map((d: Any, i: number) => (
+            {calc.due.length === 0 ? <Empty text="Nada pendente neste mês. 🎉" /> : <div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0 xl:grid-cols-3">{calc.due.slice(0, 6).map((d: Any, i: number) => (
               <Row key={i} title={d.name} sub={`Vence dia ${d.day}${d.status ? ` · ${d.status}` : ""}`} danger={!!d.status} value={fmt(d.amount)} />
             ))}</div>}
           </Card>
         </section>}
 
-        {tab === "contas" && <section className="space-y-3 lg:space-y-5">
+        {tab === "contas" && <section className="space-y-3 lg:space-y-6">
           <SectionHeader title="Contas do mês" action={<AddBtn label="Novo gasto" onClick={() => open("expense", { kind: "fixed", category: "Contas da casa", month })} />} />
-          {calc.expenses.length > 0 && <div className="grid grid-cols-3 gap-2">
+          {calc.expenses.length > 0 && <div className="grid grid-cols-3 gap-2 lg:gap-4">
             {[["Total", calc.expenses.reduce((s: number, e: Any) => s + e.amount, 0), ""], ["Pago", calc.expenses.filter((e: Any) => e.paid).reduce((s: number, e: Any) => s + e.amount, 0), "text-[var(--teal)]"], ["Falta", calc.expenses.filter((e: Any) => !e.paid).reduce((s: number, e: Any) => s + e.amount, 0), "text-[var(--accent)]"]].map(([label, v, cls]: Any) => (
-              <div key={label} className="min-w-0 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3"><div className="whitespace-nowrap text-[11px] uppercase tracking-wide text-[var(--dim)]">{label}</div><div className={`whitespace-nowrap font-bold font-display ${cls}`} style={fit(fmt(v), 15)}>{fmt(v)}</div></div>
+              <div key={label} className="min-w-0 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 lg:rounded-[28px] lg:px-7 lg:py-6 lg:desktop-card lg:desktop-stat"><div className="whitespace-nowrap text-[11px] uppercase tracking-wide lg:text-xs lg:tracking-[0.14em] text-[var(--dim)]">{label}</div><div className={`whitespace-nowrap font-bold font-display ${cls}`} style={fit(fmt(v), 15)}>{fmt(v)}</div></div>
             ))}
           </div>}
-          <div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0 xl:grid-cols-3 2xl:grid-cols-4">
+          <div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0 xl:grid-cols-3 2xl:grid-cols-4">
             {calc.expenses.map((e: Any) => (
               <Row key={e.id} title={e.name} sub={`${e.category} · ${e.kind === "fixed" ? "fixo" : "variável"}${e.dueDay ? ` · dia ${e.dueDay}` : ""}`} value={fmt(e.amount)} paid={e.paid} onToggle={() => post("toggleExpensePaid", { expenseId: e.id, month })} onEdit={() => open("expense", { id: e.id, name: e.name, amount: e.amount, kind: e.kind, category: e.category, dueDay: e.dueDay ?? "", month: e.month || month })} onDelete={() => del("expense", e.id)} />
             ))}
             {calc.expenses.length === 0 && <Empty text="Nenhuma conta neste mês ainda." />}
           </div>
+          {calc.expenses.length > 0 && <div className="hidden rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-7 lg:block lg:desktop-card">
+            <div className="flex items-end justify-between gap-6">
+              <div><p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--dim)]">Progresso de pagamentos</p>
+              <p className="mt-2 text-lg font-bold font-display">{calc.expenses.filter((e: Any) => e.paid).length} de {calc.expenses.length} contas pagas</p>
+              <p className="mt-1 text-sm text-[var(--dim)]">{calc.expenses.filter((e: Any) => !e.paid).length === 0 ? "Tudo pago neste mês. 🎉" : `Ainda faltam ${calc.expenses.filter((e: Any) => !e.paid).length} conta(s) para pagar.`}</p></div>
+              <div className="shrink-0 text-right"><div className="text-3xl font-extrabold text-[var(--teal)] font-display">{calc.expenses.reduce((s: number, e: Any) => s + e.amount, 0) ? Math.round((calc.expenses.filter((e: Any) => e.paid).reduce((s: number, e: Any) => s + e.amount, 0) / calc.expenses.reduce((s: number, e: Any) => s + e.amount, 0)) * 100) : 0}%</div><div className="text-xs text-[var(--dim)]">do total pago</div></div>
+            </div>
+            <div className="mt-5 h-3 overflow-hidden rounded-full bg-[var(--accent-soft)]"><div className="h-full rounded-full bg-[var(--teal)]" style={{ width: `${calc.expenses.reduce((s: number, e: Any) => s + e.amount, 0) ? Math.min(100, (calc.expenses.filter((e: Any) => e.paid).reduce((s: number, e: Any) => s + e.amount, 0) / calc.expenses.reduce((s: number, e: Any) => s + e.amount, 0)) * 100) : 0}%` }} /></div>
+          </div>}
         </section>}
 
-        {tab === "cartoes" && <section className="space-y-4">
+        {tab === "cartoes" && <section className="space-y-4 lg:space-y-6">
           <SectionHeader title="Meus cartões" action={<AddBtn label="Novo cartão" onClick={() => open("card", { color: "#0f766e", dueDay: 10 })} />} />
-          <div className="space-y-4 empty:hidden lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:space-y-0 xl:grid-cols-3 2xl:grid-cols-4">
+          <div className="space-y-4 empty:hidden lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0 xl:grid-cols-3">
           {calc.cardRows.map((r: Any) => (
-            <div key={r.card.id} className="relative overflow-hidden rounded-3xl p-5 shadow-lg" style={{ background: `linear-gradient(130deg, ${r.card.color || "#f97316"}, color-mix(in srgb, ${r.card.color || "#f97316"} 55%, black))`, color: readableOn(r.card.color) }}>
+            <div key={r.card.id} className="relative overflow-hidden rounded-3xl p-5 shadow-lg lg:rounded-[28px] lg:p-7 lg:shadow-[0_24px_44px_-28px_rgba(0,0,0,0.65)] lg:transition-transform lg:hover:-translate-y-1" style={{ background: `linear-gradient(130deg, ${r.card.color || "#f97316"}, color-mix(in srgb, ${r.card.color || "#f97316"} 55%, black))`, color: readableOn(r.card.color) }}>
               <div className="flex items-start justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-3">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl" style={{ background: r.card.color || "#0f766e", color: readableOn(r.card.color) }}><IconCreditCard size={20} /></span>
@@ -222,9 +239,9 @@ export default function Page() {
               <div className="whitespace-nowrap font-extrabold font-display" style={fit(fmt(r.total), 30)}>{fmt(r.total)}</div>
               {r.parcels.map((p: Any) => <div key={p.id} className="mt-1 flex items-center justify-between gap-2 text-sm opacity-90"><span className="min-w-0 truncate">{p.name} · parcela {p.idx + 1} de {p.count}</span><span className="flex shrink-0 items-center gap-2">{fmt(p.value)}<button aria-label="Excluir parcelamento" className="text-[var(--dim)]" onClick={() => del("installment", p.id)}><IconTrash size={15} /></button></span></div>)}
               <div className="mt-4 grid grid-cols-3 gap-1.5">
-                <button className="min-w-0 whitespace-nowrap min-h-[44px] rounded-xl bg-[var(--surface)] px-1 py-2.5 text-[12px] text-[var(--text)] font-semibold tracking-tight  font-display" onClick={() => open("bill", { cardId: r.card.id, month, amount: r.bill?.amount ?? "" })}>Informar fatura</button>
-                <button className="min-w-0 whitespace-nowrap min-h-[44px] rounded-xl bg-[var(--surface)] px-1 py-2.5 text-[12px] text-[var(--text)] font-semibold tracking-tight  font-display" onClick={() => open("installment", { cardId: r.card.id, startMonth: month, count: 10 })}>Parcelamento</button>
-                <button className="min-w-0 min-h-[44px] whitespace-nowrap rounded-xl px-1 py-2.5 text-[12px] font-semibold tracking-tight font-display" style={r.paid ? { background: "#0d9488", color: "#ffffff" } : { background: r.card.color || "#0f766e", color: readableOn(r.card.color) }} onClick={() => post("toggleBillPaid", { cardId: r.card.id, month })}>{r.paid ? "Paga ✓" : "Marcar paga"}</button>
+                <button className="min-w-0 whitespace-nowrap min-h-[44px] rounded-xl bg-[var(--surface)] px-1 py-2.5 text-[12px] lg:min-h-[48px] lg:rounded-2xl lg:text-[13px] text-[var(--text)] font-semibold tracking-tight  font-display" onClick={() => open("bill", { cardId: r.card.id, month, amount: r.bill?.amount ?? "" })}>Informar fatura</button>
+                <button className="min-w-0 whitespace-nowrap min-h-[44px] rounded-xl bg-[var(--surface)] px-1 py-2.5 text-[12px] lg:min-h-[48px] lg:rounded-2xl lg:text-[13px] text-[var(--text)] font-semibold tracking-tight  font-display" onClick={() => open("installment", { cardId: r.card.id, startMonth: month, count: 10 })}>Parcelamento</button>
+                <button className="min-w-0 min-h-[44px] whitespace-nowrap rounded-xl px-1 py-2.5 text-[12px] font-semibold tracking-tight font-display lg:min-h-[48px] lg:rounded-2xl lg:text-[13px]" style={r.paid ? { background: "#0d9488", color: "#ffffff" } : { background: r.card.color || "#0f766e", color: readableOn(r.card.color) }} onClick={() => post("toggleBillPaid", { cardId: r.card.id, month })}>{r.paid ? "Paga ✓" : "Marcar paga"}</button>
               </div>
             </div>
           ))}
@@ -232,14 +249,14 @@ export default function Page() {
           {data.cards.length === 0 && <Empty text="Cadastre seu primeiro cartão, ex.: BB ou Itaú." />}
         </section>}
 
-        {tab === "metas" && <section className="space-y-4">
+        {tab === "metas" && <section className="space-y-4 lg:space-y-6">
           <SectionHeader title="Minhas metas" action={<AddBtn label="Nova meta" onClick={() => open("goal", {})} />} />
-          <div className="space-y-4 empty:hidden lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:space-y-0 2xl:grid-cols-3">
+          <div className="space-y-4 empty:hidden lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0 2xl:grid-cols-3">
           {data.goals.map((g: Any) => { const pct = g.target ? Math.min(100, (g.saved / g.target) * 100) : 0; const monthsLeft = g.deadlineMonth ? Math.max(1, monthDiff(month, g.deadlineMonth) + 1) : null; return (
-            <div key={g.id} className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 lg:p-6">
+            <div key={g.id} className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 lg:rounded-[28px] lg:p-7 lg:desktop-card lg:transition-all lg:hover:-translate-y-0.5">
               <div className="flex items-start justify-between gap-2"><strong className="min-w-0 line-clamp-2 break-words leading-snug">{g.name}</strong><RowMenu title={g.name} onDelete={() => del("goal", g.id)} /></div>
               <p className="mt-1 whitespace-nowrap text-sm" style={fit(`${fmt(g.saved)} de ${fmt(g.target)}`, 15)}>{fmt(g.saved)} de {fmt(g.target)}</p>
-              <div className="mt-2 h-3.5 overflow-hidden rounded-full bg-[var(--accent-soft)] "><div className="h-full bg-[var(--teal)]" style={{ width: `${pct}%` }} /></div>
+              <div className="mt-2 h-3.5 overflow-hidden rounded-full bg-[var(--accent-soft)] lg:h-4 "><div className="h-full bg-[var(--teal)]" style={{ width: `${pct}%` }} /></div>
               <p className="mt-2 text-xs text-[var(--dim)]">Faltam {fmt(Math.max(0, g.target - g.saved))}{monthsLeft ? ` · guarde ${fmt(Math.max(0, g.target - g.saved) / monthsLeft)}/mês até ${monthLabel(g.deadlineMonth)}` : ""}</p>
               <div className="mt-3 flex gap-2"><button className="min-h-[44px] min-w-0 flex-1 whitespace-nowrap rounded-xl bg-[var(--accent)] px-2 py-2.5 text-sm font-semibold text-[var(--on-accent)] font-display" onClick={() => open("adjustGoal", { id: g.id, delta: "" })}>Guardar / retirar</button></div>
             </div>); })}
@@ -247,18 +264,18 @@ export default function Page() {
           {data.goals.length === 0 && <Empty text="Crie uma meta, ex.: reserva de emergência." />}
         </section>}
 
-        {tab === "investir" && <section className="space-y-4">
+        {tab === "investir" && <section className="space-y-4 lg:space-y-6">
           <SectionHeader title="Investimentos" action={<AddBtn label="Novo investimento" onClick={() => open("investment", { startMonth: month })} />} />
-          <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 lg:grid lg:grid-cols-3 lg:items-center lg:gap-5 lg:p-6">
+          <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 lg:grid lg:grid-cols-3 lg:items-center lg:gap-6 lg:rounded-[28px] lg:p-7 lg:desktop-card">
             <div className="grid grid-cols-2 gap-2 text-center lg:col-span-2 lg:gap-4">
-              <div className="min-w-0 overflow-hidden rounded-2xl bg-[var(--surface-2)] px-2 py-3 lg:px-6 lg:py-5"><div className="whitespace-nowrap text-[11px] text-[var(--dim)]">Previsto no mês</div><div className="mt-0.5 whitespace-nowrap font-bold font-display" style={fit(fmt(calc.investPlanned), 18)}>{fmt(calc.investPlanned)}</div></div>
-              <div className="min-w-0 overflow-hidden rounded-2xl bg-[var(--surface-2)] px-2 py-3 lg:px-6 lg:py-5"><div className="whitespace-nowrap text-[11px] text-[var(--dim)]">Guardado</div><div className="mt-0.5 whitespace-nowrap font-bold text-[var(--teal)] font-display" style={fit(fmt(calc.investDone), 18)}>{fmt(calc.investDone)}</div></div>
+              <div className="min-w-0 overflow-hidden rounded-2xl bg-[var(--surface-2)] px-2 py-3 lg:rounded-3xl lg:px-6 lg:py-6 lg:desktop-stat"><div className="whitespace-nowrap text-[11px] text-[var(--dim)] lg:text-xs lg:uppercase lg:tracking-[0.14em]">Previsto no mês</div><div className="mt-0.5 whitespace-nowrap font-bold font-display" style={fit(fmt(calc.investPlanned), 18)}>{fmt(calc.investPlanned)}</div></div>
+              <div className="min-w-0 overflow-hidden rounded-2xl bg-[var(--surface-2)] px-2 py-3 lg:rounded-3xl lg:px-6 lg:py-6 lg:desktop-stat"><div className="whitespace-nowrap text-[11px] text-[var(--dim)] lg:text-xs lg:uppercase lg:tracking-[0.14em]">Guardado</div><div className="mt-0.5 whitespace-nowrap font-bold text-[var(--teal)] font-display" style={fit(fmt(calc.investDone), 18)}>{fmt(calc.investDone)}</div></div>
             </div>
             <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-[var(--accent-soft)] lg:mt-0 lg:h-3.5"><div className="h-full bg-[var(--teal)]" style={{ width: `${calc.investPlanned ? Math.min(100, (calc.investDone / calc.investPlanned) * 100) : 0}%` }} /></div>
           </div>
-          <div className="space-y-4 empty:hidden lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:space-y-0 2xl:grid-cols-3">
+          <div className="space-y-4 empty:hidden lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0 2xl:grid-cols-3">
           {calc.investments.map((i: Any) => (
-            <div key={i.id} className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 lg:p-6">
+            <div key={i.id} className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 lg:rounded-[28px] lg:p-7 lg:desktop-card lg:transition-all lg:hover:-translate-y-0.5">
               <div className="flex items-start justify-between gap-2"><div className="min-w-0"><strong className="block line-clamp-2 break-words leading-snug">{i.name}</strong><span className="break-words text-sm text-[var(--dim)]">{i.bank}</span></div>
                 <div className="shrink-0 text-right"><div className="text-[11px] text-[var(--dim)]">saldo</div><div className="whitespace-nowrap font-extrabold text-[var(--teal)] font-display" style={fit(fmt(i.balance), 20)}>{fmt(i.balance)}</div></div></div>
               <p className="mt-2 whitespace-nowrap text-sm" style={fit(`Aporte: ${fmt(i.monthlyAmount)}/mês`, 14)}>Aporte: {fmt(i.monthlyAmount)}/mês</p>
@@ -276,13 +293,13 @@ export default function Page() {
           <p className="text-xs text-[var(--dim)]">O saldo é o que você informa — sem conexão com o banco. Confira de vez em quando para incluir os rendimentos.</p>
         </section>}
 
-        {tab === "receitas" && <section className="space-y-3 lg:space-y-5">
+        {tab === "receitas" && <section className="space-y-3 lg:space-y-6">
           <SectionHeader title="Receitas do mês" action={<AddBtn label="Nova receita" onClick={() => open("income", { day: 5, recurring: "sim", month })} />} />
-          {calc.incomes.length > 0 && <div className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
-            <span className="whitespace-nowrap text-[11px] uppercase tracking-wide text-[var(--dim)]">Total do mês</span>
+          {calc.incomes.length > 0 && <div className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 lg:rounded-[28px] lg:px-7 lg:py-6 lg:desktop-card lg:desktop-stat">
+            <span className="whitespace-nowrap text-[11px] uppercase tracking-wide text-[var(--dim)] lg:text-xs lg:tracking-[0.14em]">Total do mês</span>
             <span className="whitespace-nowrap font-bold text-[var(--teal)] font-display" style={fit(fmt(calc.incomes.reduce((s: number, i: Any) => s + i.amount, 0)), 17)}>{fmt(calc.incomes.reduce((s: number, i: Any) => s + i.amount, 0))}</span>
           </div>}
-          <div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0 xl:grid-cols-3 2xl:grid-cols-4">
+          <div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0 xl:grid-cols-3 2xl:grid-cols-4">
             {calc.incomes.map((i: Any) => <Row key={i.id} title={i.name} sub={`${i.recurring ? "Todo mês" : "Só neste mês"} · dia ${i.day}`} value={fmt(i.amount)} tone="text-[var(--teal)]" onEdit={() => open("income", { id: i.id, name: i.name, amount: i.amount, day: i.day, recurring: i.recurring ? "sim" : "nao", month: i.month || month })} onDelete={() => del("income", i.id)} />)}
             {calc.incomes.length === 0 && <Empty text="Cadastre seu salário e rendas extras." />}
           </div>
@@ -301,7 +318,7 @@ export default function Page() {
 
       {modal && (
         <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/55 p-4" onClick={() => setModal(null)}>
-          <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-5 pt-5 lg:max-w-xl lg:px-7 lg:pt-7 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl" onClick={e => e.stopPropagation()}>
+          <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-5 pt-5 lg:max-w-xl lg:rounded-[28px] lg:px-8 lg:pt-8 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl" onClick={e => e.stopPropagation()}>
             <div className="mb-5 flex items-center justify-between gap-3"><h2 className="min-w-0 truncate text-lg font-bold font-display">{form.id && modal === "income" ? "Editar receita" : form.id && modal === "expense" ? "Editar gasto" : ({ income: "Nova receita", card: "Novo cartão", bill: "Informar fatura", installment: "Nova compra parcelada", expense: "Novo gasto", goal: "Nova meta", investment: "Novo investimento", adjustGoal: "Guardar / retirar", adjustInvestment: "Aporte / resgate" } as Any)[modal]}</h2>
               <button aria-label="Fechar" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)]" onClick={() => setModal(null)}><IconX size={19} /></button></div>
             <form className="space-y-4" onSubmit={e => { e.preventDefault();
@@ -379,10 +396,10 @@ function CustomSelect({ value, onChange, options }: Any) {
     </>}
   </div>;
 }
-function Card({ title, action, children }: Any) { return <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 lg:col-span-12 lg:p-6"><div className="mb-2 flex min-h-[40px] flex-wrap items-center justify-between gap-x-2 gap-y-1"><h2 className="whitespace-nowrap text-[15px] font-bold leading-tight font-display sm:text-base lg:text-lg">{title}</h2>{action}</div>{children}</div>; }
-function SectionHeader({ title, subtitle, action }: Any) { return <div className="px-1 lg:col-span-full lg:px-0"><div className="flex min-h-[40px] flex-wrap items-center justify-between gap-x-2 gap-y-1"><h2 className="whitespace-nowrap text-[15px] font-bold leading-tight font-display sm:text-base lg:text-xl">{title}</h2>{action}</div>{subtitle && <p className="mt-1 whitespace-nowrap leading-snug text-[var(--dim)]" style={{ fontSize: subtitle.length > 44 ? 11 : 12 }}>{subtitle}</p>}</div>; }
-function Empty({ text }: Any) { return <p className="rounded-2xl border border-dashed border-[var(--border)] px-4 py-5 text-center text-sm leading-snug text-[var(--dim)]">{text}</p>; }
-function AddBtn({ label, onClick }: Any) { return <button onClick={onClick} className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[var(--accent)] px-3 text-[12.5px] font-semibold text-[var(--on-accent)] font-display lg:min-h-[40px] lg:px-4 lg:text-[13px]"><IconPlus size={14} />{label}</button>; }
+function Card({ title, action, children }: Any) { return <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 lg:col-span-12 lg:rounded-[28px] lg:p-7 lg:desktop-card"><div className="mb-2 flex min-h-[40px] flex-wrap items-center justify-between gap-x-2 gap-y-1"><h2 className="whitespace-nowrap text-[15px] font-bold leading-tight font-display sm:text-base lg:text-xl lg:tracking-tight">{title}</h2>{action}</div>{children}</div>; }
+function SectionHeader({ title, subtitle, action }: Any) { return <div className="px-1 lg:col-span-full lg:px-0"><div className="flex min-h-[40px] flex-wrap items-center justify-between gap-x-2 gap-y-1"><h2 className="whitespace-nowrap text-[15px] font-bold leading-tight font-display sm:text-base lg:text-[22px] lg:tracking-tight">{title}</h2>{action}</div>{subtitle && <p className="mt-1 whitespace-nowrap leading-snug text-[var(--dim)]" style={{ fontSize: subtitle.length > 44 ? 11 : 12 }}>{subtitle}</p>}</div>; }
+function Empty({ text }: Any) { return <p className="rounded-2xl border border-dashed border-[var(--border)] px-4 py-5 text-center text-sm leading-snug text-[var(--dim)] lg:rounded-3xl lg:bg-[var(--surface)]/60 lg:px-6 lg:py-10 lg:text-[15px]">{text}</p>; }
+function AddBtn({ label, onClick }: Any) { return <button onClick={onClick} className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[var(--accent)] px-3 text-[12.5px] font-semibold text-[var(--on-accent)] font-display lg:min-h-[44px] lg:rounded-2xl lg:px-5 lg:text-sm lg:shadow-[0_12px_24px_-14px_var(--accent)] lg:transition-transform lg:hover:-translate-y-0.5"><IconPlus size={14} />{label}</button>; }
 function RowMenu({ title, onEdit, onDelete }: Any) {
   const [open, setOpen] = useState(false);
   const [up, setUp] = useState(false);
@@ -415,10 +432,10 @@ function Row({ title, sub, value, paid, danger, tone, onToggle, onEdit, onDelete
       <span className={`shrink-0 whitespace-nowrap font-bold font-display ${paid ? "text-[var(--dim)]" : tone || ""}`} style={fitLine(value, 15, 150, 11)}>{value}</span>
     </div>
   </>;
-  return <div className="flex items-center gap-2.5 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 lg:transition-colors lg:hover:border-[var(--accent)]/50">
+  return <div className="flex items-center gap-2.5 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 lg:rounded-3xl lg:p-5 lg:overflow-visible lg:desktop-card lg:desktop-row lg:transition-all lg:hover:-translate-y-0.5 lg:hover:border-[var(--accent)]/50">
     {onToggle
-      ? <button aria-label={paid ? "Desmarcar pago" : "Marcar pago"} onClick={onToggle} className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 transition-colors ${paid ? "border-transparent bg-[var(--teal)] text-white" : "border-[var(--border)] bg-[var(--surface-2)] text-transparent"}`}><IconCheck size={17} stroke={3} /></button>
-      : <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--teal-soft)] font-bold text-[var(--teal)] font-display">{String(title || "?").trim().charAt(0).toUpperCase()}</span>}
+      ? <button aria-label={paid ? "Desmarcar pago" : "Marcar pago"} onClick={onToggle} className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 transition-colors lg:h-11 lg:w-11 ${paid ? "border-transparent bg-[var(--teal)] text-white" : "border-[var(--border)] bg-[var(--surface-2)] text-transparent"}`}><IconCheck size={17} stroke={3} /></button>
+      : <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--teal-soft)] lg:h-11 lg:w-11 lg:text-[17px] font-bold text-[var(--teal)] font-display">{String(title || "?").trim().charAt(0).toUpperCase()}</span>}
     {onEdit
       ? <button type="button" aria-label={`Editar ${title}`} title="Toque para editar" onClick={onEdit} className="min-w-0 flex-1 rounded-xl px-0.5 py-0.5 text-left active:bg-[var(--surface-2)]">{content}</button>
       : <div className="min-w-0 flex-1 px-0.5">{content}</div>}
@@ -445,7 +462,7 @@ function SettingsModal({ email, onClose, onEmailChanged, onLogout }: Any) {
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/55 p-4" onClick={onClose}>
-      <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-5 pt-5 lg:max-w-xl lg:px-7 lg:pt-7 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl" onClick={e => e.stopPropagation()}>
+      <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-5 pt-5 lg:max-w-xl lg:rounded-[28px] lg:px-8 lg:pt-8 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl" onClick={e => e.stopPropagation()}>
         <div className="mb-5 flex items-center justify-between gap-3">
           <h2 className="flex min-w-0 items-center gap-2 text-lg font-bold font-display"><IconSettings size={20} className="shrink-0 text-[var(--accent)]" />Configurações</h2>
           <button aria-label="Fechar" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)]" onClick={onClose}><IconX size={19} /></button>
@@ -524,8 +541,8 @@ function Auth({ onDone, installBanner }: Any) {
     reset: ["Criar nova senha", "Escolha uma nova senha para a sua conta."],
   } as const;
 
-  return <main className="mx-auto grid min-h-dvh w-full max-w-md place-items-center px-4 py-8">
-    <form className="w-full rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6" onSubmit={async e => {
+  return <main className="mx-auto grid min-h-dvh w-full max-w-md place-items-center px-4 py-8 lg:max-w-lg lg:desktop-shell">
+    <form className="w-full rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 lg:rounded-[32px] lg:p-10 lg:desktop-card" onSubmit={async e => {
       e.preventDefault(); setBusy(true); setError(""); setSuccess("");
       try {
         if (mode === "forgot") {

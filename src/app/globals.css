@@ -13,3 +13,24 @@ button { transition: opacity .15s ease, background-color .15s ease, color .15s e
 button:active { opacity: .85; }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .font-display { font-variant-numeric: tabular-nums; }
+
+/* Desktop (lg+): acabamento de sistema. Nada aqui vale abaixo de 1024px,
+   então o mobile fica exatamente como estava. */
+@media (min-width: 1024px) {
+  .lg\:desktop-shell {
+    background:
+      radial-gradient(920px 520px at 88% -12%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 62%),
+      radial-gradient(760px 480px at -8% 108%, color-mix(in srgb, var(--teal) 7%, transparent), transparent 60%),
+      var(--bg);
+  }
+  .lg\:desktop-card {
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 18px 38px -30px rgba(0, 0, 0, 0.45);
+  }
+  /* Tipografia desktop das linhas (contas/receitas/vencimentos): os tamanhos
+     inline foram calculados p/ celular; aqui ganham presença de sistema. */
+  .lg\:desktop-row > :nth-child(2) > :first-child { font-size: 17px !important; letter-spacing: -0.01em; }
+  .lg\:desktop-row > :nth-child(2) > :last-child > :first-child { font-size: 13px !important; }
+  .lg\:desktop-row > :nth-child(2) > :last-child > :last-child { font-size: 17px !important; }
+  /* Valores dos resumos (Total/Pago/Falta, Entra/Sai, Previsto/Guardado...) */
+  .lg\:desktop-stat > :last-child { font-size: 21px !important; letter-spacing: -0.01em; }
+}
