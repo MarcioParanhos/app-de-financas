@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown, IconFileTypePdf, IconAlertTriangle, IconChevronLeft, IconChevronRight, IconPencil, IconDots, IconSettings, IconMail, IconLock } from "@tabler/icons-react";
 
 type Any = any;
@@ -337,10 +337,11 @@ export default function Page() {
 }
 
 function Logo({ size = 40 }: { size?: number }) {
+  const gradientId = `myfinzy-g-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return (
     <svg width={size} height={size} viewBox="0 0 512 512" role="img" aria-label="MyFinzy" className="shrink-0">
-      <defs><linearGradient id="myfinzy-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ff7a1a" /><stop offset="1" stopColor="#e85d04" /></linearGradient></defs>
-      <rect width="512" height="512" rx="112" fill="url(#myfinzy-g)" />
+      <defs><linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ff7a1a" /><stop offset="1" stopColor="#e85d04" /></linearGradient></defs>
+      <rect width="512" height="512" rx="112" fill={`url(#${gradientId})`} />
       <path d="M110 372V150l92 118 54-70 54 70 92-118v222" fill="none" stroke="#ffffff" strokeWidth="46" strokeLinecap="round" strokeLinejoin="round" />
       <circle cx="402" cy="118" r="34" fill="#2dd4bf" />
     </svg>
