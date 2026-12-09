@@ -1,7 +1,11 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+:root { --bg:#eceae4; --surface:#f7f5f0; --surface-2:#e3e0d8; --text:#1b1d21; --dim:#6d6a61; --border:#d8d4c9; --accent:#e85d04; --accent-soft:#fdeadd; --on-accent:#ffffff; --teal:#0d9488; --teal-soft:#d7f0ec; --danger:#dc2626; }
+.dark { --bg:#101215; --surface:#1a1d22; --surface-2:#23262d; --text:#f4f1ea; --dim:#9aa0ab; --border:#2e323b; --accent:#ff7a1a; --accent-soft:#3a2413; --on-accent:#1a1206; --teal:#2dd4bf; --teal-soft:#0c2b28; --danger:#f87171; }
 * { -webkit-tap-highlight-color: transparent; }
-body { @apply bg-[#f6f7f9] text-zinc-900 dark:bg-[#0b0f14] dark:text-zinc-50; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-input, select { @apply w-full rounded-xl border border-zinc-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-teal-600 dark:border-zinc-700 dark:bg-zinc-900; }
-label { @apply block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1; }
+body { background:var(--bg); color:var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.font-display { font-family: var(--font-sora), system-ui, sans-serif; }
+input, select { @apply w-full rounded-2xl px-4 py-3 text-base outline-none; background:var(--bg); border:1px solid var(--border); color:var(--text); }
+input:focus, select:focus { border-color:var(--accent); }
+label { @apply block text-sm font-medium mb-1.5; color:var(--dim); }

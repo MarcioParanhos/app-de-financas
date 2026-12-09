@@ -1,7 +1,9 @@
 import "./globals.css";
+import { Sora } from "next/font/google";
+const sora = Sora({ subsets: ["latin"], weight: ["400","600","700","800"], variable: "--font-sora" });
 import type { Metadata, Viewport } from "next";
 export const metadata: Metadata = { title: "App de Finanças", description: "Cartões, contas, metas e investimentos num só lugar.", manifest: "/manifest.webmanifest", appleWebApp: { capable: true, title: "Finanças", statusBarStyle: "black-translucent" }, icons: { icon: "/icons/icon.svg", apple: "/icons/icon.svg" } };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f6f7f9" }, { media: "(prefers-color-scheme: dark)", color: "#0b0f14" }] };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: [{ media: "(prefers-color-scheme: light)", color: "#eceae4" }, { media: "(prefers-color-scheme: dark)", color: "#101215" }] };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="pt-BR" suppressHydrationWarning><body>{children}</body></html>;
+  return <html lang="pt-BR" suppressHydrationWarning className={sora.variable}><body>{children}</body></html>;
 }
