@@ -10,6 +10,8 @@ const addMonths = (m: string, n: number) => { const [y, mo] = m.split("-").map(N
 const monthDiff = (a: string, b: string) => { const [ay, am] = a.split("-").map(Number); const [by, bm] = b.split("-").map(Number); return (by - ay) * 12 + (bm - am); };
 const monthLabel = (m: string) => { const [y, mo] = m.split("-").map(Number); return new Date(y, mo - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" }); };
 const fit = (v: string, base = 28) => ({ fontSize: v.length > 14 ? base * 0.62 : v.length > 11 ? base * 0.78 : base });
+// Fonte adaptativa para caber em uma linha só, sem quebrar nem truncar com "..."
+const fitLine = (v: string, base: number, budget: number, min = 10) => ({ fontSize: Math.max(min, Math.min(base, budget / Math.max(1, v.length))) });
 const readableOn = (hex?: string) => {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex || "");
   if (!m) return "#ffffff";
@@ -170,19 +172,25 @@ export default function Page() {
             ))}
           </div>
           <Card title="Próximos vencimentos">
-            {calc.due.length === 0 ? <Empty text="Nada pendente neste mês. 🎉" /> : calc.due.slice(0, 6).map((d: Any, i: number) => (
-              <Row key={i} title={d.name} sub={`vence dia ${d.day}${d.status ? ` — ${d.status}` : ""}`} danger={!!d.status} value={fmt(d.amount)} />
-            ))}
+            {calc.due.length === 0 ? <Empty text="Nada pendente neste mês. 🎉" /> : <div className="space-y-2">{calc.due.slice(0, 6).map((d: Any, i: number) => (
+              <Row key={i} title={d.name} sub={`Vence dia ${d.day}${d.status ? ` · ${d.status}` : ""}`} danger={!!d.status} value={fmt(d.amount)} />
+            ))}</div>}
           </Card>
         </section>}
 
-        {tab === "contas" && <section className="space-y-4">
-          <Card title="Contas do mês" action={<AddBtn label="Novo gasto" onClick={() => open("expense", { kind: "fixed", category: "Contas da casa", month })} />}>
+        {tab === "contas" && <section className="space-y-3">
+          <SectionHeader title="Contas do mês" action={<AddBtn label="Novo gasto" onClick={() => open("expense", { kind: "fixed", category: "Contas da casa", month })} />} />
+          {calc.expenses.length > 0 && <div className="grid grid-cols-3 gap-2">
+            {[["Total", calc.expenses.reduce((s: number, e: Any) => s + e.amount, 0), ""], ["Pago", calc.expenses.filter((e: Any) => e.paid).reduce((s: number, e: Any) => s + e.amount, 0), "text-[var(--teal)]"], ["Falta", calc.expenses.filter((e: Any) => !e.paid).reduce((s: number, e: Any) => s + e.amount, 0), "text-[var(--accent)]"]].map(([label, v, cls]: Any) => (
+              <div key={label} className="min-w-0 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3"><div className="whitespace-nowrap text-[11px] uppercase tracking-wide text-[var(--dim)]">{label}</div><div className={`whitespace-nowrap font-bold font-display ${cls}`} style={fit(fmt(v), 15)}>{fmt(v)}</div></div>
+            ))}
+          </div>}
+          <div className="space-y-2">
             {calc.expenses.map((e: Any) => (
               <Row key={e.id} title={e.name} sub={`${e.category} · ${e.kind === "fixed" ? "fixo" : "variável"}${e.dueDay ? ` · dia ${e.dueDay}` : ""}`} value={fmt(e.amount)} paid={e.paid} onToggle={() => post("toggleExpensePaid", { expenseId: e.id, month })} onEdit={() => open("expense", { id: e.id, name: e.name, amount: e.amount, kind: e.kind, category: e.category, dueDay: e.dueDay ?? "", month: e.month || month })} onDelete={() => del("expense", e.id)} />
             ))}
             {calc.expenses.length === 0 && <Empty text="Nenhuma conta neste mês ainda." />}
-          </Card>
+          </div>
         </section>}
 
         {tab === "cartoes" && <section className="space-y-4">
@@ -248,11 +256,16 @@ export default function Page() {
           <p className="text-xs text-[var(--dim)]">O saldo é o que você informa — sem conexão com o banco. Confira de vez em quando para incluir os rendimentos.</p>
         </section>}
 
-        {tab === "receitas" && <section className="space-y-4">
-          <Card title="Receitas do mês" action={<AddBtn label="Nova receita" onClick={() => open("income", { day: 5, recurring: "sim", month })} />}>
-            {calc.incomes.map((i: Any) => <Row key={i.id} title={i.name} sub={`${i.recurring ? "todo mês" : "só neste mês"} · dia ${i.day}`} value={fmt(i.amount)} onEdit={() => open("income", { id: i.id, name: i.name, amount: i.amount, day: i.day, recurring: i.recurring ? "sim" : "nao", month: i.month || month })} onDelete={() => del("income", i.id)} />)}
+        {tab === "receitas" && <section className="space-y-3">
+          <SectionHeader title="Receitas do mês" action={<AddBtn label="Nova receita" onClick={() => open("income", { day: 5, recurring: "sim", month })} />} />
+          {calc.incomes.length > 0 && <div className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
+            <span className="whitespace-nowrap text-[11px] uppercase tracking-wide text-[var(--dim)]">Total do mês</span>
+            <span className="whitespace-nowrap font-bold text-[var(--teal)] font-display" style={fit(fmt(calc.incomes.reduce((s: number, i: Any) => s + i.amount, 0)), 17)}>{fmt(calc.incomes.reduce((s: number, i: Any) => s + i.amount, 0))}</span>
+          </div>}
+          <div className="space-y-2">
+            {calc.incomes.map((i: Any) => <Row key={i.id} title={i.name} sub={`${i.recurring ? "Todo mês" : "Só neste mês"} · dia ${i.day}`} value={fmt(i.amount)} tone="text-[var(--teal)]" onEdit={() => open("income", { id: i.id, name: i.name, amount: i.amount, day: i.day, recurring: i.recurring ? "sim" : "nao", month: i.month || month })} onDelete={() => del("income", i.id)} />)}
             {calc.incomes.length === 0 && <Empty text="Cadastre seu salário e rendas extras." />}
-          </Card>
+          </div>
         </section>}
       </>}
 
@@ -355,17 +368,24 @@ function RowMenu({ title, onEdit, onDelete }: Any) {
     </>}
   </div>;
 }
-function Row({ title, sub, value, paid, danger, onToggle, onEdit, onDelete }: Any) {
+function Row({ title, sub, value, paid, danger, tone, onToggle, onEdit, onDelete }: Any) {
+  // Item em card próprio, estilo app Android: nome em uma linha só (fonte adaptativa,
+  // sem quebrar e sem "..."), detalhes e valor na linha de baixo, também em uma linha só.
   const content = <>
-    <div className="min-w-0 flex-1"><div className={`line-clamp-2 break-words font-medium leading-snug ${paid ? "text-[var(--dim)] line-through" : ""}`}>{title}</div><div className={`break-words text-xs leading-snug ${danger ? "font-semibold text-[var(--accent)]" : "text-[var(--dim)]"}`}>{sub}</div></div>
-    <div className="shrink-0 whitespace-nowrap font-bold font-display" style={fit(value, 15)}>{value}</div>
+    <div className={`overflow-hidden whitespace-nowrap font-semibold leading-tight ${paid ? "text-[var(--dim)] line-through" : ""}`} style={fitLine(title, 15.5, 380)}>{title}</div>
+    <div className="-mr-9 mt-1 flex items-baseline justify-between gap-2">
+      <span className={`min-w-0 overflow-hidden whitespace-nowrap leading-tight ${danger ? "font-semibold text-[var(--accent)]" : "text-[var(--dim)]"}`} style={fitLine(sub, 12, 300, 9.5)}>{sub}</span>
+      <span className={`shrink-0 whitespace-nowrap font-bold font-display ${paid ? "text-[var(--dim)]" : tone || ""}`} style={fit(value, 15)}>{value}</span>
+    </div>
   </>;
-  return <div className="flex min-h-[60px] items-center gap-1.5 border-b border-[var(--border)] py-2.5 last:border-0">
-    {onToggle && <button aria-label={paid ? "Desmarcar pago" : "Marcar pago"} onClick={onToggle} className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border ${paid ? "border-teal-500 bg-[var(--teal)] text-white" : "border-[var(--border)] text-transparent "}`}><IconCheck size={16} /></button>}
+  return <div className="flex items-center gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3">
+    {onToggle
+      ? <button aria-label={paid ? "Desmarcar pago" : "Marcar pago"} onClick={onToggle} className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 transition-colors ${paid ? "border-transparent bg-[var(--teal)] text-white" : "border-[var(--border)] bg-[var(--surface-2)] text-transparent"}`}><IconCheck size={17} stroke={3} /></button>
+      : <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--teal-soft)] font-bold text-[var(--teal)] font-display">{String(title || "?").trim().charAt(0).toUpperCase()}</span>}
     {onEdit
-      ? <button type="button" aria-label={`Editar ${title}`} title="Toque para editar" onClick={onEdit} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-1 py-1 text-left active:bg-[var(--surface-2)]">{content}</button>
-      : <div className="flex min-w-0 flex-1 items-center gap-2.5 px-1">{content}</div>}
-    <RowMenu title={title} onEdit={onEdit} onDelete={onDelete} />
+      ? <button type="button" aria-label={`Editar ${title}`} title="Toque para editar" onClick={onEdit} className="min-w-0 flex-1 rounded-xl px-0.5 py-0.5 text-left active:bg-[var(--surface-2)]">{content}</button>
+      : <div className="min-w-0 flex-1 px-0.5">{content}</div>}
+    <div className="shrink-0 self-start"><RowMenu title={title} onEdit={onEdit} onDelete={onDelete} /></div>
   </div>;
 }
 
