@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown, IconFileTypePdf, IconAlertTriangle, IconChevronLeft, IconChevronRight, IconPencil, IconDots } from "@tabler/icons-react";
+import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown, IconFileTypePdf, IconAlertTriangle, IconChevronLeft, IconChevronRight, IconPencil, IconDots, IconSettings, IconMail, IconLock } from "@tabler/icons-react";
 
 type Any = any;
 const CATEGORIES = ["Contas da casa", "Mercado", "Transporte", "Saúde", "Lazer", "Educação", "Assinaturas", "Outros"];
@@ -40,6 +40,7 @@ export default function Page() {
   const [installed, setInstalled] = useState(false);
   const [installHelp, setInstallHelp] = useState("");
   const [pdfBusy, setPdfBusy] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   useEffect(() => {
     const saved = localStorage.getItem("financas-theme");
@@ -135,7 +136,7 @@ export default function Page() {
         <div className="flex min-w-0 items-center gap-2.5"><Logo size={38} /><div className="min-w-0"><h1 className="truncate text-lg font-bold font-display">MyFinzy</h1><p className="truncate text-xs text-[var(--dim)]">{user.email}</p></div></div>
         <div className="flex shrink-0 gap-2">
           <button aria-label="Alternar tema" className="grid h-10 w-10 place-items-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--dim)]" onClick={() => { const d = !dark; setDark(d); document.documentElement.classList.toggle("dark", d); localStorage.setItem("financas-theme", d ? "dark" : "light"); }}>{dark ? <IconSun size={18} /> : <IconMoon size={18} />}</button>
-          <button aria-label="Sair" className="grid h-10 w-10 place-items-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--dim)]" onClick={async () => { await api("/api/auth/logout"); setUser(null); setData(null); }}><IconLogout size={18} /></button>
+          <button aria-label="Configurações" title="Configurações" className="grid h-10 w-10 place-items-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--dim)]" onClick={() => setSettingsOpen(true)}><IconSettings size={18} /></button>
         </div>
       </header>
 
@@ -301,6 +302,15 @@ export default function Page() {
           </div>
         </div>
       )}
+
+      {settingsOpen && (
+        <SettingsModal
+          email={user.email}
+          onClose={() => setSettingsOpen(false)}
+          onEmailChanged={(email: string) => setUser({ ...user, email })}
+          onLogout={async () => { await api("/api/auth/logout"); setSettingsOpen(false); setUser(null); setData(null); }}
+        />
+      )}
     </main>
   );
 }
@@ -387,6 +397,67 @@ function Row({ title, sub, value, paid, danger, tone, onToggle, onEdit, onDelete
       : <div className="min-w-0 flex-1 px-0.5">{content}</div>}
     <div className="shrink-0 self-start"><RowMenu title={title} onEdit={onEdit} onDelete={onDelete} /></div>
   </div>;
+}
+
+function SettingsModal({ email, onClose, onEmailChanged, onLogout }: Any) {
+  const [newEmail, setNewEmail] = useState("");
+  const [emailPassword, setEmailPassword] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
+  const run = async (kind: string, fn: () => Promise<void>) => {
+    setBusy(kind); setError(""); setSuccess("");
+    try { await fn(); } catch (e: Any) { setError(e.message); } finally { setBusy(""); }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/55 p-4" onClick={onClose}>
+      <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl" onClick={e => e.stopPropagation()}>
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <h2 className="flex min-w-0 items-center gap-2 text-lg font-bold font-display"><IconSettings size={20} className="shrink-0 text-[var(--accent)]" />Configurações</h2>
+          <button aria-label="Fechar" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)]" onClick={onClose}><IconX size={19} /></button>
+        </div>
+
+        <p className="mb-5 truncate rounded-2xl bg-[var(--surface-2)] px-4 py-3 text-sm text-[var(--dim)]">Conta: <span className="font-semibold text-[var(--text)]">{email}</span></p>
+        {error && <p role="alert" className="mb-4 rounded-2xl bg-red-500/10 px-4 py-3 text-sm leading-snug text-[var(--danger)]">{error}</p>}
+        {success && <p role="status" className="mb-4 flex items-center gap-2 rounded-2xl bg-[var(--teal-soft)] px-4 py-3 text-sm font-semibold leading-snug text-[var(--teal)]"><IconCheck size={16} className="shrink-0" />{success}</p>}
+
+        <form className="space-y-4" onSubmit={e => { e.preventDefault(); run("email", async () => {
+          const j = await api("/api/auth/settings", { action: "changeEmail", email: newEmail, currentPassword: emailPassword });
+          onEmailChanged(j.email); setNewEmail(""); setEmailPassword(""); setSuccess("E-mail atualizado.");
+        }); }}>
+          <h3 className="flex items-center gap-2 font-bold font-display"><IconMail size={17} className="text-[var(--dim)]" />Mudar e-mail</h3>
+          <div><label>Novo e-mail</label><input required type="email" autoComplete="email" placeholder="novo@email.com" value={newEmail} onChange={e => setNewEmail(e.target.value)} /></div>
+          <div><label>Senha atual</label><input required type="password" autoComplete="current-password" value={emailPassword} onChange={e => setEmailPassword(e.target.value)} /></div>
+          <button disabled={!!busy} className="min-h-[44px] w-full rounded-xl bg-[var(--accent)] py-2.5 text-sm font-semibold text-[var(--on-accent)] disabled:opacity-50 font-display">{busy === "email" ? "Salvando…" : "Salvar novo e-mail"}</button>
+        </form>
+
+        <form className="mt-7 space-y-4 border-t border-[var(--border)] pt-6" onSubmit={e => { e.preventDefault();
+          if (newPassword !== confirmPassword) { setSuccess(""); setError("A confirmação não bate com a nova senha."); return; }
+          run("password", async () => {
+            await api("/api/auth/settings", { action: "changePassword", currentPassword, newPassword });
+            setCurrentPassword(""); setNewPassword(""); setConfirmPassword(""); setSuccess("Senha atualizada.");
+          });
+        }}>
+          <h3 className="flex items-center gap-2 font-bold font-display"><IconLock size={17} className="text-[var(--dim)]" />Mudar senha</h3>
+          <div><label>Senha atual</label><input required type="password" autoComplete="current-password" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} /></div>
+          <div><label>Nova senha (pelo menos 6 caracteres)</label><input required type="password" autoComplete="new-password" value={newPassword} onChange={e => setNewPassword(e.target.value)} /></div>
+          <div><label>Confirmar nova senha</label><input required type="password" autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} /></div>
+          <button disabled={!!busy} className="min-h-[44px] w-full rounded-xl bg-[var(--accent)] py-2.5 text-sm font-semibold text-[var(--on-accent)] disabled:opacity-50 font-display">{busy === "password" ? "Salvando…" : "Salvar nova senha"}</button>
+        </form>
+
+        <div className="mt-7 border-t border-[var(--border)] pt-6">
+          <button disabled={!!busy} onClick={() => run("logout", onLogout)} className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-red-500/10 py-2.5 text-sm font-semibold text-[var(--danger)] disabled:opacity-50 font-display">
+            <IconLogout size={17} />{busy === "logout" ? "Saindo…" : "Sair da conta"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function Auth({ onDone, installBanner }: Any) {
