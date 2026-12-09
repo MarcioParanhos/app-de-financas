@@ -31,6 +31,27 @@ Abra http://localhost:3000 e crie sua conta.
 
 Depois do deploy, abra a URL do app no celular e use **Instalar app** (menu do Chrome) para adicionar à tela inicial como PWA.
 
+## Domínios: landing page e aplicativo
+
+O mesmo projeto Vercel atende os dois endereços, com roteamento por host no `src/middleware.ts`:
+
+| Endereço | O que mostra |
+| --- | --- |
+| `myfinzy.com.br` e `www.myfinzy.com.br` | Landing page (`src/app/landing/page.tsx`) |
+| `app.myfinzy.com.br` | Aplicativo (login/app) |
+| `*.vercel.app` e `localhost` | Aplicativo (não quebra quem já usa) |
+
+Só a raiz `/` muda conforme o host; APIs, manifest, service worker e ícones passam direto. O link de recuperação de senha sempre aponta para o domínio do app.
+
+Para ligar os domínios:
+
+1. Na Vercel, em **Settings → Domains** do projeto, adicione `myfinzy.com.br`, `www.myfinzy.com.br` e `app.myfinzy.com.br`.
+2. No Registro.br (**Configurar zona DNS** do domínio), crie os registros que a Vercel mostrar. Em geral:
+   - **A** com nome vazio (`@`) apontando para o IP indicado pela Vercel;
+   - **CNAME** com nome `www` apontando para o endereço `*.vercel-dns-*.com` indicado;
+   - **CNAME** com nome `app` apontando para o endereço `*.vercel-dns-*.com` indicado para o subdomínio.
+3. Aguarde a propagação do DNS; a Vercel valida os domínios e emite o HTTPS automaticamente.
+
 ## Recuperação de senha por e-mail (Resend)
 
 O link "Esqueci minha senha" envia um e-mail com link válido por 45 minutos (uso único). Para o e-mail sair de verdade, configure o envio pelo [Resend](https://resend.com):

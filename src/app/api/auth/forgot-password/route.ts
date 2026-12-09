@@ -35,7 +35,14 @@ export async function POST(req: Request) {
         await prisma.passwordResetToken.create({
           data: { userId: user.id, tokenHash, expiresAt: new Date(Date.now() + TOKEN_TTL_MS) },
         });
-        const origin = process.env.APP_URL?.replace(/\/$/, "") || new URL(req.url).origin;
+        // O link de recuperação sempre aponta para o domínio do aplicativo,
+        // nunca para o da landing page (myfinzy.com.br).
+        const requestOrigin = new URL(req.url).origin;
+        const origin =
+          process.env.APP_URL?.replace(/\/$/, "") ||
+          (/^https?:\/\/(www\.)?myfinzy\.com\.br$/.test(requestOrigin)
+            ? "https://app.myfinzy.com.br"
+            : requestOrigin);
         await sendPasswordResetEmail(user.email, `${origin}/?resetToken=${token}`);
       }
     }
