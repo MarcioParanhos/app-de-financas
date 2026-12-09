@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown, IconFileTypePdf, IconAlertTriangle, IconChevronLeft, IconChevronRight, IconPencil } from "@tabler/icons-react";
+import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown, IconFileTypePdf, IconAlertTriangle, IconChevronLeft, IconChevronRight, IconPencil, IconDots } from "@tabler/icons-react";
 
 type Any = any;
 const CATEGORIES = ["Contas da casa", "Mercado", "Transporte", "Saúde", "Lazer", "Educação", "Assinaturas", "Outros"];
@@ -212,7 +212,7 @@ export default function Page() {
           <SectionHeader title="Minhas metas" action={<AddBtn label="Nova meta" onClick={() => open("goal", {})} />} />
           {data.goals.map((g: Any) => { const pct = g.target ? Math.min(100, (g.saved / g.target) * 100) : 0; const monthsLeft = g.deadlineMonth ? Math.max(1, monthDiff(month, g.deadlineMonth) + 1) : null; return (
             <div key={g.id} className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5">
-              <div className="flex justify-between gap-2"><strong className="min-w-0 truncate">{g.name}</strong><button aria-label="Excluir meta" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)]" onClick={() => del("goal", g.id)}><IconTrash size={16} /></button></div>
+              <div className="flex items-start justify-between gap-2"><strong className="min-w-0 line-clamp-2 break-words leading-snug">{g.name}</strong><RowMenu title={g.name} onDelete={() => del("goal", g.id)} /></div>
               <p className="mt-1 whitespace-nowrap text-sm" style={fit(`${fmt(g.saved)} de ${fmt(g.target)}`, 15)}>{fmt(g.saved)} de {fmt(g.target)}</p>
               <div className="mt-2 h-3.5 overflow-hidden rounded-full bg-[var(--accent-soft)] "><div className="h-full bg-[var(--teal)]" style={{ width: `${pct}%` }} /></div>
               <p className="mt-2 text-xs text-[var(--dim)]">Faltam {fmt(Math.max(0, g.target - g.saved))}{monthsLeft ? ` · guarde ${fmt(Math.max(0, g.target - g.saved) / monthsLeft)}/mês até ${monthLabel(g.deadlineMonth)}` : ""}</p>
@@ -232,7 +232,7 @@ export default function Page() {
           </div>
           {calc.investments.map((i: Any) => (
             <div key={i.id} className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5">
-              <div className="flex items-start justify-between gap-2"><div className="min-w-0"><strong className="block truncate">{i.name}</strong><span className="text-sm text-[var(--dim)]">{i.bank}</span></div>
+              <div className="flex items-start justify-between gap-2"><div className="min-w-0"><strong className="block line-clamp-2 break-words leading-snug">{i.name}</strong><span className="break-words text-sm text-[var(--dim)]">{i.bank}</span></div>
                 <div className="shrink-0 text-right"><div className="text-[11px] text-[var(--dim)]">saldo</div><div className="whitespace-nowrap font-extrabold text-[var(--teal)] font-display" style={fit(fmt(i.balance), 20)}>{fmt(i.balance)}</div></div></div>
               <p className="mt-2 whitespace-nowrap text-sm" style={fit(`Aporte: ${fmt(i.monthlyAmount)}/mês`, 14)}>Aporte: {fmt(i.monthlyAmount)}/mês</p>
               <button className={`mt-3 min-h-[44px] w-full whitespace-nowrap rounded-xl py-2.5 text-sm font-semibold ${i.done ? "bg-[var(--teal)] text-[#04211d]" : "bg-[var(--surface-2)]"}`} onClick={() => post("toggleContribution", { investmentId: i.id, month })}>
@@ -338,9 +338,26 @@ function Card({ title, action, children }: Any) { return <div className="rounded
 function SectionHeader({ title, subtitle, action }: Any) { return <div className="px-1"><div className="flex min-h-[40px] flex-wrap items-center justify-between gap-x-2 gap-y-1"><h2 className="whitespace-nowrap text-[15px] font-bold leading-tight font-display sm:text-base">{title}</h2>{action}</div>{subtitle && <p className="mt-1 whitespace-nowrap leading-snug text-[var(--dim)]" style={{ fontSize: subtitle.length > 44 ? 11 : 12 }}>{subtitle}</p>}</div>; }
 function Empty({ text }: Any) { return <p className="rounded-2xl border border-dashed border-[var(--border)] px-4 py-5 text-center text-sm leading-snug text-[var(--dim)]">{text}</p>; }
 function AddBtn({ label, onClick }: Any) { return <button onClick={onClick} className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[var(--accent)] px-3 text-[12.5px] font-semibold text-[var(--on-accent)] font-display"><IconPlus size={14} />{label}</button>; }
+function RowMenu({ title, onEdit, onDelete }: Any) {
+  const [open, setOpen] = useState(false);
+  const [up, setUp] = useState(false);
+  if (!onEdit && !onDelete) return null;
+  return <div className="relative shrink-0">
+    <button type="button" aria-label={`Opções de ${title}`} aria-haspopup="menu" aria-expanded={open}
+      onClick={e => { setUp(e.currentTarget.getBoundingClientRect().bottom > window.innerHeight - 190); setOpen(!open); }}
+      className="grid h-9 w-8 place-items-center rounded-full text-[var(--dim)] active:bg-[var(--surface-2)]"><IconDots size={18} /></button>
+    {open && <>
+      <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
+      <div role="menu" className={`absolute right-0 z-40 w-44 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1.5 shadow-2xl ${up ? "bottom-full mb-1" : "top-full mt-1"}`}>
+        {onEdit && <button type="button" role="menuitem" onClick={() => { setOpen(false); onEdit(); }} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[15px] active:bg-[var(--surface-2)]"><IconPencil size={16} className="shrink-0 text-[var(--dim)]" />Editar</button>}
+        {onDelete && <button type="button" role="menuitem" onClick={() => { setOpen(false); onDelete(); }} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[15px] text-[var(--danger)] active:bg-[var(--surface-2)]"><IconTrash size={16} className="shrink-0" />Excluir</button>}
+      </div>
+    </>}
+  </div>;
+}
 function Row({ title, sub, value, paid, danger, onToggle, onEdit, onDelete }: Any) {
   const content = <>
-    <div className="min-w-0 flex-1"><div className={`truncate font-medium ${paid ? "text-[var(--dim)] line-through" : ""}`}>{title}</div><div className={`truncate text-xs ${danger ? "font-semibold text-[var(--accent)]" : "text-[var(--dim)]"}`}>{sub}</div></div>
+    <div className="min-w-0 flex-1"><div className={`line-clamp-2 break-words font-medium leading-snug ${paid ? "text-[var(--dim)] line-through" : ""}`}>{title}</div><div className={`break-words text-xs leading-snug ${danger ? "font-semibold text-[var(--accent)]" : "text-[var(--dim)]"}`}>{sub}</div></div>
     <div className="shrink-0 whitespace-nowrap font-bold font-display" style={fit(value, 15)}>{value}</div>
   </>;
   return <div className="flex min-h-[60px] items-center gap-1.5 border-b border-[var(--border)] py-2.5 last:border-0">
@@ -348,8 +365,7 @@ function Row({ title, sub, value, paid, danger, onToggle, onEdit, onDelete }: An
     {onEdit
       ? <button type="button" aria-label={`Editar ${title}`} title="Toque para editar" onClick={onEdit} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-1 py-1 text-left active:bg-[var(--surface-2)]">{content}</button>
       : <div className="flex min-w-0 flex-1 items-center gap-2.5 px-1">{content}</div>}
-    {onEdit && <button aria-label={`Editar ${title}`} title="Editar" onClick={onEdit} className="grid h-9 w-8 shrink-0 place-items-center rounded-full text-[var(--dim)]"><IconPencil size={15} /></button>}
-    {onDelete && <button aria-label="Excluir" className="grid h-9 w-8 shrink-0 place-items-center rounded-full text-[var(--dim)]" onClick={onDelete}><IconTrash size={16} /></button>}
+    <RowMenu title={title} onEdit={onEdit} onDelete={onDelete} />
   </div>;
 }
 
