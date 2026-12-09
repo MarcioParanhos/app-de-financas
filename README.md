@@ -2,7 +2,7 @@
 
 Versão standalone do MyFinzy (antigo App de Finanças), pronta para deploy na Vercel: Next.js (App Router) + TypeScript + Prisma + PostgreSQL + PWA instalável.
 
-Funcionalidades: login com e-mail e senha (contas isoladas por usuário), receitas (salário/renda extra), cartões (BB, Itaú, Nubank…) com fatura mensal, gastos fixos e variáveis, marcar contas como pagas por mês, balanço do mês (sobra, pago/falta, próximos vencimentos com alerta), parcelamentos distribuídos nas faturas, metas de economia, aba Investir e relatório PDF completo do mês (Caixinha do Nubank, Cofrinho do BB…) com aporte mensal descontado da sobra.
+Funcionalidades: login com e-mail e senha (contas isoladas por usuário), recuperação de senha por e-mail ("Esqueci minha senha"), receitas (salário/renda extra), cartões (BB, Itaú, Nubank…) com fatura mensal, gastos fixos e variáveis, marcar contas como pagas por mês, balanço do mês (sobra, pago/falta, próximos vencimentos com alerta), parcelamentos distribuídos nas faturas, metas de economia, aba Investir e relatório PDF completo do mês (Caixinha do Nubank, Cofrinho do BB…) com aporte mensal descontado da sobra.
 
 ## Rodar localmente
 
@@ -31,6 +31,17 @@ Abra http://localhost:3000 e crie sua conta.
 
 Depois do deploy, abra a URL do app no celular e use **Instalar app** (menu do Chrome) para adicionar à tela inicial como PWA.
 
+## Recuperação de senha por e-mail (Resend)
+
+O link "Esqueci minha senha" envia um e-mail com link válido por 45 minutos (uso único). Para o e-mail sair de verdade, configure o envio pelo [Resend](https://resend.com):
+
+1. Crie uma conta gratuita em resend.com.
+2. No painel do Resend, vá em **API Keys → Create API Key**, copie a chave (começa com `re_`).
+3. Na Vercel, em **Settings → Environment Variables** do projeto, adicione `RESEND_API_KEY` com essa chave e faça um novo deploy (ou redeploy).
+4. Para enviar para qualquer pessoa (não só para o seu e-mail), verifique um domínio seu no Resend (**Domains → Add Domain**, seguindo os registros DNS que ele mostra) e adicione na Vercel a variável `EMAIL_FROM` com um remetente desse domínio, ex.: `MyFinzy <nao-responda@seudominio.com>`. Sem domínio verificado, o Resend só entrega para o e-mail dono da conta Resend — suficiente para testar com a sua própria conta.
+
+Sem `RESEND_API_KEY`, o app não quebra: o pedido é aceito e a resposta continua genérica, mas nenhum e-mail é enviado.
+
 ## Variáveis de ambiente
 
 | Variável | Descrição |
@@ -38,6 +49,9 @@ Depois do deploy, abra a URL do app no celular e use **Instalar app** (menu do C
 | `DATABASE_URL` | Conexão PostgreSQL do app (local via Docker ou Neon pooled na Vercel) |
 | `DATABASE_URL_UNPOOLED` | Conexão direta usada pelas migrations (local: mesma URL do Docker; na Vercel a integração do Neon cria sozinha) |
 | `SESSION_SECRET` | Segredo usado para assinar o cookie de sessão |
+| `RESEND_API_KEY` | Chave da API do Resend para enviar o e-mail de recuperação de senha (sem ela, o e-mail não sai) |
+| `EMAIL_FROM` | Remetente do e-mail de recuperação, ex.: `MyFinzy <nao-responda@seudominio.com>` (domínio verificado no Resend) |
+| `APP_URL` | URL pública do app para montar o link de recuperação (opcional) |
 
 ## Estrutura
 

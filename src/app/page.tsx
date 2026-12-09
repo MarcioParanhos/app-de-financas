@@ -411,7 +411,6 @@ function SettingsModal({ email, onClose, onEmailChanged, onLogout }: Any) {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [resetPassword, setResetPassword] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -465,18 +464,6 @@ function SettingsModal({ email, onClose, onEmailChanged, onLogout }: Any) {
               <button disabled={!!busy} className="min-h-[44px] w-full rounded-xl bg-[var(--accent)] py-2.5 text-sm font-semibold text-[var(--on-accent)] disabled:opacity-50 font-display">{busy === "password" ? "Salvando…" : "Salvar nova senha"}</button>
             </form>
 
-            <form className="mt-7 space-y-4 border-t border-[var(--border)] pt-6" onSubmit={e => { e.preventDefault();
-              if (!confirm("Resetar sua senha para o padrão 123456789? É uma senha fraca e conhecida. Troque depois.")) return;
-              run("reset", async () => {
-                await api("/api/auth/settings", { action: "resetPassword", currentPassword: resetPassword });
-                setResetPassword(""); setSuccess("Senha resetada para o padrão 123456789. Troque assim que puder.");
-              });
-            }}>
-              <h3 className="font-bold font-display">Resetar senha para o padrão</h3>
-              <p role="alert" className="flex items-start gap-2 rounded-2xl bg-[var(--accent-soft)] px-4 py-3 text-sm leading-snug text-[var(--accent)]"><IconAlertTriangle size={17} className="mt-0.5 shrink-0" /><span>A senha vira <strong>123456789</strong>, que é fraca e conhecida por qualquer pessoa. Use só se precisar e troque depois.</span></p>
-              <div><label>Senha atual</label><input required type="password" autoComplete="current-password" value={resetPassword} onChange={e => setResetPassword(e.target.value)} /></div>
-              <button disabled={!!busy} className="min-h-[44px] w-full rounded-xl border border-[var(--accent)] py-2.5 text-sm font-semibold text-[var(--accent)] disabled:opacity-50 font-display">{busy === "reset" ? "Resetando…" : "Resetar senha para o padrão"}</button>
-            </form>
           </>
         )}
 
@@ -491,21 +478,70 @@ function SettingsModal({ email, onClose, onEmailChanged, onLogout }: Any) {
 }
 
 function Auth({ onDone, installBanner }: Any) {
-  const [mode, setMode] = useState<"login" | "register">("login");
-  const [email, setEmail] = useState(""); const [password, setPassword] = useState(""); const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState<"login" | "register" | "forgot" | "reset">("login");
+  const [email, setEmail] = useState(""); const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState(""); const [resetToken, setResetToken] = useState("");
+  const [error, setError] = useState(""); const [success, setSuccess] = useState(""); const [busy, setBusy] = useState(false);
+
+  // Link de recuperação (?resetToken=...) abre direto a tela de nova senha.
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get("resetToken");
+    if (t) { setResetToken(t); setMode("reset"); }
+  }, []);
+
+  const switchMode = (m: typeof mode) => { setMode(m); setError(""); setSuccess(""); };
+  const backToLogin = () => {
+    window.history.replaceState(null, "", window.location.pathname);
+    setResetToken(""); setPassword(""); setConfirmPassword(""); switchMode("login");
+  };
+
+  const titles = {
+    login: ["Bem-vindo de volta", "Cartões, contas, metas e investimentos num só lugar."],
+    register: ["Criar sua conta", "Cartões, contas, metas e investimentos num só lugar."],
+    forgot: ["Esqueci minha senha", "Informe o e-mail da conta e enviamos um link para criar uma nova senha."],
+    reset: ["Criar nova senha", "Escolha uma nova senha para a sua conta."],
+  } as const;
+
   return <main className="mx-auto grid min-h-dvh w-full max-w-md place-items-center px-4 py-8">
-    <form className="w-full rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6" onSubmit={async e => { e.preventDefault(); setBusy(true); setError("");
-      try { const j = await api(`/api/auth/${mode}`, { email, password }); onDone({ email: j.email }); } catch (err: Any) { setError(err.message); } finally { setBusy(false); } }}>
-      <div className="mb-1 flex items-center gap-3"><Logo size={56} /><span className="text-2xl font-extrabold font-display">MyFinzy</span></div><h1 className="mt-4 text-3xl font-extrabold font-display">Bem-vindo de volta</h1>      <p className="mb-5 text-sm text-[var(--dim)]">Cartões, contas, metas e investimentos num só lugar.</p>
+    <form className="w-full rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6" onSubmit={async e => {
+      e.preventDefault(); setBusy(true); setError(""); setSuccess("");
+      try {
+        if (mode === "forgot") {
+          const j = await api("/api/auth/forgot-password", { email });
+          setSuccess(j.message || "Se esse e-mail tiver conta no MyFinzy, enviamos as instruções para redefinir a senha.");
+        } else if (mode === "reset") {
+          if (password !== confirmPassword) { setError("A confirmação não bate com a nova senha."); return; }
+          await api("/api/auth/reset-password", { token: resetToken, newPassword: password });
+          backToLogin(); setSuccess("Senha redefinida. Entre com a nova senha.");
+        } else {
+          const j = await api(`/api/auth/${mode}`, { email, password }); onDone({ email: j.email });
+        }
+      } catch (err: Any) { setError(err.message); } finally { setBusy(false); }
+    }}>
+      <div className="mb-1 flex items-center gap-3"><Logo size={56} /><span className="text-2xl font-extrabold font-display">MyFinzy</span></div>
+      <h1 className="mt-4 text-3xl font-extrabold font-display">{titles[mode][0]}</h1>
+      <p className="mb-5 text-sm text-[var(--dim)]">{titles[mode][1]}</p>
       {installBanner}
-      <div className="mb-5 grid grid-cols-2 rounded-2xl bg-[var(--surface-2)] p-1">
-        {(["login", "register"] as const).map(m => <button type="button" key={m} onClick={() => setMode(m)} className={`min-h-[40px] rounded-xl py-2 text-sm font-semibold font-display ${mode === m ? "bg-[var(--surface)] shadow-sm" : "text-[var(--dim)]"}`}>{m === "login" ? "Entrar" : "Criar conta"}</button>)}
-      </div>
+      {(mode === "login" || mode === "register") && (
+        <div className="mb-5 grid grid-cols-2 rounded-2xl bg-[var(--surface-2)] p-1">
+          {(["login", "register"] as const).map(m => <button type="button" key={m} onClick={() => switchMode(m)} className={`min-h-[40px] rounded-xl py-2 text-sm font-semibold font-display ${mode === m ? "bg-[var(--surface)] shadow-sm" : "text-[var(--dim)]"}`}>{m === "login" ? "Entrar" : "Criar conta"}</button>)}
+        </div>
+      )}
       <div className="space-y-4">
-        <div><label>E-mail</label><input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></div>
-        <div><label>Senha</label><input required type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={e => setPassword(e.target.value)} /></div>
-        {error && <p className="rounded-xl bg-red-500/10 px-3 py-2 text-sm text-[var(--danger)]  ">{error}</p>}
-        <button disabled={busy} className="min-h-[44px] w-full rounded-xl bg-[var(--accent)] py-2.5 text-sm font-semibold text-[var(--on-accent)] disabled:opacity-50 font-display">{busy ? "Aguarde…" : mode === "login" ? "Entrar" : "Criar conta"}</button>
+        {mode !== "reset" && <div><label>E-mail</label><input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></div>}
+        {mode !== "forgot" && <div><label>{mode === "reset" ? "Nova senha (pelo menos 6 caracteres)" : "Senha"}</label><input required type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={e => setPassword(e.target.value)} /></div>}
+        {mode === "reset" && <div><label>Confirmar nova senha</label><input required type="password" autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} /></div>}
+        {error && <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2 text-sm text-[var(--danger)]">{error}</p>}
+        {success && <p role="status" className="flex items-start gap-2 rounded-xl bg-[var(--teal-soft)] px-3 py-2 text-sm font-semibold leading-snug text-[var(--teal)]"><IconCheck size={16} className="mt-0.5 shrink-0" />{success}</p>}
+        <button disabled={busy} className="min-h-[44px] w-full rounded-xl bg-[var(--accent)] py-2.5 text-sm font-semibold text-[var(--on-accent)] disabled:opacity-50 font-display">
+          {busy ? "Aguarde…" : mode === "login" ? "Entrar" : mode === "register" ? "Criar conta" : mode === "forgot" ? "Enviar link de recuperação" : "Salvar nova senha"}
+        </button>
+        {mode === "login" && (
+          <p className="text-center"><button type="button" onClick={() => switchMode("forgot")} className="min-h-[40px] px-2 text-sm font-semibold text-[var(--accent)]">Esqueci minha senha</button></p>
+        )}
+        {(mode === "forgot" || mode === "reset") && (
+          <p className="text-center"><button type="button" onClick={backToLogin} className="min-h-[40px] px-2 text-sm font-semibold text-[var(--accent)]">Voltar para entrar</button></p>
+        )}
       </div>
     </form>
   </main>;
