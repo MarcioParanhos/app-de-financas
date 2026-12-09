@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown } from "@tabler/icons-react";
+import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown, IconFileTypePdf } from "@tabler/icons-react";
 
 type Any = any;
 const CATEGORIES = ["Contas da casa", "Mercado", "Transporte", "Saúde", "Lazer", "Educação", "Assinaturas", "Outros"];
@@ -37,6 +37,7 @@ export default function Page() {
   const [installEvt, setInstallEvt] = useState<Any>(null);
   const [installed, setInstalled] = useState(false);
   const [installHelp, setInstallHelp] = useState("");
+  const [pdfBusy, setPdfBusy] = useState(false);
 
   useEffect(() => {
     const saved = localStorage.getItem("financas-theme");
@@ -125,7 +126,7 @@ export default function Page() {
   return (
     <main className="mx-auto min-h-dvh max-w-3xl px-4 pb-28 pt-5">
       <header className="mb-4 flex items-center justify-between gap-2">
-        <div className="min-w-0"><h1 className="truncate text-lg font-bold font-display">App de Finanças</h1><p className="truncate text-xs text-[var(--dim)]">{user.email}</p></div>
+        <div className="flex min-w-0 items-center gap-2.5"><Logo size={38} /><div className="min-w-0"><h1 className="truncate text-lg font-bold font-display">MyFinzy</h1><p className="truncate text-xs text-[var(--dim)]">{user.email}</p></div></div>
         <div className="flex shrink-0 gap-2">
           <button aria-label="Alternar tema" className="rounded-full bg-[var(--surface)] p-2.5" onClick={() => { const d = !dark; setDark(d); document.documentElement.classList.toggle("dark", d); localStorage.setItem("financas-theme", d ? "dark" : "light"); }}>{dark ? <IconSun size={18} /> : <IconMoon size={18} />}</button>
           <button aria-label="Sair" className="rounded-full bg-[var(--surface)] p-2.5" onClick={async () => { await api("/api/auth/logout"); setUser(null); setData(null); }}><IconLogout size={18} /></button>
@@ -141,7 +142,8 @@ export default function Page() {
       {error && <p className="mb-3 rounded-xl bg-red-500/10 px-3 py-2 text-sm text-[var(--danger)]  ">{error}</p>}
       {!calc ? <p>Carregando dados…</p> : <>
         {tab === "balanco" && <section className="space-y-5">
-          {calc.due.some((d: Any) => d.status) && <div className="rounded-2xl bg-[var(--accent-soft)] px-4 py-3 text-sm text-[var(--accent)]  ">⚠️ {calc.due.filter((d: Any) => d.status).length} conta(s) atrasada(s), vencendo hoje ou nos próximos 3 dias.</div>}
+          {calc.due.some((d: Any) => d.status) && (() => { const n = calc.due.filter((d: Any) => d.status).length; const late = calc.due.some((d: Any) => d.status === "atrasado"); return <div className="truncate whitespace-nowrap rounded-2xl bg-[var(--accent-soft)] px-4 py-3 text-[13px] font-semibold text-[var(--accent)]">⚠️ {n} {n === 1 ? "conta" : "contas"} {late ? "atrasada(s) ou vencendo" : "vencendo em até 3 dias"}</div>; })()}
+          <button disabled={pdfBusy} onClick={async () => { setPdfBusy(true); try { const { downloadMonthPdf } = await import("@/lib/pdf"); await downloadMonthPdf({ user, month, calc, goals: data.goals }); } catch { setError("Não consegui gerar o PDF. Tente de novo."); } finally { setPdfBusy(false); } }} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--teal)] py-3.5 font-bold text-[#04211d] disabled:opacity-50 font-display"><IconFileTypePdf size={19} />{pdfBusy ? "Gerando PDF…" : "Baixar PDF completo do mês"}</button>
           <div className="rounded-3xl bg-[var(--surface)] p-6">
             <p className="text-sm text-[var(--dim)]">Sobra prevista no mês</p>
             <p className="whitespace-nowrap font-extrabold text-[var(--teal)] font-display" style={fit(fmt(calc.remaining), 40)}>{fmt(calc.remaining)}</p>
@@ -187,10 +189,10 @@ export default function Page() {
               <div className="flex items-start justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-3">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl" style={{ background: r.card.color || "#0f766e", color: readableOn(r.card.color) }}><IconCreditCard size={20} /></span>
-                  <div className="min-w-0"><div className="truncate font-bold font-display">{r.card.name}</div><div className="truncate text-sm opacity-80">{r.card.bank} · vence dia {r.card.dueDay}{r.card.limit ? ` · limite ${fmt(r.card.limit)}` : ""}</div></div>
+                  <div className="min-w-0"><div className="truncate font-bold font-display">{r.card.name}</div><div className="truncate text-sm opacity-80">{r.card.bank}{r.card.limit ? ` · limite ${fmt(r.card.limit)}` : ""}</div></div>
                 </div>
                 <button aria-label="Excluir cartão" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-black/15 opacity-90" onClick={() => del("card", r.card.id)}><IconTrash size={18} /></button></div>
-              <div className="mt-3 text-sm opacity-85">Fatura de {monthLabel(month)}</div>
+              <div className="mt-3 truncate whitespace-nowrap text-sm opacity-85">Fatura de {monthLabel(month)} · vence dia {r.card.dueDay}</div>
               <div className="whitespace-nowrap font-extrabold font-display" style={fit(fmt(r.total), 30)}>{fmt(r.total)}</div>
               {r.parcels.map((p: Any) => <div key={p.id} className="mt-1 flex items-center justify-between gap-2 text-sm opacity-90"><span className="min-w-0 truncate">{p.name} · parcela {p.idx + 1} de {p.count}</span><span className="flex shrink-0 items-center gap-2">{fmt(p.value)}<button aria-label="Excluir parcelamento" className="text-[var(--dim)]" onClick={() => del("installment", p.id)}><IconTrash size={15} /></button></span></div>)}
               <div className="mt-4 grid grid-cols-3 gap-1.5">
@@ -281,6 +283,16 @@ export default function Page() {
   );
 }
 
+function Logo({ size = 40 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 512 512" role="img" aria-label="MyFinzy" className="shrink-0">
+      <defs><linearGradient id="myfinzy-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ff7a1a" /><stop offset="1" stopColor="#e85d04" /></linearGradient></defs>
+      <rect width="512" height="512" rx="112" fill="url(#myfinzy-g)" />
+      <path d="M110 372V150l92 118 54-70 54 70 92-118v222" fill="none" stroke="#ffffff" strokeWidth="46" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="402" cy="118" r="34" fill="#2dd4bf" />
+    </svg>
+  );
+}
 function Segmented({ value, onChange, options }: Any) {
   return <div className="grid grid-cols-2 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-1">
     {options.map(([v, label]: Any) => (
@@ -331,7 +343,7 @@ function Auth({ onDone, installBanner }: Any) {
   return <main className="grid min-h-dvh place-items-center px-4">
     <form className="w-full max-w-md px-2" onSubmit={async e => { e.preventDefault(); setBusy(true); setError("");
       try { const j = await api(`/api/auth/${mode}`, { email, password }); onDone({ email: j.email }); } catch (err: Any) { setError(err.message); } finally { setBusy(false); } }}>
-      <div className="mb-1 flex items-center gap-2"><span className="grid h-14 w-14 place-items-center rounded-2xl bg-[var(--accent)] text-[var(--on-accent)]"><IconWallet size={28} stroke={2} /></span></div><h1 className="mt-4 text-3xl font-extrabold font-display">Bem-vindo de volta</h1>      <p className="mb-5 text-sm text-[var(--dim)]">Cartões, contas, metas e investimentos num só lugar.</p>
+      <div className="mb-1 flex items-center gap-3"><Logo size={56} /><span className="text-2xl font-extrabold font-display">MyFinzy</span></div><h1 className="mt-4 text-3xl font-extrabold font-display">Bem-vindo de volta</h1>      <p className="mb-5 text-sm text-[var(--dim)]">Cartões, contas, metas e investimentos num só lugar.</p>
       {installBanner}
       <div className="mb-4 grid grid-cols-2 rounded-xl bg-[var(--surface-2)] p-1 ">
         {(["login", "register"] as const).map(m => <button type="button" key={m} onClick={() => setMode(m)} className={`rounded-lg py-2 text-sm font-semibold ${mode === m ? "bg-[var(--surface)]" : "text-[var(--dim)]"}`}>{m === "login" ? "Entrar" : "Criar conta"}</button>)}

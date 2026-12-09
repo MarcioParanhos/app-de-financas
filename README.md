@@ -1,8 +1,8 @@
-# App de Finanças (Next.js)
+# MyFinzy (Next.js)
 
-Versão standalone do App de Finanças, pronta para deploy na Vercel: Next.js (App Router) + TypeScript + Prisma + PostgreSQL + PWA instalável.
+Versão standalone do MyFinzy (antigo App de Finanças), pronta para deploy na Vercel: Next.js (App Router) + TypeScript + Prisma + PostgreSQL + PWA instalável.
 
-Funcionalidades: login com e-mail e senha (contas isoladas por usuário), receitas (salário/renda extra), cartões (BB, Itaú, Nubank…) com fatura mensal, gastos fixos e variáveis, marcar contas como pagas por mês, balanço do mês (sobra, pago/falta, próximos vencimentos com alerta), parcelamentos distribuídos nas faturas, metas de economia e aba Investir (Caixinha do Nubank, Cofrinho do BB…) com aporte mensal descontado da sobra.
+Funcionalidades: login com e-mail e senha (contas isoladas por usuário), receitas (salário/renda extra), cartões (BB, Itaú, Nubank…) com fatura mensal, gastos fixos e variáveis, marcar contas como pagas por mês, balanço do mês (sobra, pago/falta, próximos vencimentos com alerta), parcelamentos distribuídos nas faturas, metas de economia, aba Investir e relatório PDF completo do mês (Caixinha do Nubank, Cofrinho do BB…) com aporte mensal descontado da sobra.
 
 ## Rodar localmente
 
