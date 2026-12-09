@@ -381,14 +381,19 @@ function RowMenu({ title, onEdit, onDelete }: Any) {
 function Row({ title, sub, value, paid, danger, tone, onToggle, onEdit, onDelete }: Any) {
   // Item em card próprio, estilo app Android: nome em uma linha só (fonte adaptativa,
   // sem quebrar e sem "..."), detalhes e valor na linha de baixo, também em uma linha só.
+  const hasMenu = !!(onEdit || onDelete);
+  // Orçamentos de largura p/ tela ~360px: com menu ⋯ o conteúdo é mais estreito.
+  // A margem negativa só existe com menu (estende o valor sob o botão); sem menu
+  // ela empurrava o valor para fora do card (Próximos vencimentos).
+  const subAvail = (hasMenu ? 208 : 214) - Math.min(110, String(value).length * 8.2);
   const content = <>
-    <div className={`overflow-hidden whitespace-nowrap font-semibold leading-tight ${paid ? "text-[var(--dim)] line-through" : ""}`} style={fitLine(title, 15.5, 380)}>{title}</div>
-    <div className="-mr-9 mt-1 flex items-baseline justify-between gap-2">
-      <span className={`min-w-0 overflow-hidden whitespace-nowrap leading-tight ${danger ? "font-semibold text-[var(--accent)]" : "text-[var(--dim)]"}`} style={fitLine(sub, 12, 300, 9.5)}>{sub}</span>
-      <span className={`shrink-0 whitespace-nowrap font-bold font-display ${paid ? "text-[var(--dim)]" : tone || ""}`} style={fit(value, 15)}>{value}</span>
+    <div className={`max-w-full overflow-hidden whitespace-nowrap font-semibold leading-tight ${paid ? "text-[var(--dim)] line-through" : ""}`} style={fitLine(title, 15.5, hasMenu ? 300 : 360)}>{title}</div>
+    <div className={`${hasMenu ? "-mr-9" : ""} mt-1 flex max-w-full items-baseline justify-between gap-2`}>
+      <span className={`min-w-0 overflow-hidden whitespace-nowrap leading-tight ${danger ? "font-semibold text-[var(--accent)]" : "text-[var(--dim)]"}`} style={fitLine(sub, 12, subAvail / 0.55, 9)}>{sub}</span>
+      <span className={`shrink-0 whitespace-nowrap font-bold font-display ${paid ? "text-[var(--dim)]" : tone || ""}`} style={fitLine(value, 15, 150, 11)}>{value}</span>
     </div>
   </>;
-  return <div className="flex items-center gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3">
+  return <div className="flex items-center gap-2.5 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3">
     {onToggle
       ? <button aria-label={paid ? "Desmarcar pago" : "Marcar pago"} onClick={onToggle} className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 transition-colors ${paid ? "border-transparent bg-[var(--teal)] text-white" : "border-[var(--border)] bg-[var(--surface-2)] text-transparent"}`}><IconCheck size={17} stroke={3} /></button>
       : <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--teal-soft)] font-bold text-[var(--teal)] font-display">{String(title || "?").trim().charAt(0).toUpperCase()}</span>}
