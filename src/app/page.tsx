@@ -222,7 +222,14 @@ export default function Page() {
         </section>}
 
         {tab === "investir" && <section className="space-y-4">
-          <SectionHeader title="Investimentos" subtitle={`Previsto ${fmt(calc.investPlanned)} · guardado ${fmt(calc.investDone)}`} action={<AddBtn label="Novo investimento" onClick={() => open("investment", { startMonth: month })} />} />
+          <SectionHeader title="Investimentos" action={<AddBtn label="Novo investimento" onClick={() => open("investment", { startMonth: month })} />} />
+          <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4">
+            <div className="grid grid-cols-2 gap-2 text-center">
+              <div className="min-w-0 overflow-hidden rounded-2xl bg-[var(--surface-2)] px-2 py-3"><div className="whitespace-nowrap text-[11px] text-[var(--dim)]">Previsto no mês</div><div className="mt-0.5 whitespace-nowrap font-bold font-display" style={fit(fmt(calc.investPlanned), 18)}>{fmt(calc.investPlanned)}</div></div>
+              <div className="min-w-0 overflow-hidden rounded-2xl bg-[var(--surface-2)] px-2 py-3"><div className="whitespace-nowrap text-[11px] text-[var(--dim)]">Guardado</div><div className="mt-0.5 whitespace-nowrap font-bold text-[var(--teal)] font-display" style={fit(fmt(calc.investDone), 18)}>{fmt(calc.investDone)}</div></div>
+            </div>
+            <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-[var(--accent-soft)]"><div className="h-full bg-[var(--teal)]" style={{ width: `${calc.investPlanned ? Math.min(100, (calc.investDone / calc.investPlanned) * 100) : 0}%` }} /></div>
+          </div>
           {calc.investments.map((i: Any) => (
             <div key={i.id} className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5">
               <div className="flex items-start justify-between gap-2"><div className="min-w-0"><strong className="block truncate">{i.name}</strong><span className="text-sm text-[var(--dim)]">{i.bank}</span></div>
