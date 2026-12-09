@@ -234,9 +234,9 @@ export default function Page() {
 
         {tab === "metas" && <section className="space-y-4">
           <SectionHeader title="Minhas metas" action={<AddBtn label="Nova meta" onClick={() => open("goal", {})} />} />
-          <div className="space-y-4 empty:hidden lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:space-y-0 xl:grid-cols-3 2xl:grid-cols-4">
+          <div className="space-y-4 empty:hidden lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:space-y-0 2xl:grid-cols-3">
           {data.goals.map((g: Any) => { const pct = g.target ? Math.min(100, (g.saved / g.target) * 100) : 0; const monthsLeft = g.deadlineMonth ? Math.max(1, monthDiff(month, g.deadlineMonth) + 1) : null; return (
-            <div key={g.id} className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5">
+            <div key={g.id} className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 lg:p-6">
               <div className="flex items-start justify-between gap-2"><strong className="min-w-0 line-clamp-2 break-words leading-snug">{g.name}</strong><RowMenu title={g.name} onDelete={() => del("goal", g.id)} /></div>
               <p className="mt-1 whitespace-nowrap text-sm" style={fit(`${fmt(g.saved)} de ${fmt(g.target)}`, 15)}>{fmt(g.saved)} de {fmt(g.target)}</p>
               <div className="mt-2 h-3.5 overflow-hidden rounded-full bg-[var(--accent-soft)] "><div className="h-full bg-[var(--teal)]" style={{ width: `${pct}%` }} /></div>
@@ -249,16 +249,16 @@ export default function Page() {
 
         {tab === "investir" && <section className="space-y-4">
           <SectionHeader title="Investimentos" action={<AddBtn label="Novo investimento" onClick={() => open("investment", { startMonth: month })} />} />
-          <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 lg:p-5 xl:max-w-4xl">
-            <div className="grid grid-cols-2 gap-2 text-center">
-              <div className="min-w-0 overflow-hidden rounded-2xl bg-[var(--surface-2)] px-2 py-3"><div className="whitespace-nowrap text-[11px] text-[var(--dim)]">Previsto no mês</div><div className="mt-0.5 whitespace-nowrap font-bold font-display" style={fit(fmt(calc.investPlanned), 18)}>{fmt(calc.investPlanned)}</div></div>
-              <div className="min-w-0 overflow-hidden rounded-2xl bg-[var(--surface-2)] px-2 py-3"><div className="whitespace-nowrap text-[11px] text-[var(--dim)]">Guardado</div><div className="mt-0.5 whitespace-nowrap font-bold text-[var(--teal)] font-display" style={fit(fmt(calc.investDone), 18)}>{fmt(calc.investDone)}</div></div>
+          <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 lg:grid lg:grid-cols-3 lg:items-center lg:gap-5 lg:p-6">
+            <div className="grid grid-cols-2 gap-2 text-center lg:col-span-2 lg:gap-4">
+              <div className="min-w-0 overflow-hidden rounded-2xl bg-[var(--surface-2)] px-2 py-3 lg:px-6 lg:py-5"><div className="whitespace-nowrap text-[11px] text-[var(--dim)]">Previsto no mês</div><div className="mt-0.5 whitespace-nowrap font-bold font-display" style={fit(fmt(calc.investPlanned), 18)}>{fmt(calc.investPlanned)}</div></div>
+              <div className="min-w-0 overflow-hidden rounded-2xl bg-[var(--surface-2)] px-2 py-3 lg:px-6 lg:py-5"><div className="whitespace-nowrap text-[11px] text-[var(--dim)]">Guardado</div><div className="mt-0.5 whitespace-nowrap font-bold text-[var(--teal)] font-display" style={fit(fmt(calc.investDone), 18)}>{fmt(calc.investDone)}</div></div>
             </div>
-            <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-[var(--accent-soft)]"><div className="h-full bg-[var(--teal)]" style={{ width: `${calc.investPlanned ? Math.min(100, (calc.investDone / calc.investPlanned) * 100) : 0}%` }} /></div>
+            <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-[var(--accent-soft)] lg:mt-0 lg:h-3.5"><div className="h-full bg-[var(--teal)]" style={{ width: `${calc.investPlanned ? Math.min(100, (calc.investDone / calc.investPlanned) * 100) : 0}%` }} /></div>
           </div>
-          <div className="space-y-4 empty:hidden lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:space-y-0 xl:grid-cols-3 2xl:grid-cols-4">
+          <div className="space-y-4 empty:hidden lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:space-y-0 2xl:grid-cols-3">
           {calc.investments.map((i: Any) => (
-            <div key={i.id} className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5">
+            <div key={i.id} className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 lg:p-6">
               <div className="flex items-start justify-between gap-2"><div className="min-w-0"><strong className="block line-clamp-2 break-words leading-snug">{i.name}</strong><span className="break-words text-sm text-[var(--dim)]">{i.bank}</span></div>
                 <div className="shrink-0 text-right"><div className="text-[11px] text-[var(--dim)]">saldo</div><div className="whitespace-nowrap font-extrabold text-[var(--teal)] font-display" style={fit(fmt(i.balance), 20)}>{fmt(i.balance)}</div></div></div>
               <p className="mt-2 whitespace-nowrap text-sm" style={fit(`Aporte: ${fmt(i.monthlyAmount)}/mês`, 14)}>Aporte: {fmt(i.monthlyAmount)}/mês</p>
