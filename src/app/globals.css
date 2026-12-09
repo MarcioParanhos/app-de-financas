@@ -26,11 +26,21 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   .lg\:desktop-card {
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 18px 38px -30px rgba(0, 0, 0, 0.45);
   }
-  /* Tipografia desktop das linhas (contas/receitas/vencimentos): os tamanhos
-     inline foram calculados p/ celular; aqui ganham presença de sistema. */
-  .lg\:desktop-row > :nth-child(2) > :first-child { font-size: 17px !important; letter-spacing: -0.01em; }
-  .lg\:desktop-row > :nth-child(2) > :last-child > :first-child { font-size: 13px !important; }
-  .lg\:desktop-row > :nth-child(2) > :last-child > :last-child { font-size: 17px !important; }
+  /* Tipografia desktop das linhas (contas/receitas/vencimentos): presença de
+     sistema, mas NUNCA quebrando linha nem cortando. O card é o container e a
+     fonte encolhe conforme o comprimento do texto (--row-*-len) e a largura
+     real do card (cqw), reservando espaço p/ ícone, menu e valor. */
+  .lg\:desktop-row { container-type: inline-size; }
+  .lg\:desktop-row .row-title {
+    font-size: min(17px, calc((100cqw - 150px - var(--row-value-len, 9) * 9px) / var(--row-title-len, 10) / 0.62)) !important;
+    letter-spacing: -0.01em;
+  }
+  .lg\:desktop-row .row-sub {
+    font-size: min(13px, calc((100cqw - 150px - var(--row-value-len, 9) * 9px) / var(--row-sub-len, 10) / 0.56)) !important;
+  }
+  .lg\:desktop-row .row-value {
+    font-size: min(17px, calc(140px / var(--row-value-len, 9) / 0.58)) !important;
+  }
   /* Valores dos resumos (Total/Pago/Falta, Entra/Sai, Previsto/Guardado...) */
   .lg\:desktop-stat > :last-child { font-size: 21px !important; letter-spacing: -0.01em; }
 }

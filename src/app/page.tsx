@@ -194,7 +194,7 @@ export default function Page() {
             ))}
           </div>
           <Card title="Próximos vencimentos">
-            {calc.due.length === 0 ? <Empty text="Nada pendente neste mês. 🎉" /> : <div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0 xl:grid-cols-3">{calc.due.slice(0, 6).map((d: Any, i: number) => (
+            {calc.due.length === 0 ? <Empty text="Nada pendente neste mês. 🎉" /> : <div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0 2xl:grid-cols-3">{calc.due.slice(0, 6).map((d: Any, i: number) => (
               <Row key={i} title={d.name} sub={`Vence dia ${d.day}${d.status ? ` · ${d.status}` : ""}`} danger={!!d.status} value={fmt(d.amount)} />
             ))}</div>}
           </Card>
@@ -207,9 +207,9 @@ export default function Page() {
               <div key={label} className="min-w-0 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 lg:rounded-[28px] lg:px-7 lg:py-6 lg:desktop-card lg:desktop-stat"><div className="whitespace-nowrap text-[11px] uppercase tracking-wide lg:text-xs lg:tracking-[0.14em] text-[var(--dim)]">{label}</div><div className={`whitespace-nowrap font-bold font-display ${cls}`} style={fit(fmt(v), 15)}>{fmt(v)}</div></div>
             ))}
           </div>}
-          <div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0 xl:grid-cols-3 2xl:grid-cols-4">
+          <div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0 2xl:grid-cols-3">
             {calc.expenses.map((e: Any) => (
-              <Row key={e.id} title={e.name} sub={`${e.category} · ${e.kind === "fixed" ? "fixo" : "variável"}${e.dueDay ? ` · dia ${e.dueDay}` : ""}`} value={fmt(e.amount)} paid={e.paid} onToggle={() => post("toggleExpensePaid", { expenseId: e.id, month })} onEdit={() => open("expense", { id: e.id, name: e.name, amount: e.amount, kind: e.kind, category: e.category, dueDay: e.dueDay ?? "", month: e.month || month })} onDelete={() => del("expense", e.id)} />
+              <Row key={e.id} title={e.name} sub={`${e.category} · ${e.kind === "fixed" ? "fixo" : "variável"}${e.dueDay ? ` · dia ${e.dueDay}` : ""}`} subDesktop={`${e.category}${e.dueDay ? ` · dia ${e.dueDay}` : ""}`} value={fmt(e.amount)} paid={e.paid} onToggle={() => post("toggleExpensePaid", { expenseId: e.id, month })} onEdit={() => open("expense", { id: e.id, name: e.name, amount: e.amount, kind: e.kind, category: e.category, dueDay: e.dueDay ?? "", month: e.month || month })} onDelete={() => del("expense", e.id)} />
             ))}
             {calc.expenses.length === 0 && <Empty text="Nenhuma conta neste mês ainda." />}
           </div>
@@ -319,7 +319,7 @@ export default function Page() {
             <span className="whitespace-nowrap text-[11px] uppercase tracking-wide text-[var(--dim)] lg:text-xs lg:tracking-[0.14em]">Total do mês</span>
             <span className="whitespace-nowrap font-bold text-[var(--teal)] font-display" style={fit(fmt(calc.incomes.reduce((s: number, i: Any) => s + i.amount, 0)), 17)}>{fmt(calc.incomes.reduce((s: number, i: Any) => s + i.amount, 0))}</span>
           </div>}
-          <div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0 xl:grid-cols-3 2xl:grid-cols-4">
+          <div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0 2xl:grid-cols-3">
             {calc.incomes.map((i: Any) => <Row key={i.id} title={i.name} sub={`${i.recurring ? "Todo mês" : "Só neste mês"} · dia ${i.day}`} value={fmt(i.amount)} tone="text-[var(--teal)]" onEdit={() => open("income", { id: i.id, name: i.name, amount: i.amount, day: i.day, recurring: i.recurring ? "sim" : "nao", month: i.month || month })} onDelete={() => del("income", i.id)} />)}
             {calc.incomes.length === 0 && <Empty text="Cadastre seu salário e rendas extras." />}
           </div>
@@ -437,7 +437,7 @@ function RowMenu({ title, onEdit, onDelete }: Any) {
     </>}
   </div>;
 }
-function Row({ title, sub, value, paid, danger, tone, onToggle, onEdit, onDelete }: Any) {
+function Row({ title, sub, subDesktop, value, paid, danger, tone, onToggle, onEdit, onDelete }: Any) {
   // Item em card próprio, estilo app Android: nome em uma linha só (fonte adaptativa,
   // sem quebrar e sem "..."), detalhes e valor na linha de baixo, também em uma linha só.
   const hasMenu = !!(onEdit || onDelete);
@@ -446,10 +446,11 @@ function Row({ title, sub, value, paid, danger, tone, onToggle, onEdit, onDelete
   // ela empurrava o valor para fora do card (Próximos vencimentos).
   const subAvail = (hasMenu ? 208 : 214) - Math.min(110, String(value).length * 8.2);
   const content = <>
-    <div className={`max-w-full overflow-hidden whitespace-nowrap font-semibold leading-tight lg:col-start-1 lg:row-start-1 lg:overflow-visible lg:whitespace-normal lg:break-words ${paid ? "text-[var(--dim)] line-through" : ""}`} style={fitLine(title, 15.5, hasMenu ? 300 : 360)}>{title}</div>
+    <div className={`row-title max-w-full overflow-hidden whitespace-nowrap font-semibold leading-tight lg:col-start-1 lg:row-start-1 lg:overflow-visible ${paid ? "text-[var(--dim)] line-through" : ""}`} style={{ ...fitLine(title, 15.5, hasMenu ? 300 : 360), "--row-title-len": Math.max(1, String(title).length), "--row-value-len": Math.max(1, String(value).length) } as Any}>{title}</div>
     <div className={`${hasMenu ? "-mr-9" : ""} mt-1 flex max-w-full items-baseline justify-between gap-2 lg:contents`}>
-      <span className={`min-w-0 overflow-hidden whitespace-nowrap leading-tight lg:col-start-1 lg:row-start-2 lg:mt-1 lg:overflow-visible lg:whitespace-normal lg:break-words ${danger ? "font-semibold text-[var(--accent)]" : "text-[var(--dim)]"}`} style={fitLine(sub, 12, subAvail / 0.55, 9)}>{sub}</span>
-      <span className={`shrink-0 whitespace-nowrap font-bold font-display lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center lg:pl-2 lg:text-right ${paid ? "text-[var(--dim)]" : tone || ""}`} style={fitLine(value, 15, 150, 11)}>{value}</span>
+      <span className={`min-w-0 overflow-hidden whitespace-nowrap leading-tight lg:hidden ${danger ? "font-semibold text-[var(--accent)]" : "text-[var(--dim)]"}`} style={fitLine(sub, 12, subAvail / 0.55, 9)}>{sub}</span>
+      <span className={`row-sub hidden min-w-0 overflow-hidden whitespace-nowrap leading-tight lg:col-start-1 lg:row-start-2 lg:mt-1 lg:block lg:overflow-visible ${danger ? "font-semibold text-[var(--accent)]" : "text-[var(--dim)]"}`} style={{ "--row-sub-len": Math.max(1, String(subDesktop || sub).length), "--row-value-len": Math.max(1, String(value).length) } as Any}>{subDesktop || sub}</span>
+      <span className={`row-value shrink-0 whitespace-nowrap font-bold font-display lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center lg:pl-2 lg:text-right ${paid ? "text-[var(--dim)]" : tone || ""}`} style={{ ...fitLine(value, 15, 150, 11), "--row-value-len": Math.max(1, String(value).length) } as Any}>{value}</span>
     </div>
   </>;
   return <div className="flex items-center gap-2.5 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 lg:rounded-3xl lg:p-5 lg:overflow-visible lg:desktop-card lg:desktop-row lg:transition-all lg:hover:-translate-y-0.5 lg:hover:border-[var(--accent)]/50">
