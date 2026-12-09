@@ -222,7 +222,7 @@ export default function Page() {
         </section>}
 
         {tab === "investir" && <section className="space-y-4">
-          <SectionHeader title="Meus investimentos" subtitle={`Previsto no mês: ${fmt(calc.investPlanned)} · guardado: ${fmt(calc.investDone)}`} action={<AddBtn label="Novo investimento" onClick={() => open("investment", { startMonth: month })} />} />
+          <SectionHeader title="Investimentos" subtitle={`Previsto ${fmt(calc.investPlanned)} · guardado ${fmt(calc.investDone)}`} action={<AddBtn label="Novo investimento" onClick={() => open("investment", { startMonth: month })} />} />
           {calc.investments.map((i: Any) => (
             <div key={i.id} className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5">
               <div className="flex items-start justify-between gap-2"><div className="min-w-0"><strong className="block truncate">{i.name}</strong><span className="text-sm text-[var(--dim)]">{i.bank}</span></div>
@@ -326,10 +326,10 @@ function CustomSelect({ value, onChange, options }: Any) {
     </>}
   </div>;
 }
-function Card({ title, action, children }: Any) { return <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5"><div className="mb-2 flex min-h-[40px] items-center justify-between gap-3"><h2 className="min-w-0 truncate font-bold font-display">{title}</h2>{action}</div>{children}</div>; }
-function SectionHeader({ title, subtitle, action }: Any) { return <div className="flex min-h-[40px] items-center justify-between gap-3 px-1"><div className="min-w-0"><h2 className="truncate font-bold font-display">{title}</h2>{subtitle && <p className="mt-0.5 text-xs leading-snug text-[var(--dim)]">{subtitle}</p>}</div>{action}</div>; }
+function Card({ title, action, children }: Any) { return <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5"><div className="mb-2 flex min-h-[40px] flex-wrap items-center justify-between gap-x-2 gap-y-1"><h2 className="whitespace-nowrap text-[15px] font-bold leading-tight font-display sm:text-base">{title}</h2>{action}</div>{children}</div>; }
+function SectionHeader({ title, subtitle, action }: Any) { return <div className="px-1"><div className="flex min-h-[40px] flex-wrap items-center justify-between gap-x-2 gap-y-1"><h2 className="whitespace-nowrap text-[15px] font-bold leading-tight font-display sm:text-base">{title}</h2>{action}</div>{subtitle && <p className="mt-1 whitespace-nowrap leading-snug text-[var(--dim)]" style={{ fontSize: subtitle.length > 44 ? 11 : 12 }}>{subtitle}</p>}</div>; }
 function Empty({ text }: Any) { return <p className="rounded-2xl border border-dashed border-[var(--border)] px-4 py-5 text-center text-sm leading-snug text-[var(--dim)]">{text}</p>; }
-function AddBtn({ label, onClick }: Any) { return <button onClick={onClick} className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[var(--accent)] px-3.5 text-[13px] font-semibold text-[var(--on-accent)] font-display"><IconPlus size={15} />{label}</button>; }
+function AddBtn({ label, onClick }: Any) { return <button onClick={onClick} className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[var(--accent)] px-3 text-[12.5px] font-semibold text-[var(--on-accent)] font-display"><IconPlus size={14} />{label}</button>; }
 function Row({ title, sub, value, paid, danger, onToggle, onDelete }: Any) {
   return <div className="flex min-h-[60px] items-center gap-2.5 border-b border-[var(--border)] py-2.5 last:border-0">
     {onToggle && <button aria-label={paid ? "Desmarcar pago" : "Marcar pago"} onClick={onToggle} className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border ${paid ? "border-teal-500 bg-[var(--teal)] text-white" : "border-[var(--border)] text-transparent "}`}><IconCheck size={16} /></button>}
