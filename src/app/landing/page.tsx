@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { Counter, HeroPhones, MobileShowcase, Reveal, type MobileShot } from "./interactive";
 import {
+  IconAlertTriangle,
   IconArrowRight,
   IconBellRinging,
   IconChartBar,
@@ -45,39 +45,184 @@ function Logo({ size = 40 }: { size?: number }) {
   );
 }
 
-// Telas reais do celular (conta de teste), em public/landing/.
-const MOBILE_SHOTS: MobileShot[] = [
-  {
-    src: "/landing/mobile-balanco.svg",
-    title: "Balanço",
-    caption: "A sobra do mês, quanto entra, quanto sai e quanto você guarda, num relance.",
-    alt: "Tela de Balanço do MyFinzy no celular, com a sobra prevista do mês",
-  },
-  {
-    src: "/landing/mobile-contas.svg",
-    title: "Contas",
-    caption: "Total, pago e falta sempre visíveis. Toque para marcar como paga.",
-    alt: "Tela de Contas do MyFinzy no celular, com total, pago e falta do mês",
-  },
-  {
-    src: "/landing/mobile-cartoes.svg",
-    title: "Cartões",
-    caption: "Fatura e vencimento de cada cartão sob controle, sem susto no fim do mês.",
-    alt: "Tela de Cartões do MyFinzy no celular, com a fatura do mês em destaque",
-  },
-  {
-    src: "/landing/mobile-investir.svg",
-    title: "Investir",
-    caption: "Previsto e guardado no mês, com o saldo da sua caixinha ou cofrinho.",
-    alt: "Tela de Investir do MyFinzy no celular, com previsto, guardado e saldo da reserva",
-  },
-  {
-    src: "/landing/mobile-receitas.svg",
-    title: "Receitas",
-    caption: "Salário e rendas extras somados, para você saber o que entra no mês.",
-    alt: "Tela de Receitas do MyFinzy no celular, com o total do mês",
-  },
-];
+// Celular desenhado em CSS com uma tela ilustrativa do app.
+// Os valores são fictícios, só para mostrar como o MyFinzy funciona.
+function Phone({
+  title,
+  caption,
+  className = "",
+  children,
+}: {
+  title: string;
+  caption?: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <figure className={`w-full max-w-[300px] ${className}`}>
+      <div className="rounded-[2.4rem] border border-white/15 bg-[#0b0c0f] p-2.5 shadow-[0_35px_70px_-25px_rgba(0,0,0,0.65)]">
+        <div className="overflow-hidden rounded-[2rem] bg-[#101215] text-[#f4f1ea]">
+          <div className="flex items-center justify-between px-5 pt-4">
+            <div className="flex items-center gap-2">
+              <Logo size={22} />
+              <span className="font-display text-sm font-bold">MyFinzy</span>
+            </div>
+            <span className="text-[10px] font-medium text-[#9aa0ab]">{title}</span>
+          </div>
+          <div className="space-y-3 px-4 pb-5 pt-4">{children}</div>
+        </div>
+      </div>
+      {caption ? (
+        <figcaption className="mt-5 text-center">
+          <span className="font-display block text-base font-bold" style={{ color: "var(--text)" }}>
+            {title}
+          </span>
+          <span className="mt-1 block text-sm leading-relaxed" style={{ color: "var(--dim)" }}>
+            {caption}
+          </span>
+        </figcaption>
+      ) : null}
+    </figure>
+  );
+}
+
+function BalanceScreen() {
+  return (
+    <>
+      <div className="rounded-3xl bg-[#1a1d22] p-4">
+        <p className="text-[11px] text-[#9aa0ab]">Sobra prevista no mês</p>
+        <p className="font-display text-[27px] font-extrabold leading-tight">R$ 1.350,00</p>
+        <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+          {[
+            ["Entra", "R$ 5.200", "#2dd4bf"],
+            ["Sai", "R$ 3.850", "#f4f1ea"],
+            ["Você guarda", "R$ 1.350", "#ff7a1a"],
+          ].map(([label, value, color]) => (
+            <div key={label} className="rounded-2xl bg-[#23262d] px-1 py-2">
+              <p className="text-[9px] text-[#9aa0ab]">{label}</p>
+              <p className="font-display text-[12px] font-bold" style={{ color }}>
+                {value}
+              </p>
+            </div>
+          ))}
+        </div>
+        <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#3a2413]">
+          <div className="h-full w-[74%] rounded-full bg-[#2dd4bf]" />
+        </div>
+        <p className="mt-2 text-[10px] text-[#9aa0ab]">74% da renda já está comprometida</p>
+      </div>
+      <div className="flex items-center gap-2 rounded-2xl bg-[#3a2413] px-3 py-2.5 text-[11px] font-semibold text-[#ffb27a]">
+        <IconAlertTriangle size={15} className="shrink-0" />
+        1 conta vencendo em até 3 dias
+      </div>
+      <div className="rounded-3xl bg-[#1a1d22] p-4">
+        <p className="mb-2 text-[12px] font-bold">Próximos vencimentos</p>
+        {[
+          ["Fatura do cartão", "Vence dia 10", "R$ 750,00"],
+          ["Energia", "Vence dia 15", "R$ 180,00"],
+        ].map(([name, detail, value]) => (
+          <div
+            key={name}
+            className="flex items-center justify-between gap-2 border-t border-[#2e323b] py-2 first:border-t-0"
+          >
+            <div>
+              <p className="text-[12px] font-semibold">{name}</p>
+              <p className="text-[10px] text-[#9aa0ab]">{detail}</p>
+            </div>
+            <p className="font-display text-[12px] font-bold">{value}</p>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function BillsScreen() {
+  const bills: [string, string, string, boolean][] = [
+    ["Aluguel", "Contas da casa · dia 5", "R$ 1.200,00", true],
+    ["Energia", "Contas da casa · dia 15", "R$ 180,00", true],
+    ["Internet", "Contas da casa · dia 10", "R$ 99,90", false],
+    ["Mercado", "Mercado · variável", "R$ 640,00", false],
+  ];
+  return (
+    <>
+      <div className="grid grid-cols-3 gap-2 text-center">
+        {[
+          ["Total", "R$ 2.119,90"],
+          ["Pago", "R$ 1.380,00"],
+          ["Falta", "R$ 739,90"],
+        ].map(([label, value]) => (
+          <div key={label} className="rounded-2xl bg-[#1a1d22] px-1 py-2.5">
+            <p className="text-[9px] text-[#9aa0ab]">{label}</p>
+            <p className="font-display text-[11px] font-bold">{value}</p>
+          </div>
+        ))}
+      </div>
+      {bills.map(([name, detail, value, paid]) => (
+        <div key={name} className="flex items-center gap-3 rounded-3xl bg-[#1a1d22] p-3.5">
+          <span
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
+            style={{ background: paid ? "#0d9488" : "#23262d", color: paid ? "#ffffff" : "#9aa0ab" }}
+          >
+            <IconCheck size={15} stroke={3} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[13px] font-semibold leading-snug">{name}</p>
+            <p className="text-[10px] leading-snug text-[#9aa0ab]">{detail}</p>
+          </div>
+          <p className="font-display shrink-0 text-[12px] font-bold">{value}</p>
+        </div>
+      ))}
+      <p className="px-1 text-[10px] leading-relaxed text-[#9aa0ab]">
+        Toque para marcar como paga. Contas fixas voltam sozinhas no mês seguinte.
+      </p>
+    </>
+  );
+}
+
+function CardsScreen() {
+  return (
+    <>
+      <div
+        className="rounded-3xl p-4 text-white"
+        style={{ background: "linear-gradient(130deg, #7c3aed, #4338ca)" }}
+      >
+        <div className="flex items-center justify-between">
+          <p className="font-display text-[14px] font-bold">Cartão principal</p>
+          <IconCreditCard size={18} />
+        </div>
+        <p className="mt-3 text-[10px] text-white/80">Fatura do mês · vence dia 10</p>
+        <p className="font-display text-[24px] font-extrabold leading-tight">R$ 750,00</p>
+        <div className="mt-3 flex flex-wrap gap-2 text-[10px] font-semibold">
+          <span className="rounded-full bg-black/30 px-2.5 py-1.5">Informar fatura</span>
+          <span className="rounded-full bg-black/30 px-2.5 py-1.5">Parcelamento</span>
+          <span className="rounded-full bg-white px-2.5 py-1.5 text-[#4338ca]">Marcar paga</span>
+        </div>
+      </div>
+      <div className="rounded-3xl bg-[#1a1d22] p-4">
+        <p className="mb-1 text-[12px] font-bold">Parcelamentos em andamento</p>
+        {[
+          ["Celular", "Parcela 3 de 10", "R$ 150,00/mês"],
+          ["Geladeira", "Parcela 7 de 12", "R$ 220,00/mês"],
+        ].map(([name, detail, value]) => (
+          <div
+            key={name}
+            className="flex items-center justify-between gap-2 border-t border-[#2e323b] py-2 first:border-t-0"
+          >
+            <div>
+              <p className="text-[12px] font-semibold">{name}</p>
+              <p className="text-[10px] text-[#9aa0ab]">{detail}</p>
+            </div>
+            <p className="font-display shrink-0 text-[12px] font-bold">{value}</p>
+          </div>
+        ))}
+        <p className="mt-1 text-[10px] leading-relaxed text-[#9aa0ab]">
+          Cada parcela entra sozinha na fatura do mês certo.
+        </p>
+      </div>
+    </>
+  );
+}
 
 // Telas reais da versão desktop (conta de teste), em public/landing/.
 const DESKTOP_SHOTS = [
@@ -269,24 +414,6 @@ function SectionHeading({
 export default function LandingPage() {
   return (
     <main className="overflow-x-clip" style={{ background: "var(--bg)", color: "var(--text)" }}>
-      <style>{`
-        @keyframes mf-gradient { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
-        @keyframes mf-float { 0%,100% { translate: 0 0; } 50% { translate: 0 -10px; } }
-        @keyframes mf-float-badge { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-        @keyframes mf-pulse-glow { 0%,100% { opacity: .65; scale: 1; } 50% { opacity: 1; scale: 1.12; } }
-        @keyframes mf-shot-in { from { opacity: 0; transform: translateY(22px) scale(.97); } to { opacity: 1; transform: none; } }
-        @keyframes mf-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-        .mf-animated-gradient { background-size: 220% 220%; animation: mf-gradient 7s ease infinite; }
-        .mf-float { animation: mf-float 6s ease-in-out infinite; }
-        .mf-float-badge { animation: mf-float-badge 5s ease-in-out infinite; }
-        .mf-pulse-glow { animation: mf-pulse-glow 5s ease-in-out infinite; }
-        .mf-shot-in { animation: mf-shot-in .55s cubic-bezier(.22,1,.36,1) both; }
-        .mf-marquee-track { animation: mf-marquee 26s linear infinite; }
-        .mf-marquee:hover .mf-marquee-track { animation-play-state: paused; }
-        @media (prefers-reduced-motion: reduce) {
-          .mf-animated-gradient, .mf-float, .mf-float-badge, .mf-pulse-glow, .mf-shot-in, .mf-marquee-track { animation: none !important; }
-        }
-      `}</style>
       {/* Hero */}
       <section
         className="relative text-[#f4f1ea]"
@@ -344,7 +471,7 @@ export default function LandingPage() {
               </p>
               <h1 className="font-display mx-auto mt-6 max-w-2xl text-[2.6rem] font-extrabold leading-[1.04] sm:text-6xl lg:mx-0 lg:text-[4.2rem]">
                 Descubra para onde seu dinheiro vai —{" "}
-                <span className="mf-animated-gradient bg-gradient-to-r from-[#ff7a1a] via-[#ffb27a] to-[#2dd4bf] bg-clip-text text-transparent">
+                <span className="bg-gradient-to-r from-[#ff7a1a] via-[#ffb27a] to-[#2dd4bf] bg-clip-text text-transparent">
                   e quanto sobra.
                 </span>
               </h1>
@@ -382,22 +509,39 @@ export default function LandingPage() {
               </ul>
             </div>
 
-            {/* Composição de celulares com prints reais */}
-            <div className="relative">
-              <HeroPhones shots={[MOBILE_SHOTS[1], MOBILE_SHOTS[0], MOBILE_SHOTS[2]]} />
-              <div className="mf-float-badge absolute -left-2 top-10 z-20 hidden items-center gap-2.5 rounded-2xl bg-white px-4 py-3 text-[#1b1d21] shadow-2xl md:flex">
+            {/* Composição de celulares */}
+            <div className="relative mx-auto w-full max-w-[560px]">
+              <div
+                aria-hidden="true"
+                className="absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#ff7a1a]/25 blur-3xl"
+              />
+              <div className="relative flex items-end justify-center">
+                <Phone
+                  title="Contas do mês"
+                  className="z-0 -mr-16 hidden w-[240px] shrink-0 -rotate-6 opacity-95 sm:block lg:-mr-20"
+                >
+                  <BillsScreen />
+                </Phone>
+                <Phone title="Balanço do mês" className="relative z-10 w-[300px] shrink-0">
+                  <BalanceScreen />
+                </Phone>
+                <Phone
+                  title="Cartões"
+                  className="z-0 -ml-16 hidden w-[240px] shrink-0 rotate-6 opacity-95 sm:block lg:-ml-20"
+                >
+                  <CardsScreen />
+                </Phone>
+              </div>
+              <div className="absolute -left-2 top-10 z-20 hidden items-center gap-2.5 rounded-2xl bg-white px-4 py-3 text-[#1b1d21] shadow-2xl md:flex">
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#d7f0ec] text-[#0d9488]">
                   <IconTarget size={19} />
                 </span>
                 <span>
-                  <span className="font-display block text-sm font-extrabold leading-tight">Metas e investimentos</span>
-                  <span className="block text-xs text-[#6d6a61]">guardando todo mês</span>
+                  <span className="font-display block text-sm font-extrabold leading-tight">Meta em 68%</span>
+                  <span className="block text-xs text-[#6d6a61]">viagem quase lá</span>
                 </span>
               </div>
-              <div
-                className="mf-float-badge absolute -right-2 bottom-16 z-20 hidden items-center gap-2.5 rounded-2xl bg-white px-4 py-3 text-[#1b1d21] shadow-2xl md:flex"
-                style={{ animationDelay: "1.4s" }}
-              >
+              <div className="absolute -right-2 bottom-16 z-20 hidden items-center gap-2.5 rounded-2xl bg-white px-4 py-3 text-[#1b1d21] shadow-2xl md:flex">
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#fdeadd] text-[#e85d04]">
                   <IconFileTypePdf size={19} />
                 </span>
@@ -411,46 +555,17 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Faixa de benefícios em movimento + números do app */}
-      <section className="mf-marquee overflow-hidden bg-gradient-to-r from-[#e85d04] via-[#ff7a1a] to-[#0d9488] text-white">
-        <div className="mf-marquee-track flex w-max items-center gap-10 px-5 py-4">
-          {[0, 1].map((copy) => (
-            <div key={copy} className="flex items-center gap-10" aria-hidden={copy === 1}>
-              {["Contas do mês", "Cartões e parcelamentos", "Alertas de vencimento", "Metas", "Investimentos", "PDF completo"].map(
-                (item) => (
-                  <span key={item} className="font-display flex items-center gap-2 whitespace-nowrap text-sm font-bold">
-                    <IconCheck size={16} stroke={3} /> {item}
-                  </span>
-                ),
-              )}
-            </div>
-          ))}
+      {/* Faixa de benefícios */}
+      <section className="bg-gradient-to-r from-[#e85d04] via-[#ff7a1a] to-[#0d9488] text-white">
+        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-center gap-x-8 gap-y-2 px-5 py-4 text-center">
+          {["Contas do mês", "Cartões e parcelamentos", "Alertas de vencimento", "Metas", "Investimentos", "PDF completo"].map(
+            (item) => (
+              <span key={item} className="font-display flex items-center gap-2 text-sm font-bold">
+                <IconCheck size={16} stroke={3} /> {item}
+              </span>
+            ),
+          )}
         </div>
-      </section>
-      <section className="mx-auto w-full max-w-7xl px-5 pt-14">
-        <Reveal>
-          <div className="grid grid-cols-2 gap-4 text-center lg:grid-cols-4">
-            {[
-              { value: 6, suffix: "", label: "áreas num app só" },
-              { value: 3, suffix: "", label: "passos para começar" },
-              { value: 1, suffix: "", label: "conta, celular e computador" },
-              { value: 0, suffix: "", label: "conexão com o seu banco" },
-            ].map(({ value, suffix, label }) => (
-              <div
-                key={label}
-                className="rounded-[1.6rem] border px-4 py-6 transition duration-300 hover:-translate-y-1"
-                style={{ background: "var(--surface)", borderColor: "var(--border)" }}
-              >
-                <p className="font-display text-4xl font-extrabold" style={{ color: "var(--accent)" }}>
-                  <Counter to={value} suffix={suffix} />
-                </p>
-                <p className="mt-1.5 text-sm font-medium" style={{ color: "var(--dim)" }}>
-                  {label}
-                </p>
-              </div>
-            ))}
-          </div>
-        </Reveal>
       </section>
 
       {/* Dores que ele resolve */}
@@ -461,9 +576,9 @@ export default function LandingPage() {
           text="Se o dinheiro some e você não sabe para onde foi, o problema não é você: é falta de uma visão clara do mês."
         />
         <div className="mt-12 grid gap-5 md:grid-cols-3">
-          {PAINS.map(({ icon: Icon, title, text }, i) => (
-            <Reveal key={title} delay={i * 120}>
+          {PAINS.map(({ icon: Icon, title, text }) => (
             <article
+              key={title}
               className="rounded-[1.8rem] border p-7 shadow-[0_18px_40px_-28px_rgba(27,29,33,0.45)] transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_28px_50px_-26px_rgba(27,29,33,0.5)]"
               style={{ background: "var(--surface)", borderColor: "var(--border)" }}
             >
@@ -478,7 +593,6 @@ export default function LandingPage() {
                 {text}
               </p>
             </article>
-            </Reveal>
           ))}
         </div>
       </section>
@@ -498,13 +612,27 @@ export default function LandingPage() {
             title="Veja o MyFinzy por dentro"
             text="Telas pensadas para o celular: valores grandes, nada quebrado, nada escondido em menu complicado."
           />
-          <div className="mt-12">
-            <Reveal>
-              <MobileShowcase shots={MOBILE_SHOTS} />
-            </Reveal>
+          <div className="mt-14 grid justify-items-center gap-14 md:grid-cols-3 md:gap-6">
+            <Phone title="Balanço" caption="A sobra do mês e os próximos vencimentos, num relance." className="md:-rotate-2">
+              <BalanceScreen />
+            </Phone>
+            <Phone
+              title="Contas do mês"
+              caption="Total, pago e falta sempre visíveis. Toque para marcar como paga."
+              className="md:-translate-y-4"
+            >
+              <BillsScreen />
+            </Phone>
+            <Phone
+              title="Cartões"
+              caption="Fatura e parcelamentos sob controle, parcela a parcela."
+              className="md:rotate-2"
+            >
+              <CardsScreen />
+            </Phone>
           </div>
-          <p className="mt-10 text-center text-xs" style={{ color: "var(--dim)" }}>
-            Telas reais do aplicativo, com dados de uma conta de teste. Toque nas abas para trocar de tela.
+          <p className="mt-12 text-center text-xs" style={{ color: "var(--dim)" }}>
+            Telas ilustrativas, com valores de exemplo.
           </p>
         </div>
       </section>
@@ -528,19 +656,17 @@ export default function LandingPage() {
           <p className="mt-6 flex items-center justify-center gap-2 text-center text-sm font-semibold text-[#5eead4]">
             <IconDeviceDesktop size={18} /> Mesma conta, mesmos dados — no celular e no computador
           </p>
-          <Reveal className="mx-auto mt-12 max-w-5xl">
+          <div className="mx-auto mt-12 max-w-5xl">
             <DesktopShot
               src="/landing/desktop-balanco.svg"
               title="Balanço do mês"
               caption="A sobra prevista, quanto entra, quanto sai e quanto você guarda, com os próximos vencimentos logo abaixo."
               alt="Tela de Balanço do MyFinzy no computador, com a sobra prevista do mês e os próximos vencimentos"
             />
-          </Reveal>
+          </div>
           <div className="mt-14 grid gap-x-8 gap-y-12 md:grid-cols-2">
-            {DESKTOP_SHOTS.map((shot, i) => (
-              <Reveal key={shot.src} delay={(i % 2) * 130}>
-                <DesktopShot {...shot} />
-              </Reveal>
+            {DESKTOP_SHOTS.map((shot) => (
+              <DesktopShot key={shot.src} {...shot} />
             ))}
           </div>
           <p className="mt-12 text-center text-xs text-[#9aa0ab]">
@@ -615,9 +741,9 @@ export default function LandingPage() {
             </div>
           </article>
 
-          {FEATURES.map(({ icon: Icon, title, text }, i) => (
-            <Reveal key={title} delay={(i % 3) * 110}>
+          {FEATURES.map(({ icon: Icon, title, text }) => (
             <article
+              key={title}
               className="group rounded-[1.8rem] border p-7 shadow-[0_18px_40px_-30px_rgba(27,29,33,0.45)] transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_28px_50px_-26px_rgba(27,29,33,0.5)]"
               style={{ background: "var(--surface)", borderColor: "var(--border)" }}
             >
@@ -632,7 +758,6 @@ export default function LandingPage() {
                 {text}
               </p>
             </article>
-            </Reveal>
           ))}
         </div>
       </section>
@@ -653,9 +778,9 @@ export default function LandingPage() {
             text="Sem conectar no banco, sem telas complicadas e sem planilha abandonada no meio do mês."
           />
           <div className="mt-12 grid gap-5 md:grid-cols-3">
-            {DIFFERENTIALS.map(({ icon: Icon, title, text }, i) => (
-              <Reveal key={title} delay={i * 120}>
+            {DIFFERENTIALS.map(({ icon: Icon, title, text }) => (
               <article
+                key={title}
                 className="rounded-[1.8rem] border border-white/10 bg-[#1a1d22]/90 p-7 transition duration-300 hover:-translate-y-1.5 hover:border-[#2dd4bf]/40"
               >
                 <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0c2b28] text-[#2dd4bf]">
@@ -664,7 +789,6 @@ export default function LandingPage() {
                 <h3 className="font-display mt-5 text-xl font-extrabold">{title}</h3>
                 <p className="mt-2.5 leading-relaxed text-[#9aa0ab]">{text}</p>
               </article>
-              </Reveal>
             ))}
           </div>
 
