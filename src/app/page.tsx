@@ -251,43 +251,63 @@ export default function Page() {
 
         {tab === "metas" && <section className="space-y-4 lg:space-y-6">
           <SectionHeader title="Minhas metas" action={<AddBtn label="Nova meta" onClick={() => open("goal", {})} />} />
-          <div className="space-y-4 empty:hidden lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0 2xl:grid-cols-3">
+          <div className="space-y-4 empty:hidden lg:grid lg:grid-cols-2 lg:items-stretch lg:gap-6 lg:space-y-0">
           {data.goals.map((g: Any) => { const pct = g.target ? Math.min(100, (g.saved / g.target) * 100) : 0; const monthsLeft = g.deadlineMonth ? Math.max(1, monthDiff(month, g.deadlineMonth) + 1) : null; return (
-            <div key={g.id} className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 lg:rounded-[28px] lg:p-7 lg:desktop-card lg:transition-all lg:hover:-translate-y-0.5">
-              <div className="flex items-start justify-between gap-2"><strong className="min-w-0 line-clamp-2 break-words leading-snug">{g.name}</strong><RowMenu title={g.name} onDelete={() => del("goal", g.id)} /></div>
+            <div key={g.id} className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 lg:flex lg:flex-col lg:rounded-[28px] lg:p-8 lg:desktop-card lg:transition-all lg:hover:-translate-y-0.5">
+              <div className="flex items-start justify-between gap-2"><strong className="min-w-0 line-clamp-2 break-words leading-snug lg:text-xl">{g.name}</strong><RowMenu title={g.name} onDelete={() => del("goal", g.id)} /></div>
               <p className="mt-1 whitespace-nowrap text-sm" style={fit(`${fmt(g.saved)} de ${fmt(g.target)}`, 15)}>{fmt(g.saved)} de {fmt(g.target)}</p>
               <div className="mt-2 h-3.5 overflow-hidden rounded-full bg-[var(--accent-soft)] lg:h-4 "><div className="h-full bg-[var(--teal)]" style={{ width: `${pct}%` }} /></div>
               <p className="mt-2 text-xs text-[var(--dim)]">Faltam {fmt(Math.max(0, g.target - g.saved))}{monthsLeft ? ` · guarde ${fmt(Math.max(0, g.target - g.saved) / monthsLeft)}/mês até ${monthLabel(g.deadlineMonth)}` : ""}</p>
-              <div className="mt-3 flex gap-2"><button className="min-h-[44px] min-w-0 flex-1 whitespace-nowrap rounded-xl bg-[var(--accent)] px-2 py-2.5 text-sm font-semibold text-[var(--on-accent)] font-display" onClick={() => open("adjustGoal", { id: g.id, delta: "" })}>Guardar / retirar</button></div>
+              <div className="mt-3 flex gap-2 lg:mt-auto lg:pt-5"><button className="min-h-[44px] min-w-0 flex-1 whitespace-nowrap rounded-xl bg-[var(--accent)] px-2 py-2.5 text-sm font-semibold text-[var(--on-accent)] font-display lg:min-h-[52px] lg:rounded-2xl lg:text-[15px]" onClick={() => open("adjustGoal", { id: g.id, delta: "" })}>Guardar / retirar</button></div>
             </div>); })}
+          {data.goals.length % 2 === 1 && <div className="hidden rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-8 lg:flex lg:flex-col lg:justify-between lg:desktop-card">
+            <div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--dim)]">Resumo das metas</p>
+            <p className="mt-3 text-sm text-[var(--dim)]">Guardado em {data.goals.length} {data.goals.length === 1 ? "meta ativa" : "metas ativas"}</p>
+            <p className="mt-1 whitespace-nowrap text-[28px] font-extrabold text-[var(--teal)] font-display">{fmt(data.goals.reduce((s: number, g: Any) => s + g.saved, 0))}</p></div>
+            <div className="mt-6">
+              <div className="mb-2 flex items-center justify-between text-xs font-semibold uppercase tracking-[0.14em] text-[var(--dim)]"><span>Progresso geral</span><span className="text-[var(--teal)]">{data.goals.reduce((s: number, g: Any) => s + g.target, 0) ? Math.round(Math.min(100, (data.goals.reduce((s: number, g: Any) => s + g.saved, 0) / data.goals.reduce((s: number, g: Any) => s + g.target, 0)) * 100)) : 0}%</span></div>
+              <div className="h-3 overflow-hidden rounded-full bg-[var(--accent-soft)]"><div className="h-full bg-[var(--teal)]" style={{ width: `${data.goals.reduce((s: number, g: Any) => s + g.target, 0) ? Math.min(100, (data.goals.reduce((s: number, g: Any) => s + g.saved, 0) / data.goals.reduce((s: number, g: Any) => s + g.target, 0)) * 100) : 0}%` }} /></div>
+              <p className="mt-3 text-sm text-[var(--dim)]">Objetivo total de {fmt(data.goals.reduce((s: number, g: Any) => s + g.target, 0))}</p>
+            </div>
+          </div>}
           </div>
           {data.goals.length === 0 && <Empty text="Crie uma meta, ex.: reserva de emergência." />}
         </section>}
 
         {tab === "investir" && <section className="space-y-4 lg:space-y-6">
           <SectionHeader title="Investimentos" action={<AddBtn label="Novo investimento" onClick={() => open("investment", { startMonth: month })} />} />
-          <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 lg:grid lg:grid-cols-3 lg:items-center lg:gap-6 lg:rounded-[28px] lg:p-7 lg:desktop-card">
-            <div className="grid grid-cols-2 gap-2 text-center lg:col-span-2 lg:gap-4">
+          <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 lg:rounded-[28px] lg:p-7 lg:desktop-card">
+            <div className="grid grid-cols-2 gap-2 text-center lg:gap-4">
               <div className="min-w-0 overflow-hidden rounded-2xl bg-[var(--surface-2)] px-2 py-3 lg:rounded-3xl lg:px-6 lg:py-6 lg:desktop-stat"><div className="whitespace-nowrap text-[11px] text-[var(--dim)] lg:text-xs lg:uppercase lg:tracking-[0.14em]">Previsto no mês</div><div className="mt-0.5 whitespace-nowrap font-bold font-display" style={fit(fmt(calc.investPlanned), 18)}>{fmt(calc.investPlanned)}</div></div>
               <div className="min-w-0 overflow-hidden rounded-2xl bg-[var(--surface-2)] px-2 py-3 lg:rounded-3xl lg:px-6 lg:py-6 lg:desktop-stat"><div className="whitespace-nowrap text-[11px] text-[var(--dim)] lg:text-xs lg:uppercase lg:tracking-[0.14em]">Guardado</div><div className="mt-0.5 whitespace-nowrap font-bold text-[var(--teal)] font-display" style={fit(fmt(calc.investDone), 18)}>{fmt(calc.investDone)}</div></div>
             </div>
-            <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-[var(--accent-soft)] lg:mt-0 lg:h-3.5"><div className="h-full bg-[var(--teal)]" style={{ width: `${calc.investPlanned ? Math.min(100, (calc.investDone / calc.investPlanned) * 100) : 0}%` }} /></div>
+            <div className="mt-6 mb-2 hidden items-center justify-between text-xs font-semibold uppercase tracking-[0.14em] text-[var(--dim)] lg:flex"><span>Progresso do aporte do mês</span><span className="text-[var(--teal)]">{calc.investPlanned ? Math.round(Math.min(100, (calc.investDone / calc.investPlanned) * 100)) : 0}% guardado</span></div>
+            <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-[var(--accent-soft)] lg:mt-0 lg:h-3"><div className="h-full bg-[var(--teal)]" style={{ width: `${calc.investPlanned ? Math.min(100, (calc.investDone / calc.investPlanned) * 100) : 0}%` }} /></div>
           </div>
-          <div className="space-y-4 empty:hidden lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0 2xl:grid-cols-3">
+          <div className="space-y-4 empty:hidden lg:grid lg:grid-cols-2 lg:items-stretch lg:gap-6 lg:space-y-0">
           {calc.investments.map((i: Any) => (
-            <div key={i.id} className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 lg:rounded-[28px] lg:p-7 lg:desktop-card lg:transition-all lg:hover:-translate-y-0.5">
-              <div className="flex items-start justify-between gap-2"><div className="min-w-0"><strong className="block line-clamp-2 break-words leading-snug">{i.name}</strong><span className="break-words text-sm text-[var(--dim)]">{i.bank}</span></div>
-                <div className="shrink-0 text-right"><div className="text-[11px] text-[var(--dim)]">saldo</div><div className="whitespace-nowrap font-extrabold text-[var(--teal)] font-display" style={fit(fmt(i.balance), 20)}>{fmt(i.balance)}</div></div></div>
-              <p className="mt-2 whitespace-nowrap text-sm" style={fit(`Aporte: ${fmt(i.monthlyAmount)}/mês`, 14)}>Aporte: {fmt(i.monthlyAmount)}/mês</p>
-              <button className={`mt-3 min-h-[44px] w-full whitespace-nowrap rounded-xl py-2.5 text-sm font-semibold ${i.done ? "bg-[var(--teal)] text-[#04211d]" : "bg-[var(--surface-2)]"}`} onClick={() => post("toggleContribution", { investmentId: i.id, month })}>
+            <div key={i.id} className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 lg:flex lg:flex-col lg:rounded-[28px] lg:p-8 lg:desktop-card lg:transition-all lg:hover:-translate-y-0.5">
+              <div className="flex items-start justify-between gap-2"><div className="min-w-0"><strong className="block line-clamp-2 break-words leading-snug lg:text-xl">{i.name}</strong><span className="break-words text-sm text-[var(--dim)] lg:text-base">{i.bank}</span></div>
+                <div className="shrink-0 text-right lg:desktop-stat"><div className="text-[11px] text-[var(--dim)] lg:text-xs lg:uppercase lg:tracking-[0.14em]">saldo</div><div className="whitespace-nowrap font-extrabold text-[var(--teal)] font-display" style={fit(fmt(i.balance), 20)}>{fmt(i.balance)}</div></div></div>
+              <p className="mt-2 whitespace-nowrap text-sm lg:mb-6 lg:mt-3" style={fit(`Aporte: ${fmt(i.monthlyAmount)}/mês`, 14)}>Aporte: {fmt(i.monthlyAmount)}/mês</p>
+              <button className={`mt-3 min-h-[44px] w-full whitespace-nowrap rounded-xl py-2.5 text-sm font-semibold lg:mt-auto lg:min-h-[52px] lg:rounded-2xl lg:text-[15px] ${i.done ? "bg-[var(--teal)] text-[#04211d]" : "bg-[var(--surface-2)]"}`} onClick={() => post("toggleContribution", { investmentId: i.id, month })}>
                 {i.done ? <span className="inline-flex items-center gap-1"><IconCheck size={16} /> Aporte guardado</span> : "Marcar aporte guardado"}
               </button>
-              <div className="mt-2 flex gap-2">
-                <button className="min-h-[44px] min-w-0 flex-1 whitespace-nowrap rounded-xl bg-[var(--surface-2)] px-2 py-2 text-sm font-semibold font-display" onClick={() => open("adjustInvestment", { id: i.id, delta: "" })}>Aporte / resgate</button>
-                <button className="grid min-h-[44px] w-11 shrink-0 place-items-center rounded-xl bg-[var(--surface-2)] text-[var(--dim)]" aria-label="Excluir investimento" onClick={() => del("investment", i.id)}><IconTrash size={16} /></button>
+              <div className="mt-2 flex gap-2 lg:mt-3">
+                <button className="min-h-[44px] min-w-0 flex-1 whitespace-nowrap rounded-xl bg-[var(--surface-2)] px-2 py-2 text-sm font-semibold font-display lg:min-h-[52px] lg:rounded-2xl lg:text-[15px]" onClick={() => open("adjustInvestment", { id: i.id, delta: "" })}>Aporte / resgate</button>
+                <button className="grid min-h-[44px] w-11 shrink-0 place-items-center rounded-xl bg-[var(--surface-2)] text-[var(--dim)] lg:min-h-[52px] lg:w-[52px] lg:rounded-2xl" aria-label="Excluir investimento" onClick={() => del("investment", i.id)}><IconTrash size={16} /></button>
               </div>
             </div>
           ))}
+          {calc.investments.length % 2 === 1 && <div className="hidden rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-8 lg:flex lg:flex-col lg:justify-between lg:desktop-card">
+            <div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--dim)]">Resumo das reservas</p>
+            <p className="mt-3 text-sm text-[var(--dim)]">Total guardado em {calc.investments.length} {calc.investments.length === 1 ? "reserva ativa" : "reservas ativas"}</p>
+            <p className="mt-1 whitespace-nowrap text-[28px] font-extrabold text-[var(--teal)] font-display">{fmt(calc.investments.reduce((s: number, i: Any) => s + i.balance, 0))}</p></div>
+            <div className="mt-6 grid grid-cols-2 gap-4">
+              <div className="rounded-3xl bg-[var(--surface-2)] px-5 py-4"><p className="text-xs uppercase tracking-[0.14em] text-[var(--dim)]">Aportes / mês</p><p className="mt-1 whitespace-nowrap text-lg font-bold font-display">{fmt(calc.investPlanned)}</p></div>
+              <div className="rounded-3xl bg-[var(--surface-2)] px-5 py-4"><p className="text-xs uppercase tracking-[0.14em] text-[var(--dim)]">Guardado no mês</p><p className="mt-1 whitespace-nowrap text-lg font-bold text-[var(--teal)] font-display">{fmt(calc.investDone)}</p></div>
+            </div>
+          </div>}
           </div>
           {data.investments.length === 0 && <Empty text="Cadastre a Caixinha do Nubank, o Cofrinho do BB ou outro." />}
           <p className="text-xs text-[var(--dim)]">O saldo é o que você informa — sem conexão com o banco. Confira de vez em quando para incluir os rendimentos.</p>
