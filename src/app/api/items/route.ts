@@ -42,6 +42,21 @@ export async function POST(req: Request) {
       case "investment":
         await prisma.investment.create({ data: { userId, name: str(data.name) || "Investimento", bank: str(data.bank), balance: num(data.balance), monthlyAmount: num(data.monthlyAmount), startMonth: str(data.startMonth) } });
         break;
+      case "updateIncome": {
+        const inc = await prisma.income.findFirst({ where: { id: str(data.id), userId } });
+        if (!inc) throw new Error("Receita não encontrada");
+        const recurring = data.recurring !== false;
+        await prisma.income.update({ where: { id: inc.id }, data: { name: str(data.name) || "Receita", amount: num(data.amount), day: int(data.day), recurring, month: recurring ? null : (str(data.month) || inc.month) } });
+        break;
+      }
+      case "updateExpense": {
+        const exp = await prisma.expense.findFirst({ where: { id: str(data.id), userId } });
+        if (!exp) throw new Error("Gasto não encontrado");
+        const kind = data.kind === "variable" ? "variable" : "fixed";
+        // Não toca em ExpensePayment: o estado pago de cada mês é preservado.
+        await prisma.expense.update({ where: { id: exp.id }, data: { name: str(data.name) || "Gasto", amount: num(data.amount), category: str(data.category) || "Outros", kind, month: kind === "variable" ? (str(data.month) || exp.month) : null, dueDay: data.dueDay ? int(data.dueDay) : null } });
+        break;
+      }
       case "toggleBillPaid": {
         await ownCard(userId, str(data.cardId));
         const existing = await prisma.bill.findUnique({ where: { cardId_month: { cardId: str(data.cardId), month: str(data.month) } } });

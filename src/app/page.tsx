@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown, IconFileTypePdf, IconAlertTriangle, IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
+import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown, IconFileTypePdf, IconAlertTriangle, IconChevronLeft, IconChevronRight, IconPencil } from "@tabler/icons-react";
 
 type Any = any;
 const CATEGORIES = ["Contas da casa", "Mercado", "Transporte", "Saúde", "Lazer", "Educação", "Assinaturas", "Outros"];
@@ -179,7 +179,7 @@ export default function Page() {
         {tab === "contas" && <section className="space-y-4">
           <Card title="Contas do mês" action={<AddBtn label="Novo gasto" onClick={() => open("expense", { kind: "fixed", category: "Contas da casa", month })} />}>
             {calc.expenses.map((e: Any) => (
-              <Row key={e.id} title={e.name} sub={`${e.category} · ${e.kind === "fixed" ? "fixo" : "variável"}${e.dueDay ? ` · dia ${e.dueDay}` : ""}`} value={fmt(e.amount)} paid={e.paid} onToggle={() => post("toggleExpensePaid", { expenseId: e.id, month })} onDelete={() => del("expense", e.id)} />
+              <Row key={e.id} title={e.name} sub={`${e.category} · ${e.kind === "fixed" ? "fixo" : "variável"}${e.dueDay ? ` · dia ${e.dueDay}` : ""}`} value={fmt(e.amount)} paid={e.paid} onToggle={() => post("toggleExpensePaid", { expenseId: e.id, month })} onEdit={() => open("expense", { id: e.id, name: e.name, amount: e.amount, kind: e.kind, category: e.category, dueDay: e.dueDay ?? "", month: e.month || month })} onDelete={() => del("expense", e.id)} />
             ))}
             {calc.expenses.length === 0 && <Empty text="Nenhuma conta neste mês ainda." />}
           </Card>
@@ -243,7 +243,7 @@ export default function Page() {
 
         {tab === "receitas" && <section className="space-y-4">
           <Card title="Receitas do mês" action={<AddBtn label="Nova receita" onClick={() => open("income", { day: 5, recurring: "sim", month })} />}>
-            {calc.incomes.map((i: Any) => <Row key={i.id} title={i.name} sub={`${i.recurring ? "todo mês" : "só neste mês"} · dia ${i.day}`} value={fmt(i.amount)} onDelete={() => del("income", i.id)} />)}
+            {calc.incomes.map((i: Any) => <Row key={i.id} title={i.name} sub={`${i.recurring ? "todo mês" : "só neste mês"} · dia ${i.day}`} value={fmt(i.amount)} onEdit={() => open("income", { id: i.id, name: i.name, amount: i.amount, day: i.day, recurring: i.recurring ? "sim" : "nao", month: i.month || month })} onDelete={() => del("income", i.id)} />)}
             {calc.incomes.length === 0 && <Empty text="Cadastre seu salário e rendas extras." />}
           </Card>
         </section>}
@@ -260,10 +260,11 @@ export default function Page() {
       {modal && (
         <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/55 p-4" onClick={() => setModal(null)}>
           <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl" onClick={e => e.stopPropagation()}>
-            <div className="mb-5 flex items-center justify-between gap-3"><h2 className="min-w-0 truncate text-lg font-bold font-display">{({ income: "Nova receita", card: "Novo cartão", bill: "Informar fatura", installment: "Nova compra parcelada", expense: "Novo gasto", goal: "Nova meta", investment: "Novo investimento", adjustGoal: "Guardar / retirar", adjustInvestment: "Aporte / resgate" } as Any)[modal]}</h2>
+            <div className="mb-5 flex items-center justify-between gap-3"><h2 className="min-w-0 truncate text-lg font-bold font-display">{form.id && modal === "income" ? "Editar receita" : form.id && modal === "expense" ? "Editar gasto" : ({ income: "Nova receita", card: "Novo cartão", bill: "Informar fatura", installment: "Nova compra parcelada", expense: "Novo gasto", goal: "Nova meta", investment: "Novo investimento", adjustGoal: "Guardar / retirar", adjustInvestment: "Aporte / resgate" } as Any)[modal]}</h2>
               <button aria-label="Fechar" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)]" onClick={() => setModal(null)}><IconX size={19} /></button></div>
             <form className="space-y-4" onSubmit={e => { e.preventDefault();
-              if (modal === "income") post("income", { ...form, recurring: form.recurring !== "nao" });
+              if (modal === "income") post(form.id ? "updateIncome" : "income", { ...form, recurring: form.recurring !== "nao" });
+              else if (modal === "expense" && form.id) post("updateExpense", form);
               else if (modal === "adjustGoal" || modal === "adjustInvestment") post(modal, form);
               else post(modal, form);
             }}>
@@ -330,12 +331,18 @@ function Card({ title, action, children }: Any) { return <div className="rounded
 function SectionHeader({ title, subtitle, action }: Any) { return <div className="px-1"><div className="flex min-h-[40px] flex-wrap items-center justify-between gap-x-2 gap-y-1"><h2 className="whitespace-nowrap text-[15px] font-bold leading-tight font-display sm:text-base">{title}</h2>{action}</div>{subtitle && <p className="mt-1 whitespace-nowrap leading-snug text-[var(--dim)]" style={{ fontSize: subtitle.length > 44 ? 11 : 12 }}>{subtitle}</p>}</div>; }
 function Empty({ text }: Any) { return <p className="rounded-2xl border border-dashed border-[var(--border)] px-4 py-5 text-center text-sm leading-snug text-[var(--dim)]">{text}</p>; }
 function AddBtn({ label, onClick }: Any) { return <button onClick={onClick} className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[var(--accent)] px-3 text-[12.5px] font-semibold text-[var(--on-accent)] font-display"><IconPlus size={14} />{label}</button>; }
-function Row({ title, sub, value, paid, danger, onToggle, onDelete }: Any) {
-  return <div className="flex min-h-[60px] items-center gap-2.5 border-b border-[var(--border)] py-2.5 last:border-0">
-    {onToggle && <button aria-label={paid ? "Desmarcar pago" : "Marcar pago"} onClick={onToggle} className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border ${paid ? "border-teal-500 bg-[var(--teal)] text-white" : "border-[var(--border)] text-transparent "}`}><IconCheck size={16} /></button>}
+function Row({ title, sub, value, paid, danger, onToggle, onEdit, onDelete }: Any) {
+  const content = <>
     <div className="min-w-0 flex-1"><div className={`truncate font-medium ${paid ? "text-[var(--dim)] line-through" : ""}`}>{title}</div><div className={`truncate text-xs ${danger ? "font-semibold text-[var(--accent)]" : "text-[var(--dim)]"}`}>{sub}</div></div>
     <div className="shrink-0 whitespace-nowrap font-bold font-display" style={fit(value, 15)}>{value}</div>
-    {onDelete && <button aria-label="Excluir" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[var(--dim)]" onClick={onDelete}><IconTrash size={16} /></button>}
+  </>;
+  return <div className="flex min-h-[60px] items-center gap-1.5 border-b border-[var(--border)] py-2.5 last:border-0">
+    {onToggle && <button aria-label={paid ? "Desmarcar pago" : "Marcar pago"} onClick={onToggle} className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border ${paid ? "border-teal-500 bg-[var(--teal)] text-white" : "border-[var(--border)] text-transparent "}`}><IconCheck size={16} /></button>}
+    {onEdit
+      ? <button type="button" aria-label={`Editar ${title}`} title="Toque para editar" onClick={onEdit} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-1 py-1 text-left active:bg-[var(--surface-2)]">{content}</button>
+      : <div className="flex min-w-0 flex-1 items-center gap-2.5 px-1">{content}</div>}
+    {onEdit && <button aria-label={`Editar ${title}`} title="Editar" onClick={onEdit} className="grid h-9 w-8 shrink-0 place-items-center rounded-full text-[var(--dim)]"><IconPencil size={15} /></button>}
+    {onDelete && <button aria-label="Excluir" className="grid h-9 w-8 shrink-0 place-items-center rounded-full text-[var(--dim)]" onClick={onDelete}><IconTrash size={16} /></button>}
   </div>;
 }
 
