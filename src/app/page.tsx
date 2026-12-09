@@ -195,10 +195,10 @@ export default function Page() {
               <div className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">Fatura de {monthLabel(month)}</div>
               <div className="whitespace-nowrap font-extrabold" style={fit(fmt(r.total), 30)}>{fmt(r.total)}</div>
               {r.parcels.map((p: Any) => <div key={p.id} className="mt-1 flex items-center justify-between gap-2 text-sm text-zinc-600 dark:text-zinc-300"><span className="min-w-0 truncate">{p.name} · parcela {p.idx + 1} de {p.count}</span><span className="flex shrink-0 items-center gap-2">{fmt(p.value)}<button aria-label="Excluir parcelamento" className="text-zinc-400" onClick={() => del("installment", p.id)}><IconTrash size={15} /></button></span></div>)}
-              <div className="mt-4 flex gap-2">
-                <button className="flex-1 rounded-xl bg-zinc-100 px-2 py-2 text-sm font-semibold dark:bg-zinc-800" onClick={() => open("bill", { cardId: r.card.id, month, amount: r.bill?.amount ?? "" })}>Informar fatura</button>
-                <button className="flex-1 rounded-xl bg-zinc-100 px-2 py-2 text-sm font-semibold dark:bg-zinc-800" onClick={() => open("installment", { cardId: r.card.id, startMonth: month, count: 10 })}>Parcelamento</button>
-                <button className="flex-1 rounded-xl px-2 py-2 text-sm font-semibold" style={r.paid ? { background: "#0d9488", color: "#ffffff" } : { background: r.card.color || "#0f766e", color: readableOn(r.card.color) }} onClick={() => post("toggleBillPaid", { cardId: r.card.id, month })}>{r.paid ? "Paga ✓" : "Marcar paga"}</button>
+              <div className="mt-4 grid grid-cols-3 gap-1.5">
+                <button className="min-w-0 whitespace-nowrap rounded-xl bg-zinc-100 px-1 py-2 text-[12px] font-semibold tracking-tight dark:bg-zinc-800" onClick={() => open("bill", { cardId: r.card.id, month, amount: r.bill?.amount ?? "" })}>Informar fatura</button>
+                <button className="min-w-0 whitespace-nowrap rounded-xl bg-zinc-100 px-1 py-2 text-[12px] font-semibold tracking-tight dark:bg-zinc-800" onClick={() => open("installment", { cardId: r.card.id, startMonth: month, count: 10 })}>Parcelamento</button>
+                <button className="min-w-0 whitespace-nowrap rounded-xl px-1 py-2 text-[12px] font-semibold tracking-tight" style={r.paid ? { background: "#0d9488", color: "#ffffff" } : { background: r.card.color || "#0f766e", color: readableOn(r.card.color) }} onClick={() => post("toggleBillPaid", { cardId: r.card.id, month })}>{r.paid ? "Paga ✓" : "Marcar paga"}</button>
               </div>
             </div>
           ))}
@@ -213,7 +213,7 @@ export default function Page() {
               <p className="mt-1 whitespace-nowrap text-sm" style={fit(`${fmt(g.saved)} de ${fmt(g.target)}`, 15)}>{fmt(g.saved)} de {fmt(g.target)}</p>
               <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800"><div className="h-full bg-teal-500" style={{ width: `${pct}%` }} /></div>
               <p className="mt-2 text-xs text-zinc-500">Faltam {fmt(Math.max(0, g.target - g.saved))}{monthsLeft ? ` · guarde ${fmt(Math.max(0, g.target - g.saved) / monthsLeft)}/mês até ${monthLabel(g.deadlineMonth)}` : ""}</p>
-              <div className="mt-3 flex gap-2"><button className="flex-1 rounded-xl bg-teal-600 py-2 text-sm font-semibold text-white" onClick={() => open("adjustGoal", { id: g.id, delta: "" })}>Guardar / retirar</button></div>
+              <div className="mt-3 flex gap-2"><button className="min-w-0 flex-1 whitespace-nowrap rounded-xl bg-teal-600 px-2 py-2 text-sm font-semibold text-white" onClick={() => open("adjustGoal", { id: g.id, delta: "" })}>Guardar / retirar</button></div>
             </div>); })}
           {data.goals.length === 0 && <Empty text="Crie uma meta, ex.: reserva de emergência." />}
         </section>}
@@ -230,7 +230,7 @@ export default function Page() {
                 {i.done ? <span className="inline-flex items-center gap-1"><IconCheck size={16} /> Aporte guardado</span> : "Marcar aporte guardado"}
               </button>
               <div className="mt-2 flex gap-2">
-                <button className="flex-1 rounded-xl bg-zinc-100 py-2 text-sm dark:bg-zinc-800" onClick={() => open("adjustInvestment", { id: i.id, delta: "" })}>Aporte / resgate</button>
+                <button className="min-w-0 flex-1 whitespace-nowrap rounded-xl bg-zinc-100 px-2 py-2 text-sm dark:bg-zinc-800" onClick={() => open("adjustInvestment", { id: i.id, delta: "" })}>Aporte / resgate</button>
                 <button className="rounded-xl bg-zinc-100 px-3 py-2 text-sm dark:bg-zinc-800" aria-label="Excluir investimento" onClick={() => del("investment", i.id)}><IconTrash size={16} /></button>
               </div>
             </div>
