@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import {
-  IconAlertTriangle,
   IconArrowRight,
   IconBellRinging,
   IconChartBar,
@@ -45,35 +44,62 @@ function Logo({ size = 40 }: { size?: number }) {
   );
 }
 
-// Celular desenhado em CSS com uma tela ilustrativa do app.
-// Os valores são fictícios, só para mostrar como o MyFinzy funciona.
-function Phone({
-  title,
+// Prints reais do celular (conta de teste), em public/landing/.
+const MOBILE_SHOTS = [
+  {
+    src: "/landing/mobile-balanco.svg",
+    title: "Balanço",
+    caption: "A sobra do mês e os próximos vencimentos, num relance.",
+    alt: "Tela de Balanço do MyFinzy no celular, com a sobra prevista do mês",
+  },
+  {
+    src: "/landing/mobile-contas.svg",
+    title: "Contas do mês",
+    caption: "Total, pago e falta sempre visíveis. Toque para marcar como paga.",
+    alt: "Tela de Contas do MyFinzy no celular, com total, pago e falta",
+  },
+  {
+    src: "/landing/mobile-cartoes.svg",
+    title: "Cartões",
+    caption: "Fatura e parcelamentos sob controle, parcela a parcela.",
+    alt: "Tela de Cartões do MyFinzy no celular, com a fatura do mês",
+  },
+  {
+    src: "/landing/mobile-investir.svg",
+    title: "Investir",
+    caption: "Caixinha e cofrinho com aporte do mês já descontado da sobra.",
+    alt: "Tela de Investir do MyFinzy no celular, com previsto e guardado no mês",
+  },
+  {
+    src: "/landing/mobile-receitas.svg",
+    title: "Receitas",
+    caption: "Salário e rendas extras somados num relance.",
+    alt: "Tela de Receitas do MyFinzy no celular, com o total do mês",
+  },
+];
+
+// Print do celular dentro de uma moldura contida, sem estourar a coluna.
+function PhoneShot({
+  src,
+  alt,
   caption,
+  title,
   className = "",
-  children,
 }: {
-  title: string;
+  src: string;
+  alt: string;
   caption?: string;
+  title?: string;
   className?: string;
-  children: React.ReactNode;
 }) {
   return (
-    <figure className={`w-full max-w-[300px] ${className}`}>
-      <div className="rounded-[2.4rem] border border-white/15 bg-[#0b0c0f] p-2.5 shadow-[0_35px_70px_-25px_rgba(0,0,0,0.65)]">
-        <div className="overflow-hidden rounded-[2rem] bg-[#101215] text-[#f4f1ea]">
-          <div className="flex items-center justify-between px-5 pt-4">
-            <div className="flex items-center gap-2">
-              <Logo size={22} />
-              <span className="font-display text-sm font-bold">MyFinzy</span>
-            </div>
-            <span className="text-[10px] font-medium text-[#9aa0ab]">{title}</span>
-          </div>
-          <div className="space-y-3 px-4 pb-5 pt-4">{children}</div>
-        </div>
+    <figure className={`w-full ${className}`}>
+      <div className="overflow-hidden rounded-[1.9rem] border border-white/15 bg-[#0b0c0f] p-1.5 shadow-[0_30px_60px_-25px_rgba(0,0,0,0.65)] transition duration-300 hover:-translate-y-1.5">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={src} alt={alt} width={520} height={1033} className="block h-auto w-full rounded-[1.6rem]" loading="lazy" />
       </div>
       {caption ? (
-        <figcaption className="mt-5 text-center">
+        <figcaption className="mt-4 text-center">
           <span className="font-display block text-base font-bold" style={{ color: "var(--text)" }}>
             {title}
           </span>
@@ -83,144 +109,6 @@ function Phone({
         </figcaption>
       ) : null}
     </figure>
-  );
-}
-
-function BalanceScreen() {
-  return (
-    <>
-      <div className="rounded-3xl bg-[#1a1d22] p-4">
-        <p className="text-[11px] text-[#9aa0ab]">Sobra prevista no mês</p>
-        <p className="font-display text-[27px] font-extrabold leading-tight">R$ 1.350,00</p>
-        <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-          {[
-            ["Entra", "R$ 5.200", "#2dd4bf"],
-            ["Sai", "R$ 3.850", "#f4f1ea"],
-            ["Você guarda", "R$ 1.350", "#ff7a1a"],
-          ].map(([label, value, color]) => (
-            <div key={label} className="rounded-2xl bg-[#23262d] px-1 py-2">
-              <p className="text-[9px] text-[#9aa0ab]">{label}</p>
-              <p className="font-display text-[12px] font-bold" style={{ color }}>
-                {value}
-              </p>
-            </div>
-          ))}
-        </div>
-        <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#3a2413]">
-          <div className="h-full w-[74%] rounded-full bg-[#2dd4bf]" />
-        </div>
-        <p className="mt-2 text-[10px] text-[#9aa0ab]">74% da renda já está comprometida</p>
-      </div>
-      <div className="flex items-center gap-2 rounded-2xl bg-[#3a2413] px-3 py-2.5 text-[11px] font-semibold text-[#ffb27a]">
-        <IconAlertTriangle size={15} className="shrink-0" />
-        1 conta vencendo em até 3 dias
-      </div>
-      <div className="rounded-3xl bg-[#1a1d22] p-4">
-        <p className="mb-2 text-[12px] font-bold">Próximos vencimentos</p>
-        {[
-          ["Fatura do cartão", "Vence dia 10", "R$ 750,00"],
-          ["Energia", "Vence dia 15", "R$ 180,00"],
-        ].map(([name, detail, value]) => (
-          <div
-            key={name}
-            className="flex items-center justify-between gap-2 border-t border-[#2e323b] py-2 first:border-t-0"
-          >
-            <div>
-              <p className="text-[12px] font-semibold">{name}</p>
-              <p className="text-[10px] text-[#9aa0ab]">{detail}</p>
-            </div>
-            <p className="font-display text-[12px] font-bold">{value}</p>
-          </div>
-        ))}
-      </div>
-    </>
-  );
-}
-
-function BillsScreen() {
-  const bills: [string, string, string, boolean][] = [
-    ["Aluguel", "Contas da casa · dia 5", "R$ 1.200,00", true],
-    ["Energia", "Contas da casa · dia 15", "R$ 180,00", true],
-    ["Internet", "Contas da casa · dia 10", "R$ 99,90", false],
-    ["Mercado", "Mercado · variável", "R$ 640,00", false],
-  ];
-  return (
-    <>
-      <div className="grid grid-cols-3 gap-2 text-center">
-        {[
-          ["Total", "R$ 2.119,90"],
-          ["Pago", "R$ 1.380,00"],
-          ["Falta", "R$ 739,90"],
-        ].map(([label, value]) => (
-          <div key={label} className="rounded-2xl bg-[#1a1d22] px-1 py-2.5">
-            <p className="text-[9px] text-[#9aa0ab]">{label}</p>
-            <p className="font-display text-[11px] font-bold">{value}</p>
-          </div>
-        ))}
-      </div>
-      {bills.map(([name, detail, value, paid]) => (
-        <div key={name} className="flex items-center gap-3 rounded-3xl bg-[#1a1d22] p-3.5">
-          <span
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
-            style={{ background: paid ? "#0d9488" : "#23262d", color: paid ? "#ffffff" : "#9aa0ab" }}
-          >
-            <IconCheck size={15} stroke={3} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-[13px] font-semibold leading-snug">{name}</p>
-            <p className="text-[10px] leading-snug text-[#9aa0ab]">{detail}</p>
-          </div>
-          <p className="font-display shrink-0 text-[12px] font-bold">{value}</p>
-        </div>
-      ))}
-      <p className="px-1 text-[10px] leading-relaxed text-[#9aa0ab]">
-        Toque para marcar como paga. Contas fixas voltam sozinhas no mês seguinte.
-      </p>
-    </>
-  );
-}
-
-function CardsScreen() {
-  return (
-    <>
-      <div
-        className="rounded-3xl p-4 text-white"
-        style={{ background: "linear-gradient(130deg, #7c3aed, #4338ca)" }}
-      >
-        <div className="flex items-center justify-between">
-          <p className="font-display text-[14px] font-bold">Cartão principal</p>
-          <IconCreditCard size={18} />
-        </div>
-        <p className="mt-3 text-[10px] text-white/80">Fatura do mês · vence dia 10</p>
-        <p className="font-display text-[24px] font-extrabold leading-tight">R$ 750,00</p>
-        <div className="mt-3 flex flex-wrap gap-2 text-[10px] font-semibold">
-          <span className="rounded-full bg-black/30 px-2.5 py-1.5">Informar fatura</span>
-          <span className="rounded-full bg-black/30 px-2.5 py-1.5">Parcelamento</span>
-          <span className="rounded-full bg-white px-2.5 py-1.5 text-[#4338ca]">Marcar paga</span>
-        </div>
-      </div>
-      <div className="rounded-3xl bg-[#1a1d22] p-4">
-        <p className="mb-1 text-[12px] font-bold">Parcelamentos em andamento</p>
-        {[
-          ["Celular", "Parcela 3 de 10", "R$ 150,00/mês"],
-          ["Geladeira", "Parcela 7 de 12", "R$ 220,00/mês"],
-        ].map(([name, detail, value]) => (
-          <div
-            key={name}
-            className="flex items-center justify-between gap-2 border-t border-[#2e323b] py-2 first:border-t-0"
-          >
-            <div>
-              <p className="text-[12px] font-semibold">{name}</p>
-              <p className="text-[10px] text-[#9aa0ab]">{detail}</p>
-            </div>
-            <p className="font-display shrink-0 text-[12px] font-bold">{value}</p>
-          </div>
-        ))}
-        <p className="mt-1 text-[10px] leading-relaxed text-[#9aa0ab]">
-          Cada parcela entra sozinha na fatura do mês certo.
-        </p>
-      </div>
-    </>
   );
 }
 
@@ -509,30 +397,30 @@ export default function LandingPage() {
               </ul>
             </div>
 
-            {/* Composição de celulares */}
-            <div className="relative mx-auto w-full max-w-[560px]">
+            {/* Composição de celulares com prints reais, contida na coluna */}
+            <div className="relative mx-auto w-full max-w-[540px] px-2">
               <div
                 aria-hidden="true"
-                className="absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#ff7a1a]/25 blur-3xl"
+                className="absolute left-1/2 top-1/2 h-[380px] w-[380px] max-w-full -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#ff7a1a]/25 blur-3xl"
               />
               <div className="relative flex items-end justify-center">
-                <Phone
-                  title="Contas do mês"
-                  className="z-0 -mr-16 hidden w-[240px] shrink-0 -rotate-6 opacity-95 sm:block lg:-mr-20"
-                >
-                  <BillsScreen />
-                </Phone>
-                <Phone title="Balanço do mês" className="relative z-10 w-[300px] shrink-0">
-                  <BalanceScreen />
-                </Phone>
-                <Phone
-                  title="Cartões"
-                  className="z-0 -ml-16 hidden w-[240px] shrink-0 rotate-6 opacity-95 sm:block lg:-ml-20"
-                >
-                  <CardsScreen />
-                </Phone>
+                <PhoneShot
+                  src="/landing/mobile-contas.svg"
+                  alt="Tela de Contas do MyFinzy no celular"
+                  className="z-0 -mr-10 hidden w-[195px] shrink-0 -rotate-6 opacity-95 sm:block"
+                />
+                <PhoneShot
+                  src="/landing/mobile-balanco.svg"
+                  alt="Tela de Balanço do MyFinzy no celular, com a sobra prevista do mês"
+                  className="relative z-10 w-[240px] shrink-0 sm:w-[255px]"
+                />
+                <PhoneShot
+                  src="/landing/mobile-cartoes.svg"
+                  alt="Tela de Cartões do MyFinzy no celular"
+                  className="z-0 -ml-10 hidden w-[195px] shrink-0 rotate-6 opacity-95 sm:block"
+                />
               </div>
-              <div className="absolute -left-2 top-10 z-20 hidden items-center gap-2.5 rounded-2xl bg-white px-4 py-3 text-[#1b1d21] shadow-2xl md:flex">
+              <div className="absolute left-0 top-8 z-20 hidden items-center gap-2.5 rounded-2xl bg-white px-4 py-3 text-[#1b1d21] shadow-2xl md:flex">
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#d7f0ec] text-[#0d9488]">
                   <IconTarget size={19} />
                 </span>
@@ -541,7 +429,7 @@ export default function LandingPage() {
                   <span className="block text-xs text-[#6d6a61]">viagem quase lá</span>
                 </span>
               </div>
-              <div className="absolute -right-2 bottom-16 z-20 hidden items-center gap-2.5 rounded-2xl bg-white px-4 py-3 text-[#1b1d21] shadow-2xl md:flex">
+              <div className="absolute right-0 bottom-14 z-20 hidden items-center gap-2.5 rounded-2xl bg-white px-4 py-3 text-[#1b1d21] shadow-2xl md:flex">
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#fdeadd] text-[#e85d04]">
                   <IconFileTypePdf size={19} />
                 </span>
@@ -612,27 +500,13 @@ export default function LandingPage() {
             title="Veja o MyFinzy por dentro"
             text="Telas pensadas para o celular: valores grandes, nada quebrado, nada escondido em menu complicado."
           />
-          <div className="mt-14 grid justify-items-center gap-14 md:grid-cols-3 md:gap-6">
-            <Phone title="Balanço" caption="A sobra do mês e os próximos vencimentos, num relance." className="md:-rotate-2">
-              <BalanceScreen />
-            </Phone>
-            <Phone
-              title="Contas do mês"
-              caption="Total, pago e falta sempre visíveis. Toque para marcar como paga."
-              className="md:-translate-y-4"
-            >
-              <BillsScreen />
-            </Phone>
-            <Phone
-              title="Cartões"
-              caption="Fatura e parcelamentos sob controle, parcela a parcela."
-              className="md:rotate-2"
-            >
-              <CardsScreen />
-            </Phone>
+          <div className="mt-14 grid grid-cols-2 justify-items-center gap-x-5 gap-y-12 md:grid-cols-3 xl:grid-cols-5">
+            {MOBILE_SHOTS.map((shot) => (
+              <PhoneShot key={shot.src} {...shot} className="max-w-[230px]" />
+            ))}
           </div>
           <p className="mt-12 text-center text-xs" style={{ color: "var(--dim)" }}>
-            Telas ilustrativas, com valores de exemplo.
+            Telas reais do aplicativo, com dados de uma conta de teste.
           </p>
         </div>
       </section>
