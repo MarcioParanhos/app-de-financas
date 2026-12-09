@@ -1,24 +1,47 @@
-# App de Finanças
+# App de Finanças (Next.js)
 
-App de finanças pessoais com login e senha para organizar o orçamento do mês:
+Versão standalone do App de Finanças, pronta para deploy na Vercel: Next.js (App Router) + TypeScript + Prisma + PostgreSQL + PWA instalável.
 
-- **Receitas** — salário e renda extra
-- **Cartões** — cadastro de cartões (BB, Itaú, etc.) com limite, dia de vencimento e fatura mensal
-- **Parcelamentos** — compras parceladas distribuídas automaticamente nas faturas dos próximos meses
-- **Gastos** — fixos (recorrentes) e variáveis (do mês), com categoria e dia de vencimento
-- **Metas de economia** — valor alvo, prazo, progresso e quanto guardar por mês
-- **Investimentos** — caixinhas e cofrinhos (Nubank, BB, etc.) com saldo atual, aporte mensal programado e marcação do aporte de cada mês; o aporte previsto entra no cálculo da sobra do Balanço
-- **Balanço** — quanto entra, quanto sai, quanto já foi pago, quanto falta e alertas de vencimento (atrasado, hoje ou nos próximos 3 dias)
+Funcionalidades: login com e-mail e senha (contas isoladas por usuário), receitas (salário/renda extra), cartões (BB, Itaú, Nubank…) com fatura mensal, gastos fixos e variáveis, marcar contas como pagas por mês, balanço do mês (sobra, pago/falta, próximos vencimentos com alerta), parcelamentos distribuídos nas faturas, metas de economia e aba Investir (Caixinha do Nubank, Cofrinho do BB…) com aporte mensal descontado da sobra.
 
-Os valores são guardados em centavos e cada mês (`AAAA-MM`) tem seu próprio controle de contas pagas.
+## Rodar localmente
+
+Pré-requisitos: Node.js 18+ e Docker.
+
+```bash
+cp .env.example .env
+docker compose up -d db
+npm install
+npx prisma migrate dev
+npm run dev
+```
+
+Abra http://localhost:3000 e crie sua conta.
+
+> O `docker-compose.yml` sobe só o banco PostgreSQL (porta 55433 no seu PC). O app roda com `npm run dev`.
+
+## Deploy na Vercel
+
+1. Envie este projeto para um repositório no GitHub.
+2. Na Vercel, clique em **Add New → Project** e importe o repositório.
+3. Em **Settings → Environment Variables**, adicione:
+   - `SESSION_SECRET` — uma frase longa e aleatória (ex.: gerada em um gerador de senhas).
+4. Na aba **Storage** do projeto na Vercel, crie um banco **Neon Postgres** e conecte ao projeto. Isso cria a variável `DATABASE_URL` automaticamente.
+5. Faça o deploy. O comando de build (`prisma generate && prisma migrate deploy && next build`) cria as tabelas no banco durante o build.
+
+Depois do deploy, abra a URL do app no celular e use **Instalar app** (menu do Chrome) para adicionar à tela inicial como PWA.
+
+## Variáveis de ambiente
+
+| Variável | Descrição |
+| --- | --- |
+| `DATABASE_URL` | Conexão PostgreSQL (local via Docker ou Neon na Vercel) |
+| `SESSION_SECRET` | Segredo usado para assinar o cookie de sessão |
 
 ## Estrutura
 
-- `client/` — interface React (mobile-first, modo claro/escuro pelo sistema)
-- `server/src/actions.ts` — ações do servidor (autenticação por senha com hash + sal, sessões e todas as regras de negócio)
-- `server/src/schema.ts` — schema do banco (Drizzle/SQLite)
-- `drizzle/` — migrações SQL
-
-## Tecnologia
-
-TypeScript, React, TanStack Query, Drizzle ORM, Zod e Tailwind CSS. O app roda como um web artifact do Muse, com banco de dados próprio por usuário.
+- `src/app/page.tsx` — interface (abas Balanço, Contas, Cartões, Metas, Investir, Receitas)
+- `src/app/api/` — rotas de autenticação, dados e CRUD
+- `src/lib/` — Prisma client e sessão (cookie assinado)
+- `prisma/` — schema e migrations
+- `public/` — manifest, service worker e ícones do PWA

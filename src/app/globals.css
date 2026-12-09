@@ -1,0 +1,7 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+* { -webkit-tap-highlight-color: transparent; }
+body { @apply bg-[#f6f7f9] text-zinc-900 dark:bg-[#0b0f14] dark:text-zinc-50; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+input, select { @apply w-full rounded-xl border border-zinc-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-teal-600 dark:border-zinc-700 dark:bg-zinc-900; }
+label { @apply block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1; }

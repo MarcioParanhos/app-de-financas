@@ -1,0 +1,125 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String       @id @default(cuid())
+  email        String       @unique
+  passwordHash String
+  createdAt    DateTime     @default(now())
+  incomes      Income[]
+  cards        Card[]
+  expenses     Expense[]
+  goals        Goal[]
+  investments  Investment[]
+}
+
+model Income {
+  id        String  @id @default(cuid())
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  amount    Float
+  day       Int     @default(1)
+  recurring Boolean @default(true)
+  month     String?
+  active    Boolean @default(true)
+}
+
+model Card {
+  id          String        @id @default(cuid())
+  userId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  bank        String        @default("")
+  color       String        @default("#0f766e")
+  limit       Float?
+  dueDay      Int           @default(10)
+  closingDay  Int?
+  bills       Bill[]
+  installments Installment[]
+}
+
+model Bill {
+  id     String  @id @default(cuid())
+  cardId String
+  card   Card    @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  month  String
+  amount Float   @default(0)
+  paid   Boolean @default(false)
+
+  @@unique([cardId, month])
+}
+
+model Installment {
+  id         String @id @default(cuid())
+  cardId     String
+  card       Card   @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  name       String
+  total      Float
+  count      Int
+  startMonth String
+}
+
+model Expense {
+  id       String           @id @default(cuid())
+  userId   String
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name     String
+  amount   Float
+  category String           @default("Outros")
+  kind     String           @default("fixed")
+  month    String?
+  dueDay   Int?
+  active   Boolean          @default(true)
+  payments ExpensePayment[]
+}
+
+model ExpensePayment {
+  id        String  @id @default(cuid())
+  expenseId String
+  expense   Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  month     String
+  paid      Boolean @default(true)
+
+  @@unique([expenseId, month])
+}
+
+model Goal {
+  id           String  @id @default(cuid())
+  userId       String
+  user         User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  target       Float
+  saved        Float   @default(0)
+  deadlineMonth String?
+}
+
+model Investment {
+  id            String                   @id @default(cuid())
+  userId        String
+  user          User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name          String
+  bank          String                   @default("")
+  balance       Float                    @default(0)
+  monthlyAmount Float                    @default(0)
+  startMonth    String
+  active        Boolean                  @default(true)
+  contributions InvestmentContribution[]
+}
+
+model InvestmentContribution {
+  id           String     @id @default(cuid())
+  investmentId String
+  investment   Investment @relation(fields: [investmentId], references: [id], onDelete: Cascade)
+  month        String
+  amount       Float
+  done         Boolean    @default(true)
+
+  @@unique([investmentId, month])
+}
