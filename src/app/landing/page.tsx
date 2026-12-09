@@ -7,6 +7,7 @@ import {
   IconCheck,
   IconChevronDown,
   IconCreditCard,
+  IconDeviceDesktop,
   IconDeviceMobile,
   IconFileTypePdf,
   IconListCheck,
@@ -223,6 +224,71 @@ function CardsScreen() {
   );
 }
 
+// Telas reais da versão desktop (conta de teste), em public/landing/.
+const DESKTOP_SHOTS = [
+  {
+    src: "/landing/desktop-contas.svg",
+    title: "Contas do mês",
+    caption: "Total, pago e falta sempre visíveis, com o progresso de pagamentos.",
+    alt: "Tela de Contas do MyFinzy no computador, com total, pago, falta e progresso de pagamentos",
+  },
+  {
+    src: "/landing/desktop-cartoes.svg",
+    title: "Cartões",
+    caption: "Fatura, vencimento e parcelamentos de cada cartão, sem susto no fim do mês.",
+    alt: "Tela de Cartões do MyFinzy no computador, com a fatura do mês em destaque",
+  },
+  {
+    src: "/landing/desktop-investir.svg",
+    title: "Investir",
+    caption: "Previsto e guardado no mês, com o saldo das suas reservas.",
+    alt: "Tela de Investir do MyFinzy no computador, com previsto, guardado e resumo das reservas",
+  },
+  {
+    src: "/landing/desktop-receitas.svg",
+    title: "Receitas",
+    caption: "Salário e rendas extras que entram no mês, somados num relance.",
+    alt: "Tela de Receitas do MyFinzy no computador, com o total do mês",
+  },
+];
+
+// Print do desktop dentro de uma moldura de janela do navegador.
+function DesktopShot({
+  src,
+  title,
+  caption,
+  alt,
+}: {
+  src: string;
+  title: string;
+  caption: string;
+  alt: string;
+}) {
+  return (
+    <figure className="group">
+      <div className="overflow-hidden rounded-[1.4rem] border border-white/10 bg-[#171a20] shadow-[0_35px_70px_-30px_rgba(0,0,0,0.75)] transition duration-300 group-hover:-translate-y-1.5">
+        <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3">
+          <span className="flex gap-1.5" aria-hidden="true">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
+            <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
+            <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
+          </span>
+          <span className="mx-auto flex items-center gap-1.5 rounded-full bg-white/5 px-4 py-1 text-xs font-semibold text-[#9aa0ab]">
+            <IconLock size={12} /> app.myfinzy.com.br
+          </span>
+          <span className="w-10" aria-hidden="true" />
+        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={src} alt={alt} loading="lazy" className="block w-full" />
+      </div>
+      <figcaption className="mt-5 text-center">
+        <span className="font-display block text-base font-bold text-[#f4f1ea]">{title}</span>
+        <span className="mx-auto mt-1 block max-w-md text-sm leading-relaxed text-[#9aa0ab]">{caption}</span>
+      </figcaption>
+    </figure>
+  );
+}
+
 const PAINS = [
   {
     icon: IconReceipt,
@@ -376,6 +442,9 @@ export default function LandingPage() {
             <nav className="hidden items-center gap-8 text-sm font-semibold text-[#c9cdd6] md:flex">
               <a href="#telas" className="transition hover:text-white">
                 O app
+              </a>
+              <a href="#desktop" className="transition hover:text-white">
+                No computador
               </a>
               <a href="#funcionalidades" className="transition hover:text-white">
                 Funcionalidades
@@ -564,6 +633,44 @@ export default function LandingPage() {
           </div>
           <p className="mt-12 text-center text-xs" style={{ color: "var(--dim)" }}>
             Telas ilustrativas, com valores de exemplo.
+          </p>
+        </div>
+      </section>
+
+      {/* Telas desktop */}
+      <section
+        id="desktop"
+        className="relative py-20 text-[#f4f1ea]"
+        style={{
+          background:
+            "radial-gradient(900px 520px at 92% -10%, rgba(255,122,26,0.26), transparent 62%), radial-gradient(760px 520px at -12% 108%, rgba(45,212,191,0.18), transparent 60%), linear-gradient(160deg, #171a20 0%, #101215 58%, #0c0e11 100%)",
+        }}
+      >
+        <div className="mx-auto w-full max-w-7xl px-5">
+          <SectionHeading
+            dark
+            eyebrow="Também no computador"
+            title="Versão desktop completa"
+            text="No computador, o MyFinzy vira um sistema de verdade: menu lateral, tela cheia e todas as suas finanças distribuídas com espaço de sobra."
+          />
+          <p className="mt-6 flex items-center justify-center gap-2 text-center text-sm font-semibold text-[#5eead4]">
+            <IconDeviceDesktop size={18} /> Mesma conta, mesmos dados — no celular e no computador
+          </p>
+          <div className="mx-auto mt-12 max-w-5xl">
+            <DesktopShot
+              src="/landing/desktop-balanco.svg"
+              title="Balanço do mês"
+              caption="A sobra prevista, quanto entra, quanto sai e quanto você guarda, com os próximos vencimentos logo abaixo."
+              alt="Tela de Balanço do MyFinzy no computador, com a sobra prevista do mês e os próximos vencimentos"
+            />
+          </div>
+          <div className="mt-14 grid gap-x-8 gap-y-12 md:grid-cols-2">
+            {DESKTOP_SHOTS.map((shot) => (
+              <DesktopShot key={shot.src} {...shot} />
+            ))}
+          </div>
+          <p className="mt-12 text-center text-xs text-[#9aa0ab]">
+            Telas reais da versão desktop, com dados de uma conta de teste.
           </p>
         </div>
       </section>
