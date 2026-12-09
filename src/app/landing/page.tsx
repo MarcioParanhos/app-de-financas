@@ -397,46 +397,19 @@ export default function LandingPage() {
               </ul>
             </div>
 
-            {/* Composição de celulares com prints reais, contida na coluna */}
-            <div className="relative mx-auto w-full max-w-[540px] px-2">
+            {/* Um único celular com print real, contido na própria coluna.
+                A largura máxima fica no contêiner (não no PhoneShot, que é
+                w-full), para nunca invadir a coluna do texto. */}
+            <div className="relative mx-auto w-full max-w-[300px] sm:max-w-[320px]">
               <div
                 aria-hidden="true"
-                className="absolute left-1/2 top-1/2 h-[380px] w-[380px] max-w-full -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#ff7a1a]/25 blur-3xl"
+                className="absolute left-1/2 top-1/2 h-[300px] w-[300px] max-w-full -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#ff7a1a]/25 blur-3xl"
               />
-              <div className="relative flex items-end justify-center">
-                <PhoneShot
-                  src="/landing/mobile-contas.svg"
-                  alt="Tela de Contas do MyFinzy no celular"
-                  className="z-0 -mr-10 hidden w-[195px] shrink-0 -rotate-6 opacity-95 sm:block"
-                />
+              <div className="relative">
                 <PhoneShot
                   src="/landing/mobile-balanco.svg"
                   alt="Tela de Balanço do MyFinzy no celular, com a sobra prevista do mês"
-                  className="relative z-10 w-[240px] shrink-0 sm:w-[255px]"
                 />
-                <PhoneShot
-                  src="/landing/mobile-cartoes.svg"
-                  alt="Tela de Cartões do MyFinzy no celular"
-                  className="z-0 -ml-10 hidden w-[195px] shrink-0 rotate-6 opacity-95 sm:block"
-                />
-              </div>
-              <div className="absolute left-0 top-8 z-20 hidden items-center gap-2.5 rounded-2xl bg-white px-4 py-3 text-[#1b1d21] shadow-2xl md:flex">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#d7f0ec] text-[#0d9488]">
-                  <IconTarget size={19} />
-                </span>
-                <span>
-                  <span className="font-display block text-sm font-extrabold leading-tight">Meta em 68%</span>
-                  <span className="block text-xs text-[#6d6a61]">viagem quase lá</span>
-                </span>
-              </div>
-              <div className="absolute right-0 bottom-14 z-20 hidden items-center gap-2.5 rounded-2xl bg-white px-4 py-3 text-[#1b1d21] shadow-2xl md:flex">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#fdeadd] text-[#e85d04]">
-                  <IconFileTypePdf size={19} />
-                </span>
-                <span>
-                  <span className="font-display block text-sm font-extrabold leading-tight">PDF do mês</span>
-                  <span className="block text-xs text-[#6d6a61]">relatório completo</span>
-                </span>
               </div>
             </div>
           </div>
