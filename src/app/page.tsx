@@ -1,8 +1,9 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck } from "@tabler/icons-react";
+import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown } from "@tabler/icons-react";
 
 type Any = any;
+const CATEGORIES = ["Contas da casa", "Mercado", "Transporte", "Saúde", "Lazer", "Educação", "Assinaturas", "Outros"];
 const fmt = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const monthKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 const addMonths = (m: string, n: number) => { const [y, mo] = m.split("-").map(Number); const d = new Date(y, mo - 1 + n, 1); return monthKey(d); };
@@ -118,6 +119,7 @@ export default function Page() {
     ["metas", "Metas", IconTarget], ["investir", "Investir", IconTrendingUp], ["receitas", "Receitas", IconWallet],
   ] as const;
   const F = (k: string) => ({ value: form[k] ?? "", onChange: (e: Any) => setForm({ ...form, [k]: e.target.value }) });
+  const set = (k: string, v: Any) => setForm({ ...form, [k]: v });
   const open = (m: string, init: Any = {}) => { setForm(init); setModal(m); };
 
   return (
@@ -266,11 +268,11 @@ export default function Page() {
               else if (modal === "adjustGoal" || modal === "adjustInvestment") post(modal, form);
               else post(modal, form);
             }}>
-              {modal === "income" && <><div><label>Nome</label><input required placeholder="Salário, renda extra…" {...F("name")} /></div><div><label>Valor (R$)</label><input required type="number" step="0.01" min="0" {...F("amount")} /></div><div><label>Dia que cai</label><input type="number" min="1" max="31" {...F("day")} /></div><div><label>Repete todo mês?</label><select {...F("recurring")}><option value="sim">Sim</option><option value="nao">Não, só neste mês</option></select></div></>}
+              {modal === "income" && <><div><label>Nome</label><input required placeholder="Salário, renda extra…" {...F("name")} /></div><div><label>Valor (R$)</label><input required type="number" step="0.01" min="0" {...F("amount")} /></div><div><label>Dia que cai</label><input type="number" min="1" max="31" {...F("day")} /></div><div><label>Repete todo mês?</label><Segmented value={form.recurring ?? "sim"} onChange={(v: string) => set("recurring", v)} options={[["sim", "Sim"], ["nao", "Não, só neste mês"]]} /></div></>}
               {modal === "card" && <><div><label>Nome do cartão</label><input required placeholder="Ourocard, Click…" {...F("name")} /></div><div><label>Banco</label><input placeholder="Banco do Brasil, Itaú, Nubank…" {...F("bank")} /></div><div className="grid grid-cols-2 gap-2"><div><label>Vencimento (dia)</label><input type="number" min="1" max="31" {...F("dueDay")} /></div><div><label>Fechamento (dia)</label><input type="number" min="1" max="31" {...F("closingDay")} /></div></div><div><label>Limite (R$, opcional)</label><input type="number" step="0.01" min="0" {...F("limit")} /></div><div><label>Cor</label><input type="color" className="h-11 p-1" {...F("color")} /></div></>}
               {modal === "bill" && <><p className="text-sm text-[var(--dim)]">Valor da fatura fora das parcelas cadastradas (as parcelas entram sozinhas).</p><div><label>Valor (R$)</label><input required type="number" step="0.01" min="0" {...F("amount")} /></div></>}
               {modal === "installment" && <><div><label>O que você parcelou</label><input required placeholder="Geladeira, celular…" {...F("name")} /></div><div><label>Valor total (R$)</label><input required type="number" step="0.01" min="0" {...F("total")} /></div><div className="grid grid-cols-2 gap-2"><div><label>Nº de parcelas</label><input required type="number" min="1" max="60" {...F("count")} /></div><div><label>Primeira parcela</label><input required type="month" {...F("startMonth")} /></div></div></>}
-              {modal === "expense" && <><div><label>Nome</label><input required placeholder="Aluguel, energia, mercado…" {...F("name")} /></div><div><label>Valor (R$)</label><input required type="number" step="0.01" min="0" {...F("amount")} /></div><div className="grid grid-cols-2 gap-2"><div><label>Tipo</label><select {...F("kind")}><option value="fixed">Fixo (todo mês)</option><option value="variable">Variável (este mês)</option></select></div><div><label>Vencimento (dia)</label><input type="number" min="1" max="31" {...F("dueDay")} /></div></div><div><label>Categoria</label><input {...F("category")} /></div></>}
+              {modal === "expense" && <><div><label>Nome</label><input required placeholder="Aluguel, energia, mercado…" {...F("name")} /></div><div><label>Valor (R$)</label><input required type="number" step="0.01" min="0" {...F("amount")} /></div><div><label>Tipo</label><Segmented value={form.kind ?? "fixed"} onChange={(v: string) => set("kind", v)} options={[["fixed", "Fixo (todo mês)"], ["variable", "Variável (este mês)"]]} /></div><div><label>Vencimento (dia)</label><input type="number" min="1" max="31" {...F("dueDay")} /></div><div><label>Categoria</label><CustomSelect value={form.category ?? "Contas da casa"} onChange={(v: string) => set("category", v)} options={CATEGORIES} /></div></>}
               {modal === "goal" && <><div><label>Nome da meta</label><input required placeholder="Reserva, viagem…" {...F("name")} /></div><div><label>Valor alvo (R$)</label><input required type="number" step="0.01" min="0" {...F("target")} /></div><div><label>Já guardado (R$)</label><input type="number" step="0.01" min="0" {...F("saved")} /></div><div><label>Prazo (mês, opcional)</label><input type="month" {...F("deadlineMonth")} /></div></>}
               {modal === "investment" && <><div><label>Nome</label><input required placeholder="Caixinha, Cofrinho…" {...F("name")} /></div><div><label>Banco</label><input placeholder="Nubank, Banco do Brasil…" {...F("bank")} /></div><div><label>Saldo atual (R$)</label><input type="number" step="0.01" min="0" {...F("balance")} /></div><div><label>Aporte mensal (R$)</label><input type="number" step="0.01" min="0" {...F("monthlyAmount")} /></div><div><label>Começando em</label><input required type="month" {...F("startMonth")} /></div></>}
               {(modal === "adjustGoal" || modal === "adjustInvestment") && <div><label>Valor (use negativo para retirar)</label><input required type="number" step="0.01" {...F("delta")} /></div>}
@@ -283,6 +285,38 @@ export default function Page() {
   );
 }
 
+function Segmented({ value, onChange, options }: Any) {
+  return <div className="grid grid-cols-2 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-1">
+    {options.map(([v, label]: Any) => (
+      <button type="button" key={v} aria-pressed={value === v} onClick={() => onChange(v)}
+        className={`min-w-0 whitespace-nowrap rounded-xl px-1 py-2.5 text-[13px] font-semibold font-display ${value === v ? "bg-[var(--accent)] text-[var(--on-accent)]" : "text-[var(--dim)]"}`}>{label}</button>
+    ))}
+  </div>;
+}
+function CustomSelect({ value, onChange, options }: Any) {
+  const [open, setOpen] = useState(false);
+  const all = options.includes(value) ? options : [value, ...options];
+  return <div className="relative">
+    <button type="button" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)}
+      className="flex w-full items-center justify-between gap-2 rounded-2xl border bg-[var(--bg)] px-4 py-3 text-left text-base outline-none"
+      style={{ borderColor: open ? "var(--accent)" : "var(--border)" }}>
+      <span className="min-w-0 truncate">{value}</span>
+      <IconChevronDown size={18} className={`shrink-0 text-[var(--dim)] transition-transform ${open ? "rotate-180" : ""}`} />
+    </button>
+    {open && <>
+      <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
+      <div role="listbox" className="absolute bottom-full left-0 z-20 mb-1.5 max-h-60 w-full overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1 shadow-2xl">
+        {all.map((o: string) => (
+          <button type="button" role="option" aria-selected={o === value} key={o} onClick={() => { onChange(o); setOpen(false); }}
+            className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-[15px] ${o === value ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent)]" : ""}`}>
+            <span className="min-w-0 truncate">{o}</span>
+            {o === value && <IconCheck size={16} className="shrink-0" />}
+          </button>
+        ))}
+      </div>
+    </>}
+  </div>;
+}
 function Card({ title, children }: Any) { return <div className="rounded-3xl bg-[var(--surface)] p-5"><h2 className="mb-2 font-bold font-display">{title}</h2>{children}</div>; }
 function Empty({ text }: Any) { return <p className="py-3 text-sm text-[var(--dim)]">{text}</p>; }
 function AddBtn({ label, onClick }: Any) { return <button onClick={onClick} className="flex w-full items-center justify-center gap-1 rounded-2xl bg-[var(--accent)] py-3.5 font-bold text-[var(--on-accent)] font-display"><IconPlus size={18} />{label}</button>; }
