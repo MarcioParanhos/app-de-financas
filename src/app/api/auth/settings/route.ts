@@ -5,7 +5,8 @@ import { currentUserId } from "@/lib/auth";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// Configurações da conta do usuário logado: mudar e-mail e mudar senha.
+// Configurações da conta do usuário logado: mudar e-mail, mudar senha e
+// resetar a senha para o padrão 123456789 (pedido do usuário).
 // Toda ação exige sessão válida e a senha atual; só a própria conta é alterada.
 export async function POST(req: Request) {
   const userId = currentUserId();
@@ -41,6 +42,13 @@ export async function POST(req: Request) {
     if (newPassword.length < 6) return NextResponse.json({ error: "A nova senha precisa de pelo menos 6 caracteres." }, { status: 400 });
     if (newPassword === currentPassword) return NextResponse.json({ error: "A nova senha é igual à atual." }, { status: 400 });
     await prisma.user.update({ where: { id: userId }, data: { passwordHash: await bcrypt.hash(newPassword, 10) } });
+    return NextResponse.json({ ok: true });
+  }
+
+  if (action === "resetPassword") {
+    // Senha padrão fraca e conhecida, a pedido do usuário; a interface avisa
+    // para trocar depois. Exige sessão + senha atual (conferidas acima).
+    await prisma.user.update({ where: { id: userId }, data: { passwordHash: await bcrypt.hash("123456789", 10) } });
     return NextResponse.json({ ok: true });
   }
 

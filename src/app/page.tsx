@@ -405,11 +405,13 @@ function Row({ title, sub, value, paid, danger, tone, onToggle, onEdit, onDelete
 }
 
 function SettingsModal({ email, onClose, onEmailChanged, onLogout }: Any) {
+  const [settingsTab, setSettingsTab] = useState<"email" | "password">("email");
   const [newEmail, setNewEmail] = useState("");
   const [emailPassword, setEmailPassword] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [resetPassword, setResetPassword] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -418,6 +420,7 @@ function SettingsModal({ email, onClose, onEmailChanged, onLogout }: Any) {
     setBusy(kind); setError(""); setSuccess("");
     try { await fn(); } catch (e: Any) { setError(e.message); } finally { setBusy(""); }
   };
+  const switchTab = (t: "email" | "password") => { setSettingsTab(t); setError(""); setSuccess(""); };
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/55 p-4" onClick={onClose}>
@@ -427,33 +430,55 @@ function SettingsModal({ email, onClose, onEmailChanged, onLogout }: Any) {
           <button aria-label="Fechar" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)]" onClick={onClose}><IconX size={19} /></button>
         </div>
 
-        <p className="mb-5 truncate rounded-2xl bg-[var(--surface-2)] px-4 py-3 text-sm text-[var(--dim)]">Conta: <span className="font-semibold text-[var(--text)]">{email}</span></p>
+        <p className="mb-4 truncate rounded-2xl bg-[var(--surface-2)] px-4 py-3 text-sm text-[var(--dim)]">Conta: <span className="font-semibold text-[var(--text)]">{email}</span></p>
+
+        <div role="tablist" aria-label="Configurações da conta" className="mb-5 grid grid-cols-2 rounded-2xl bg-[var(--surface-2)] p-1">
+          {([["email", "Mudar e-mail", IconMail], ["password", "Mudar senha", IconLock]] as const).map(([t, label, Icon]) => (
+            <button type="button" role="tab" aria-selected={settingsTab === t} key={t} onClick={() => switchTab(t)} className={`flex min-h-[40px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2 text-sm font-semibold font-display ${settingsTab === t ? "bg-[var(--surface)] shadow-sm" : "text-[var(--dim)]"}`}><Icon size={16} className="shrink-0" />{label}</button>
+          ))}
+        </div>
+
         {error && <p role="alert" className="mb-4 rounded-2xl bg-red-500/10 px-4 py-3 text-sm leading-snug text-[var(--danger)]">{error}</p>}
         {success && <p role="status" className="mb-4 flex items-center gap-2 rounded-2xl bg-[var(--teal-soft)] px-4 py-3 text-sm font-semibold leading-snug text-[var(--teal)]"><IconCheck size={16} className="shrink-0" />{success}</p>}
 
-        <form className="space-y-4" onSubmit={e => { e.preventDefault(); run("email", async () => {
-          const j = await api("/api/auth/settings", { action: "changeEmail", email: newEmail, currentPassword: emailPassword });
-          onEmailChanged(j.email); setNewEmail(""); setEmailPassword(""); setSuccess("E-mail atualizado.");
-        }); }}>
-          <h3 className="flex items-center gap-2 font-bold font-display"><IconMail size={17} className="text-[var(--dim)]" />Mudar e-mail</h3>
-          <div><label>Novo e-mail</label><input required type="email" autoComplete="email" placeholder="novo@email.com" value={newEmail} onChange={e => setNewEmail(e.target.value)} /></div>
-          <div><label>Senha atual</label><input required type="password" autoComplete="current-password" value={emailPassword} onChange={e => setEmailPassword(e.target.value)} /></div>
-          <button disabled={!!busy} className="min-h-[44px] w-full rounded-xl bg-[var(--accent)] py-2.5 text-sm font-semibold text-[var(--on-accent)] disabled:opacity-50 font-display">{busy === "email" ? "Salvando…" : "Salvar novo e-mail"}</button>
-        </form>
+        {settingsTab === "email" ? (
+          <form className="space-y-4" onSubmit={e => { e.preventDefault(); run("email", async () => {
+            const j = await api("/api/auth/settings", { action: "changeEmail", email: newEmail, currentPassword: emailPassword });
+            onEmailChanged(j.email); setNewEmail(""); setEmailPassword(""); setSuccess("E-mail atualizado.");
+          }); }}>
+            <div><label>Novo e-mail</label><input required type="email" autoComplete="email" placeholder="novo@email.com" value={newEmail} onChange={e => setNewEmail(e.target.value)} /></div>
+            <div><label>Senha atual</label><input required type="password" autoComplete="current-password" value={emailPassword} onChange={e => setEmailPassword(e.target.value)} /></div>
+            <button disabled={!!busy} className="min-h-[44px] w-full rounded-xl bg-[var(--accent)] py-2.5 text-sm font-semibold text-[var(--on-accent)] disabled:opacity-50 font-display">{busy === "email" ? "Salvando…" : "Salvar novo e-mail"}</button>
+          </form>
+        ) : (
+          <>
+            <form className="space-y-4" onSubmit={e => { e.preventDefault();
+              if (newPassword !== confirmPassword) { setSuccess(""); setError("A confirmação não bate com a nova senha."); return; }
+              run("password", async () => {
+                await api("/api/auth/settings", { action: "changePassword", currentPassword, newPassword });
+                setCurrentPassword(""); setNewPassword(""); setConfirmPassword(""); setSuccess("Senha atualizada.");
+              });
+            }}>
+              <div><label>Senha atual</label><input required type="password" autoComplete="current-password" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} /></div>
+              <div><label>Nova senha (pelo menos 6 caracteres)</label><input required type="password" autoComplete="new-password" value={newPassword} onChange={e => setNewPassword(e.target.value)} /></div>
+              <div><label>Confirmar nova senha</label><input required type="password" autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} /></div>
+              <button disabled={!!busy} className="min-h-[44px] w-full rounded-xl bg-[var(--accent)] py-2.5 text-sm font-semibold text-[var(--on-accent)] disabled:opacity-50 font-display">{busy === "password" ? "Salvando…" : "Salvar nova senha"}</button>
+            </form>
 
-        <form className="mt-7 space-y-4 border-t border-[var(--border)] pt-6" onSubmit={e => { e.preventDefault();
-          if (newPassword !== confirmPassword) { setSuccess(""); setError("A confirmação não bate com a nova senha."); return; }
-          run("password", async () => {
-            await api("/api/auth/settings", { action: "changePassword", currentPassword, newPassword });
-            setCurrentPassword(""); setNewPassword(""); setConfirmPassword(""); setSuccess("Senha atualizada.");
-          });
-        }}>
-          <h3 className="flex items-center gap-2 font-bold font-display"><IconLock size={17} className="text-[var(--dim)]" />Mudar senha</h3>
-          <div><label>Senha atual</label><input required type="password" autoComplete="current-password" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} /></div>
-          <div><label>Nova senha (pelo menos 6 caracteres)</label><input required type="password" autoComplete="new-password" value={newPassword} onChange={e => setNewPassword(e.target.value)} /></div>
-          <div><label>Confirmar nova senha</label><input required type="password" autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} /></div>
-          <button disabled={!!busy} className="min-h-[44px] w-full rounded-xl bg-[var(--accent)] py-2.5 text-sm font-semibold text-[var(--on-accent)] disabled:opacity-50 font-display">{busy === "password" ? "Salvando…" : "Salvar nova senha"}</button>
-        </form>
+            <form className="mt-7 space-y-4 border-t border-[var(--border)] pt-6" onSubmit={e => { e.preventDefault();
+              if (!confirm("Resetar sua senha para o padrão 123456789? É uma senha fraca e conhecida. Troque depois.")) return;
+              run("reset", async () => {
+                await api("/api/auth/settings", { action: "resetPassword", currentPassword: resetPassword });
+                setResetPassword(""); setSuccess("Senha resetada para o padrão 123456789. Troque assim que puder.");
+              });
+            }}>
+              <h3 className="font-bold font-display">Resetar senha para o padrão</h3>
+              <p role="alert" className="flex items-start gap-2 rounded-2xl bg-[var(--accent-soft)] px-4 py-3 text-sm leading-snug text-[var(--accent)]"><IconAlertTriangle size={17} className="mt-0.5 shrink-0" /><span>A senha vira <strong>123456789</strong>, que é fraca e conhecida por qualquer pessoa. Use só se precisar e troque depois.</span></p>
+              <div><label>Senha atual</label><input required type="password" autoComplete="current-password" value={resetPassword} onChange={e => setResetPassword(e.target.value)} /></div>
+              <button disabled={!!busy} className="min-h-[44px] w-full rounded-xl border border-[var(--accent)] py-2.5 text-sm font-semibold text-[var(--accent)] disabled:opacity-50 font-display">{busy === "reset" ? "Resetando…" : "Resetar senha para o padrão"}</button>
+            </form>
+          </>
+        )}
 
         <div className="mt-7 border-t border-[var(--border)] pt-6">
           <button disabled={!!busy} onClick={() => run("logout", onLogout)} className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-red-500/10 py-2.5 text-sm font-semibold text-[var(--danger)] disabled:opacity-50 font-display">
