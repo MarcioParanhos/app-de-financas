@@ -103,9 +103,9 @@ export default function Page() {
       : "No menu do navegador (três pontinhos), toque em \u201cInstalar app\u201d ou \u201cAdicionar à tela inicial\u201d.");
   };
   const installBanner = !installed && (
-    <div className="mb-4">
-      <button onClick={handleInstall} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--accent)] py-3.5 font-bold text-[var(--on-accent)] font-display">
-        <IconDownload size={19} /> Instalar app
+    <div className="mb-4 text-center">
+      <button onClick={handleInstall} className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--on-accent)] font-display">
+        <IconDownload size={17} /> Instalar app
       </button>
       <p className="mt-1.5 text-center text-xs text-[var(--dim)]">Adicione à tela inicial do celular para abrir como um aplicativo.</p>
       {installHelp && <p className="mt-2 rounded-xl bg-[var(--teal-soft)] px-3 py-2 text-center text-sm text-[var(--teal)]  ">{installHelp}</p>}
@@ -143,7 +143,7 @@ export default function Page() {
       {!calc ? <p>Carregando dados…</p> : <>
         {tab === "balanco" && <section className="space-y-5">
           {calc.due.some((d: Any) => d.status) && (() => { const n = calc.due.filter((d: Any) => d.status).length; const late = calc.due.some((d: Any) => d.status === "atrasado"); return <div className="truncate whitespace-nowrap rounded-2xl bg-[var(--accent-soft)] px-4 py-3 text-[13px] font-semibold text-[var(--accent)]">⚠️ {n} {n === 1 ? "conta" : "contas"} {late ? "atrasada(s) ou vencendo" : "vencendo em até 3 dias"}</div>; })()}
-          <button disabled={pdfBusy} onClick={async () => { setPdfBusy(true); try { const { downloadMonthPdf } = await import("@/lib/pdf"); await downloadMonthPdf({ user, month, calc, goals: data.goals }); } catch { setError("Não consegui gerar o PDF. Tente de novo."); } finally { setPdfBusy(false); } }} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--teal)] py-3.5 font-bold text-[#04211d] disabled:opacity-50 font-display"><IconFileTypePdf size={19} />{pdfBusy ? "Gerando PDF…" : "Baixar PDF completo do mês"}</button>
+          <button disabled={pdfBusy} onClick={async () => { setPdfBusy(true); try { const { downloadMonthPdf } = await import("@/lib/pdf"); await downloadMonthPdf({ user, month, calc, goals: data.goals }); } catch { setError("Não consegui gerar o PDF. Tente de novo."); } finally { setPdfBusy(false); } }} className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[var(--teal)] px-4 py-2.5 text-sm font-semibold text-[#04211d] disabled:opacity-50 font-display"><IconFileTypePdf size={17} />{pdfBusy ? "Gerando PDF…" : "Baixar PDF completo do mês"}</button>
           <div className="rounded-3xl bg-[var(--surface)] p-6">
             <p className="text-sm text-[var(--dim)]">Sobra prevista no mês</p>
             <p className="whitespace-nowrap font-extrabold text-[var(--teal)] font-display" style={fit(fmt(calc.remaining), 40)}>{fmt(calc.remaining)}</p>
@@ -196,9 +196,9 @@ export default function Page() {
               <div className="whitespace-nowrap font-extrabold font-display" style={fit(fmt(r.total), 30)}>{fmt(r.total)}</div>
               {r.parcels.map((p: Any) => <div key={p.id} className="mt-1 flex items-center justify-between gap-2 text-sm opacity-90"><span className="min-w-0 truncate">{p.name} · parcela {p.idx + 1} de {p.count}</span><span className="flex shrink-0 items-center gap-2">{fmt(p.value)}<button aria-label="Excluir parcelamento" className="text-[var(--dim)]" onClick={() => del("installment", p.id)}><IconTrash size={15} /></button></span></div>)}
               <div className="mt-4 grid grid-cols-3 gap-1.5">
-                <button className="min-w-0 whitespace-nowrap rounded-2xl bg-[var(--surface)] px-1 py-3 text-[12px] text-[var(--text)] font-semibold tracking-tight  font-display" onClick={() => open("bill", { cardId: r.card.id, month, amount: r.bill?.amount ?? "" })}>Informar fatura</button>
-                <button className="min-w-0 whitespace-nowrap rounded-2xl bg-[var(--surface)] px-1 py-3 text-[12px] text-[var(--text)] font-semibold tracking-tight  font-display" onClick={() => open("installment", { cardId: r.card.id, startMonth: month, count: 10 })}>Parcelamento</button>
-                <button className="min-w-0 whitespace-nowrap rounded-2xl px-1 py-3 text-[12px] font-semibold tracking-tight font-display" style={r.paid ? { background: "#0d9488", color: "#ffffff" } : { background: r.card.color || "#0f766e", color: readableOn(r.card.color) }} onClick={() => post("toggleBillPaid", { cardId: r.card.id, month })}>{r.paid ? "Paga ✓" : "Marcar paga"}</button>
+                <button className="min-w-0 whitespace-nowrap min-h-[44px] rounded-xl bg-[var(--surface)] px-1 py-2.5 text-[12px] text-[var(--text)] font-semibold tracking-tight  font-display" onClick={() => open("bill", { cardId: r.card.id, month, amount: r.bill?.amount ?? "" })}>Informar fatura</button>
+                <button className="min-w-0 whitespace-nowrap min-h-[44px] rounded-xl bg-[var(--surface)] px-1 py-2.5 text-[12px] text-[var(--text)] font-semibold tracking-tight  font-display" onClick={() => open("installment", { cardId: r.card.id, startMonth: month, count: 10 })}>Parcelamento</button>
+                <button className="min-w-0 min-h-[44px] whitespace-nowrap rounded-xl px-1 py-2.5 text-[12px] font-semibold tracking-tight font-display" style={r.paid ? { background: "#0d9488", color: "#ffffff" } : { background: r.card.color || "#0f766e", color: readableOn(r.card.color) }} onClick={() => post("toggleBillPaid", { cardId: r.card.id, month })}>{r.paid ? "Paga ✓" : "Marcar paga"}</button>
               </div>
             </div>
           ))}
@@ -213,7 +213,7 @@ export default function Page() {
               <p className="mt-1 whitespace-nowrap text-sm" style={fit(`${fmt(g.saved)} de ${fmt(g.target)}`, 15)}>{fmt(g.saved)} de {fmt(g.target)}</p>
               <div className="mt-2 h-3.5 overflow-hidden rounded-full bg-[var(--accent-soft)] "><div className="h-full bg-[var(--teal)]" style={{ width: `${pct}%` }} /></div>
               <p className="mt-2 text-xs text-[var(--dim)]">Faltam {fmt(Math.max(0, g.target - g.saved))}{monthsLeft ? ` · guarde ${fmt(Math.max(0, g.target - g.saved) / monthsLeft)}/mês até ${monthLabel(g.deadlineMonth)}` : ""}</p>
-              <div className="mt-3 flex gap-2"><button className="min-w-0 flex-1 whitespace-nowrap rounded-xl bg-[var(--accent)] px-2 py-3 text-sm font-bold text-[var(--on-accent)] font-display" onClick={() => open("adjustGoal", { id: g.id, delta: "" })}>Guardar / retirar</button></div>
+              <div className="mt-3 flex gap-2"><button className="min-h-[44px] min-w-0 flex-1 whitespace-nowrap rounded-xl bg-[var(--accent)] px-2 py-2.5 text-sm font-semibold text-[var(--on-accent)] font-display" onClick={() => open("adjustGoal", { id: g.id, delta: "" })}>Guardar / retirar</button></div>
             </div>); })}
           {data.goals.length === 0 && <Empty text="Crie uma meta, ex.: reserva de emergência." />}
         </section>}
@@ -226,7 +226,7 @@ export default function Page() {
               <div className="flex items-start justify-between gap-2"><div className="min-w-0"><strong className="block truncate">{i.name}</strong><span className="text-sm text-[var(--dim)]">{i.bank}</span></div>
                 <div className="shrink-0 text-right"><div className="text-[11px] text-[var(--dim)]">saldo</div><div className="whitespace-nowrap font-extrabold text-[var(--teal)] font-display" style={fit(fmt(i.balance), 20)}>{fmt(i.balance)}</div></div></div>
               <p className="mt-2 whitespace-nowrap text-sm" style={fit(`Aporte: ${fmt(i.monthlyAmount)}/mês`, 14)}>Aporte: {fmt(i.monthlyAmount)}/mês</p>
-              <button className={`mt-3 w-full whitespace-nowrap rounded-2xl py-3 text-sm font-semibold ${i.done ? "bg-[var(--teal)] text-[#04211d]" : "bg-[var(--surface-2)]"}`} onClick={() => post("toggleContribution", { investmentId: i.id, month })}>
+              <button className={`mt-3 min-h-[44px] w-full whitespace-nowrap rounded-xl py-2.5 text-sm font-semibold ${i.done ? "bg-[var(--teal)] text-[#04211d]" : "bg-[var(--surface-2)]"}`} onClick={() => post("toggleContribution", { investmentId: i.id, month })}>
                 {i.done ? <span className="inline-flex items-center gap-1"><IconCheck size={16} /> Aporte guardado</span> : "Marcar aporte guardado"}
               </button>
               <div className="mt-2 flex gap-2">
@@ -274,7 +274,7 @@ export default function Page() {
               {modal === "goal" && <><div><label>Nome da meta</label><input required placeholder="Reserva, viagem…" {...F("name")} /></div><div><label>Valor alvo (R$)</label><input required type="number" step="0.01" min="0" {...F("target")} /></div><div><label>Já guardado (R$)</label><input type="number" step="0.01" min="0" {...F("saved")} /></div><div><label>Prazo (mês, opcional)</label><input type="month" {...F("deadlineMonth")} /></div></>}
               {modal === "investment" && <><div><label>Nome</label><input required placeholder="Caixinha, Cofrinho…" {...F("name")} /></div><div><label>Banco</label><input placeholder="Nubank, Banco do Brasil…" {...F("bank")} /></div><div><label>Saldo atual (R$)</label><input type="number" step="0.01" min="0" {...F("balance")} /></div><div><label>Aporte mensal (R$)</label><input type="number" step="0.01" min="0" {...F("monthlyAmount")} /></div><div><label>Começando em</label><input required type="month" {...F("startMonth")} /></div></>}
               {(modal === "adjustGoal" || modal === "adjustInvestment") && <div><label>Valor (use negativo para retirar)</label><input required type="number" step="0.01" {...F("delta")} /></div>}
-              <button className="w-full rounded-2xl bg-[var(--accent)] py-4 font-bold text-[var(--on-accent)] font-display">Salvar</button>
+              <button className="min-h-[44px] w-full rounded-xl bg-[var(--accent)] py-2.5 text-sm font-semibold text-[var(--on-accent)] font-display">Salvar</button>
             </form>
           </div>
         </div>
@@ -327,7 +327,7 @@ function CustomSelect({ value, onChange, options }: Any) {
 }
 function Card({ title, children }: Any) { return <div className="rounded-3xl bg-[var(--surface)] p-5"><h2 className="mb-2 font-bold font-display">{title}</h2>{children}</div>; }
 function Empty({ text }: Any) { return <p className="py-3 text-sm text-[var(--dim)]">{text}</p>; }
-function AddBtn({ label, onClick }: Any) { return <button onClick={onClick} className="flex w-full items-center justify-center gap-1 rounded-2xl bg-[var(--accent)] py-3.5 font-bold text-[var(--on-accent)] font-display"><IconPlus size={18} />{label}</button>; }
+function AddBtn({ label, onClick }: Any) { return <button onClick={onClick} className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--on-accent)] font-display"><IconPlus size={16} />{label}</button>; }
 function Row({ title, sub, value, paid, danger, onToggle, onDelete }: Any) {
   return <div className="flex items-center gap-2 border-b border-[var(--border)] py-3 last:border-0 ">
     {onToggle && <button aria-label={paid ? "Desmarcar pago" : "Marcar pago"} onClick={onToggle} className={`grid h-7 w-7 shrink-0 place-items-center rounded-full border ${paid ? "border-teal-500 bg-[var(--teal)] text-white" : "border-[var(--border)] text-transparent "}`}><IconCheck size={16} /></button>}
@@ -352,7 +352,7 @@ function Auth({ onDone, installBanner }: Any) {
         <div><label>E-mail</label><input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></div>
         <div><label>Senha</label><input required type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={e => setPassword(e.target.value)} /></div>
         {error && <p className="rounded-xl bg-red-500/10 px-3 py-2 text-sm text-[var(--danger)]  ">{error}</p>}
-        <button disabled={busy} className="w-full rounded-2xl bg-[var(--accent)] py-4 font-bold text-[var(--on-accent)] disabled:opacity-50 font-display">{busy ? "Aguarde…" : mode === "login" ? "Entrar" : "Criar conta"}</button>
+        <button disabled={busy} className="min-h-[44px] w-full rounded-xl bg-[var(--accent)] py-2.5 text-sm font-semibold text-[var(--on-accent)] disabled:opacity-50 font-display">{busy ? "Aguarde…" : mode === "login" ? "Entrar" : "Criar conta"}</button>
       </div>
     </form>
   </main>;

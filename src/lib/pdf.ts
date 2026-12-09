@@ -138,15 +138,38 @@ export async function downloadMonthPdf({ user, month, calc, goals }: Any) {
   // ---- Cabeçalho ----
   setFill(ORANGE);
   doc.rect(0, 0, W, 34, "F");
-  // Logo: quadrado arredondado com "M" e ponto teal
-  doc.setFillColor(255, 255, 255);
-  doc.roundedRect(M, 7, 20, 20, 4, 4, "F");
-  setText(ORANGE);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(22);
-  doc.text("M", M + 10, 21.5, { align: "center" });
-  setFill(TEAL);
-  doc.circle(M + 16.5, 10.5, 2.4, "F");
+  // Logo igual à do app: quadrado laranja arredondado, "M" branco em forma
+  // de gráfico e ponto teal (mesmas proporções do icon.svg, viewBox 512).
+  const lx = M, ly = 7, ls = 20, k = ls / 512;
+  // gradiente aproximado: faixas verticais de #ff7a1a até #e85d04,
+  // recortadas pelo quadrado arredondado
+  doc.saveGraphicsState();
+  (doc as Any).beginPath?.();
+  doc.roundedRect(lx, ly, ls, ls, 112 * k, 112 * k, null);
+  (doc as Any).clip?.();
+  (doc as Any).discardPath?.();
+  const steps = 24;
+  for (let i = 0; i < steps; i++) {
+    const t = i / (steps - 1);
+    doc.setFillColor(Math.round(255 + (232 - 255) * t), Math.round(122 + (93 - 122) * t), Math.round(26 + (4 - 26) * t));
+    doc.rect(lx + (ls * i) / steps, ly, ls / steps + 0.2, ls, "F");
+  }
+  doc.restoreGraphicsState();
+  // contorno branco discreto para destacar do fundo laranja do cabeçalho
+  doc.setDrawColor(255, 255, 255);
+  doc.setLineWidth(0.5);
+  doc.roundedRect(lx, ly, ls, ls, 112 * k, 112 * k, "S");
+  // "M" branco: M110 372 V150 l92 118 54-70 54 70 92-118 v222, traço 46
+  const pts: [number, number][] = [[110, 372], [110, 150], [202, 268], [256, 198], [310, 268], [402, 150], [402, 372]];
+  doc.setDrawColor(255, 255, 255);
+  doc.setLineWidth(46 * k);
+  doc.setLineCap("round");
+  doc.setLineJoin("round");
+  for (let i = 0; i < pts.length - 1; i++) {
+    doc.line(lx + pts[i][0] * k, ly + pts[i][1] * k, lx + pts[i + 1][0] * k, ly + pts[i + 1][1] * k);
+  }
+  doc.setFillColor(45, 212, 191); // #2dd4bf
+  doc.circle(lx + 402 * k, ly + 118 * k, 34 * k, "F");
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(22);
   doc.text("MyFinzy", M + 25, 17);
