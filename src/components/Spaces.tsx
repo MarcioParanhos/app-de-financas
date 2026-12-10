@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   IconCalendarEvent, IconCashBanknoteHeart, IconCheck, IconChevronLeft,
-  IconCopy, IconCrown, IconDoorExit, IconLayoutDashboard, IconClipboardList, IconListCheck, IconPencil, IconPlus,
+  IconCopy, IconCrown, IconDoorExit, IconDots, IconLayoutDashboard, IconClipboardList, IconListCheck, IconPencil, IconPlus,
   IconReceipt, IconRefresh, IconTarget, IconTrash, IconUnlink,
   IconUserPlus, IconUsers, IconX,
 } from "@tabler/icons-react";
@@ -342,6 +342,57 @@ function submitModal(modal: string, form: Any, space: Any, act: Any) {
   else if (modal === "contribution") act("createContribution", { spaceId: space.id, amount: form.amount, note: form.note });
 }
 
+// Menu ⋯ no padrão das outras telas: posição fixa (coordenadas da
+// tela) para abrir acima dos cards seguintes, sem ficar atrás do
+// overflow-hidden; fecha ao tocar fora, rolar ou redimensionar.
+function SpaceMenu({ title, onEdit, onDelete, deleteDisabled, small }: Any) {
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<Any>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setOpen(false);
+    window.addEventListener("resize", close);
+    window.addEventListener("scroll", close, true);
+    return () => { window.removeEventListener("resize", close); window.removeEventListener("scroll", close, true); };
+  }, [open]);
+  if (!onEdit && !onDelete) return null;
+  const toggle = (e: Any) => {
+    if (open) { setOpen(false); return; }
+    const r = e.currentTarget.getBoundingClientRect();
+    const up = r.bottom > window.innerHeight - 190;
+    setPos({ right: Math.max(8, window.innerWidth - r.right), ...(up ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }) });
+    setOpen(true);
+  };
+  return (
+    <div className="relative shrink-0">
+      <button type="button" aria-label={`Opções de ${title}`} aria-haspopup="menu" aria-expanded={open}
+        onClick={toggle}
+        className={`grid place-items-center rounded-full text-[var(--dim)] transition-colors active:bg-[var(--surface-2)] ${small ? "h-7 w-7" : "h-9 w-8"}`}>
+        <IconDots size={small ? 16 : 18} />
+      </button>
+      {open && pos && (
+        <>
+          <div className="fixed inset-0 z-[55]" onClick={() => setOpen(false)} />
+          <div role="menu" style={pos} className="fixed z-[60] w-44 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1.5 text-[var(--text)] shadow-2xl">
+            {onEdit && (
+              <button type="button" role="menuitem" onClick={() => { setOpen(false); onEdit(); }}
+                className="flex w-full items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2.5 text-left text-[15px] active:bg-[var(--surface-2)]">
+                <IconPencil size={16} className="shrink-0 text-[var(--dim)]" />Editar
+              </button>
+            )}
+            {onDelete && (
+              <button type="button" role="menuitem" disabled={deleteDisabled} onClick={() => { setOpen(false); onDelete(); }}
+                className="flex w-full items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2.5 text-left text-[15px] text-[var(--danger)] active:bg-[var(--surface-2)] disabled:opacity-50">
+                <IconTrash size={16} className="shrink-0" />Excluir
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm }: Any) {
   const [tab, setTab] = useState("resumo");
   useEffect(() => { setTab("resumo"); }, [space.id]);
@@ -549,11 +600,8 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
                 </span>
                 <span className="shrink-0 whitespace-nowrap font-bold text-[var(--teal)] font-display" style={fitLine(fmt(c.amount), 14, 200, 11)}>{fmt(c.amount)}</span>
                 {(c.isMe || space.isOwner) && (
-                  <button aria-label="Excluir aporte" disabled={busy}
-                    onClick={() => confirmDelete("Excluir aporte?", `${fmt(c.amount)} de ${personName(c.email, c.isMe)} sairá da poupança do espaço.`, "deleteContribution", { id: c.id })}
-                    className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[var(--dim)] active:bg-[var(--surface)]">
-                    <IconTrash size={15} />
-                  </button>
+                  <SpaceMenu title="aporte" deleteDisabled={busy}
+                    onDelete={() => confirmDelete("Excluir aporte?", `${fmt(c.amount)} de ${personName(c.email, c.isMe)} sairá da poupança do espaço.`, "deleteContribution", { id: c.id })} />
                 )}
               </div>
             ))}
@@ -601,16 +649,9 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
                       {sub}{overdue ? " · atrasada" : ""}
                     </span>
                   </span>
-                  <button aria-label={`Editar ${task.title}`}
-                    onClick={() => open("task", { id: task.id, title: task.title, assigneeId: task.assigneeId || "", dueDate: dateInput(task.dueDate) })}
-                    className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[var(--dim)] active:bg-[var(--surface)]">
-                    <IconPencil size={15} />
-                  </button>
-                  <button aria-label={`Excluir ${task.title}`} disabled={busy}
-                    onClick={() => confirmDelete("Excluir tarefa?", `“${task.title}” sairá do espaço.`, "deleteTask", { id: task.id })}
-                    className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[var(--dim)] active:bg-[var(--surface)]">
-                    <IconTrash size={15} />
-                  </button>
+                  <SpaceMenu title={task.title} deleteDisabled={busy}
+                    onEdit={() => open("task", { id: task.id, title: task.title, assigneeId: task.assigneeId || "", dueDate: dateInput(task.dueDate) })}
+                    onDelete={() => confirmDelete("Excluir tarefa?", `“${task.title}” sairá do espaço.`, "deleteTask", { id: task.id })} />
                 </div>
               );
             })}
@@ -663,17 +704,10 @@ function ItemCard({ item, busy, open, act, confirmDelete, spaceIsOwner }: Any) {
         <span className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold ${st.cls}`}>
           <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />{st.label}
         </span>
-        <div className="-mr-1 flex shrink-0">
-          <button aria-label={`Editar ${item.name}`}
-            onClick={() => open("item", { id: item.id, name: item.name, targetAmount: item.targetAmount, status: item.status })}
-            className="grid h-8 w-8 place-items-center rounded-full text-[var(--dim)] transition-colors active:bg-[var(--surface-2)]">
-            <IconPencil size={15} />
-          </button>
-          <button aria-label={`Excluir ${item.name}`} disabled={busy}
-            onClick={() => confirmDelete("Excluir item?", `“${item.name}” e os orçamentos dele sairão do espaço.`, "deleteItem", { id: item.id })}
-            className="grid h-8 w-8 place-items-center rounded-full text-[var(--dim)] transition-colors active:bg-[var(--surface-2)]">
-            <IconTrash size={15} />
-          </button>
+        <div className="-mr-1 shrink-0">
+          <SpaceMenu title={item.name} deleteDisabled={busy}
+            onEdit={() => open("item", { id: item.id, name: item.name, targetAmount: item.targetAmount, status: item.status })}
+            onDelete={() => confirmDelete("Excluir item?", `“${item.name}” e os orçamentos dele sairão do espaço.`, "deleteItem", { id: item.id })} />
         </div>
       </div>
       {/* Largura total do card: na coluna do título o valor cortava */}
@@ -694,11 +728,10 @@ function ItemCard({ item, busy, open, act, confirmDelete, spaceIsOwner }: Any) {
             <div key={q.id} className={`min-w-0 rounded-2xl px-3.5 py-3 ${q.chosen ? "bg-[var(--teal-soft)] ring-1 ring-[var(--teal)]/50" : "bg-[var(--surface-2)]"}`}>
               <div className="flex min-w-0 items-start gap-2">
                 <p className="min-w-0 flex-1 break-words text-[14.5px] font-semibold leading-snug">{q.supplier}</p>
-                <button aria-label={`Excluir orçamento de ${q.supplier}`} disabled={busy}
-                  onClick={() => confirmDelete("Excluir orçamento?", `O orçamento de “${q.supplier}” sairá deste item.`, "deleteQuote", { id: q.id })}
-                  className="-mr-1.5 -mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-[var(--dim)] transition-colors active:bg-[var(--surface)]">
-                  <IconTrash size={14} />
-                </button>
+                <div className="-mr-1.5 -mt-1 shrink-0">
+                  <SpaceMenu title={`orçamento de ${q.supplier}`} deleteDisabled={busy}
+                    onDelete={() => confirmDelete("Excluir orçamento?", `O orçamento de “${q.supplier}” sairá deste item.`, "deleteQuote", { id: q.id })} />
+                </div>
               </div>
               <div className="mt-2 flex min-w-0 items-center justify-between gap-2">
                 <span className="min-w-0">
@@ -738,11 +771,8 @@ function ItemCard({ item, busy, open, act, confirmDelete, spaceIsOwner }: Any) {
                 </span>
                 <span className="shrink-0 whitespace-nowrap font-bold text-[var(--teal)] font-display" style={fitRow(fmt(pay.amount), 12, 170, 10)}>{fmt(pay.amount)}</span>
                 {(pay.isMe || spaceIsOwner) && (
-                  <button aria-label="Excluir pagamento" disabled={busy}
-                    onClick={() => confirmDelete("Excluir pagamento?", `${fmt(pay.amount)} sairá dos pagamentos de “${item.name}”.`, "deleteItemPayment", { id: pay.id })}
-                    className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-[var(--dim)] active:bg-[var(--surface)]">
-                    <IconTrash size={13} />
-                  </button>
+                  <SpaceMenu small title="pagamento" deleteDisabled={busy}
+                    onDelete={() => confirmDelete("Excluir pagamento?", `${fmt(pay.amount)} sairá dos pagamentos de “${item.name}”.`, "deleteItemPayment", { id: pay.id })} />
                 )}
               </div>
             ))}
