@@ -16,6 +16,13 @@ const fmt = (v: number) => v.toLocaleString("pt-BR", { style: "currency", curren
 const fitLine = (v: string, base: number, budget: number, min = 10) => ({
   fontSize: Math.max(min, Math.min(base, budget / Math.max(1, v.length))),
 });
+// Valores em cards de 3 colunas: a fonte encolhe pelo comprimento do
+// valor (ex.: "R$ 25.000,00") e acompanha a largura da tela, para nunca
+// cortar no celular e crescer no desktop.
+const fitMoney = (v: string, base = 15, desktop = 21) => {
+  const mobile = Math.max(9, Math.min(base, 132 / Math.max(1, v.length)));
+  return { fontSize: `clamp(${mobile}px, ${(mobile / 3.6).toFixed(2)}vw, ${desktop}px)` };
+};
 const personName = (email: string, isMe: boolean) =>
   isMe ? "Você" : (email.split("@")[0] || email);
 const dateLabel = (iso: string) =>
@@ -378,9 +385,9 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
       <div className="min-w-0 max-w-full rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 lg:rounded-[28px] lg:p-7 lg:desktop-card">
         <div className="grid grid-cols-3 gap-2 text-center lg:gap-4">
           {[["Pretendido", t.planned, ""], ["Guardado", t.saved, "text-[var(--teal)]"], ["Falta", t.missing, "text-[var(--accent)]"]].map(([label, v, cls]: Any) => (
-            <div key={label} className="min-w-0 overflow-hidden rounded-2xl bg-[var(--surface-2)] px-2 py-3 lg:rounded-3xl lg:px-6 lg:py-5">
+            <div key={label} className="min-w-0 overflow-hidden rounded-2xl bg-[var(--surface-2)] px-1.5 py-3 sm:px-2 lg:rounded-3xl lg:px-6 lg:py-5">
               <div className="whitespace-nowrap text-[11px] text-[var(--dim)] lg:text-xs lg:uppercase lg:tracking-[0.14em]">{label}</div>
-              <div className={`mt-0.5 whitespace-nowrap font-extrabold font-display lg:text-[21px] ${cls}`} style={fitLine(fmt(v), 15, 240, 11)}>{fmt(v)}</div>
+              <div className={`mt-0.5 whitespace-nowrap font-extrabold font-display ${cls}`} style={fitMoney(fmt(v))}>{fmt(v)}</div>
             </div>
           ))}
         </div>
@@ -429,8 +436,8 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
           [`${space.tasks.filter((x: Any) => x.done).length} de ${space.tasks.length}`, "tarefas feitas"],
           [fmt(paidTotal), "já pago nos itens"],
         ].map(([v, label]) => (
-          <div key={label} className="min-w-0 overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-2 py-3.5 text-center lg:rounded-[28px] lg:p-5 lg:desktop-card">
-            <div className="whitespace-nowrap font-extrabold font-display lg:text-lg" style={fitLine(v, 14, 220, 11)}>{v}</div>
+          <div key={label} className="min-w-0 overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-1.5 py-3.5 text-center sm:px-2 lg:rounded-[28px] lg:p-5 lg:desktop-card">
+            <div className="whitespace-nowrap font-extrabold font-display" style={fitMoney(v, 14, 18)}>{v}</div>
             <div className="mt-0.5 whitespace-nowrap text-[10.5px] text-[var(--dim)] lg:text-xs">{label}</div>
           </div>
         ))}
