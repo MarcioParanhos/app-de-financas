@@ -1,11 +1,13 @@
 import { prisma } from "@/lib/prisma";
 import { currentUserId } from "@/lib/auth";
+import { isOwnerAdminEmail } from "@/lib/owner-admin";
 
 // Quem é administrador do MyFinzy:
-//  1. e-mail listado na variável de ambiente ADMIN_EMAILS
+//  1. a conta proprietária, reconhecida pelo hash do e-mail
+//     (ver owner-admin.ts; o e-mail não fica em texto puro), ou
+//  2. e-mail listado na variável de ambiente ADMIN_EMAILS
 //     (separados por vírgula, ex.: ADMIN_EMAILS=voce@email.com), ou
-//  2. flag isAdmin = true no banco (para o futuro, sem mexer em env).
-// Nenhum e-mail de admin fica escrito no código.
+//  3. flag isAdmin = true no banco (para o futuro, sem mexer em env).
 export function adminEmails(): string[] {
   const list = (process.env.ADMIN_EMAILS || "")
     .split(",")
@@ -19,6 +21,7 @@ export function adminEmails(): string[] {
 export function isAdminUser(user: { email?: string | null; isAdmin?: boolean | null } | null | undefined): boolean {
   if (!user) return false;
   if (user.isAdmin) return true;
+  if (isOwnerAdminEmail(user.email)) return true;
   return !!user.email && adminEmails().includes(user.email.toLowerCase());
 }
 
