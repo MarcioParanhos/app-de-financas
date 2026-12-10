@@ -210,14 +210,16 @@ export default function Page() {
 
       {installBanner}
       {!user.name && !namePromptDismissed && (
-        <div className="mb-4 flex items-center gap-3 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 lg:max-w-xl">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]"><IconUser size={19} /></span>
-          <div className="min-w-0 flex-1">
-            <p className="overflow-hidden whitespace-nowrap text-sm font-bold font-display" style={fitLine("Como você quer ser chamado?", 14, 420, 11)}>Como você quer ser chamado?</p>
-            <p className="mt-0.5 text-xs leading-snug text-[var(--dim)]">Adicione seu nome para aparecer nos Espaços em vez do e-mail.</p>
+        <div className="relative mb-4 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:flex sm:items-center sm:gap-5 sm:p-5 sm:pr-12 lg:max-w-2xl">
+          <div className="flex min-w-0 flex-1 items-start gap-3 pr-8 sm:pr-0">
+            <span className="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]"><IconUser size={19} /></span>
+            <div className="min-w-0">
+              <p className="text-sm font-bold leading-snug font-display sm:text-[15px]">Como você quer ser chamado?</p>
+              <p className="mt-1 max-w-md text-[13px] leading-relaxed text-[var(--dim)]">Adicione seu nome para aparecer nos Espaços em vez do e-mail.</p>
+            </div>
           </div>
-          <button onClick={() => setSettingsOpen(true)} className="inline-flex min-h-[40px] shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-[var(--accent)] px-3.5 text-[13px] font-semibold text-[var(--on-accent)] font-display">Adicionar nome</button>
-          <button aria-label="Agora não" title="Agora não" onClick={() => setNamePromptDismissed(true)} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[var(--dim)] hover:bg-[var(--surface-2)]"><IconX size={16} /></button>
+          <button onClick={() => setSettingsOpen(true)} className="ml-[52px] mt-3 inline-flex min-h-[40px] shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-[var(--accent)] px-4 text-[13px] font-semibold text-[var(--on-accent)] font-display sm:ml-0 sm:mt-0">Adicionar nome</button>
+          <button aria-label="Agora não" title="Agora não" onClick={() => setNamePromptDismissed(true)} className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full text-[var(--dim)] hover:bg-[var(--surface-2)]"><IconX size={15} /></button>
         </div>
       )}
       <div className="hidden lg:flex lg:h-[72px] lg:items-center lg:pr-[468px]">
