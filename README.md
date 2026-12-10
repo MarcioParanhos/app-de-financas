@@ -92,3 +92,20 @@ não quiser pode tocar em **Não tenho interesse** no card e ele some de vez
 para aquela conta (dá para reativar em **Configurações → App de mercado**),
 lançando "Mercado" manualmente como qualquer gasto variável. O código fica criptografado
 no banco. `LISTA_COMPRAS_URL` é opcional (o padrão é o endereço oficial).
+
+## Espaços compartilhados
+
+Na aba **Espaços**, crie um espaço de planejamento em grupo (casal, família,
+amigos — ex.: "Nosso casamento") e convide pelo código (ex.: `ABCD-1234`);
+quem recebe entra em **Entrar com código**. Dentro do espaço há itens do
+planejamento (buffet, espaço…) com valor médio pretendido, orçamentos de
+fornecedores para comparar e escolher, status (pesquisando/decidido/pago) e
+uma poupança do espaço, onde cada participante registra quanto guardou.
+O espaço pode ter uma **data alvo** (contagem regressiva e quanto guardar
+por mês e por pessoa), **tarefas** com responsável e prazo, e cada item
+aceita **pagamentos parciais** (entrada/parcelas), mostrando quanto já foi
+pago e quanto falta — ao quitar, o item vira "pago".
+É uma área totalmente separada: nada entra no Balanço nem mistura com as
+finanças pessoais, e só os membros veem os dados daquele espaço. O dono pode
+remover participantes, gerar/revogar o código e excluir o espaço; quem entrou
+pode sair quando quiser.

@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
-import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown, IconFileTypePdf, IconAlertTriangle, IconChevronLeft, IconChevronRight, IconPencil, IconDots, IconSettings, IconMail, IconLock, IconEye, IconEyeOff, IconArrowRight, IconShieldCheck, IconShoppingCart, IconRefresh, IconLink, IconUnlink } from "@tabler/icons-react";
+import Spaces from "@/components/Spaces";
+import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown, IconFileTypePdf, IconAlertTriangle, IconChevronLeft, IconChevronRight, IconPencil, IconDots, IconSettings, IconMail, IconLock, IconEye, IconEyeOff, IconArrowRight, IconShieldCheck, IconShoppingCart, IconRefresh, IconLink, IconUnlink, IconUsers } from "@tabler/icons-react";
 
 type Any = any;
 const CATEGORIES = ["Contas da casa", "Mercado", "Transporte", "Saúde", "Lazer", "Educação", "Assinaturas", "Outros"];
@@ -172,7 +173,7 @@ export default function Page() {
 
   const tabs = [
     ["balanco", "Balanço", IconChartBar], ["contas", "Contas", IconListCheck], ["cartoes", "Cartões", IconCreditCard],
-    ["metas", "Metas", IconTarget], ["investir", "Investir", IconTrendingUp], ["receitas", "Receitas", IconWallet],
+    ["metas", "Metas", IconTarget], ["investir", "Investir", IconTrendingUp], ["receitas", "Receitas", IconWallet], ["espacos", "Espaços", IconUsers],
   ] as const;
   const F = (k: string) => ({ value: form[k] ?? "", onChange: (e: Any) => setForm({ ...form, [k]: e.target.value }) });
   const set = (k: string, v: Any) => setForm({ ...form, [k]: v });
@@ -206,15 +207,15 @@ export default function Page() {
       <div className="hidden lg:flex lg:h-[72px] lg:items-center lg:pr-[468px]">
         <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--accent)]">MyFinzy · <span className="capitalize">{monthLabel(month)}</span></p>
-          <h1 className="mt-1 truncate text-[28px] font-extrabold leading-none tracking-tight font-display">{{ balanco: "Balanço", contas: "Contas", cartoes: "Cartões", metas: "Metas", investir: "Investir", receitas: "Receitas" }[tab]}</h1>
-          <p className="mt-1.5 truncate text-sm text-[var(--dim)]">{{ balanco: "Acompanhe sua sobra, pagamentos e próximos vencimentos.", contas: "Contas fixas e gastos variáveis do dia a dia, separados em abas.", cartoes: "Faturas, parcelamentos e vencimentos dos seus cartões.", metas: "Acompanhe o progresso dos seus objetivos.", investir: "Aportes mensais e saldo das suas reservas.", receitas: "Salário e rendas extras que entram no mês." }[tab]}</p>
+          <h1 className="mt-1 truncate text-[28px] font-extrabold leading-none tracking-tight font-display">{{ balanco: "Balanço", contas: "Contas", cartoes: "Cartões", metas: "Metas", investir: "Investir", receitas: "Receitas", espacos: "Espaços" }[tab]}</h1>
+          <p className="mt-1.5 truncate text-sm text-[var(--dim)]">{{ balanco: "Acompanhe sua sobra, pagamentos e próximos vencimentos.", contas: "Contas fixas e gastos variáveis do dia a dia, separados em abas.", cartoes: "Faturas, parcelamentos e vencimentos dos seus cartões.", metas: "Acompanhe o progresso dos seus objetivos.", investir: "Aportes mensais e saldo das suas reservas.", receitas: "Salário e rendas extras que entram no mês.", espacos: "Planejamento em grupo, separado das suas finanças pessoais." }[tab]}</p>
         </div>
       </div>
-      <div className="sticky top-3 z-40 mb-5 flex items-center justify-between gap-2 rounded-3xl border border-[var(--border)] bg-[var(--surface)]/95 p-2 shadow-sm backdrop-blur lg:top-6 lg:-mt-[72px] lg:mb-8 lg:ml-auto lg:w-[440px] lg:rounded-2xl lg:p-2.5 lg:shadow-[0_16px_36px_-28px_rgba(0,0,0,0.55)]">
+      {tab !== "espacos" && <div className="sticky top-3 z-40 mb-5 flex items-center justify-between gap-2 rounded-3xl border border-[var(--border)] bg-[var(--surface)]/95 p-2 shadow-sm backdrop-blur lg:top-6 lg:-mt-[72px] lg:mb-8 lg:ml-auto lg:w-[440px] lg:rounded-2xl lg:p-2.5 lg:shadow-[0_16px_36px_-28px_rgba(0,0,0,0.55)]">
         <button aria-label="Mês anterior" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)]" onClick={() => setMonth(addMonths(month, -1))}><IconChevronLeft size={20} /></button>
         <div className="min-w-0 flex-1 text-center"><div className="truncate font-bold capitalize font-display">{monthLabel(month)}</div><div className="h-4 text-xs font-medium text-[var(--teal)]">{month === monthKey() ? "mês atual" : ""}</div></div>
         <button aria-label="Próximo mês" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)]" onClick={() => setMonth(addMonths(month, 1))}><IconChevronRight size={20} /></button>
-      </div>
+      </div>}
       {error && <p role="alert" className="mb-4 rounded-2xl border border-[var(--danger)]/30 bg-red-500/10 px-4 py-3 text-sm leading-snug text-[var(--danger)]">{error}</p>}
       {!calc ? <p className="py-10 text-center text-sm text-[var(--dim)]">Carregando dados…</p> : <>
         {tab === "balanco" && <section className="space-y-4 lg:grid lg:grid-cols-12 lg:gap-6 lg:space-y-0">
@@ -466,14 +467,16 @@ export default function Page() {
             {calc.incomes.length === 0 && <Empty text="Cadastre seu salário e rendas extras." />}
           </div>
         </section>}
+
+        {tab === "espacos" && <Spaces askConfirm={askConfirm} />}
       </>}
 
       <footer className="mt-auto pt-8 text-center text-[10px] leading-none text-[var(--dim)]/70 lg:hidden">Developer by Marcio Paranhos</footer>
 
       <nav aria-label="Seções do MyFinzy" className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border)] bg-[var(--surface)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-        <div className="mx-auto grid max-w-3xl grid-cols-6">
+        <div className="mx-auto grid max-w-3xl grid-cols-7">
           {tabs.map(([key, label, Icon]) => (
-            <button key={key} onClick={() => setTab(key)} className={`relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 py-2 text-[11px] font-semibold font-display ${tab === key ? "font-bold text-[var(--accent)]" : "text-[var(--dim)]"}`}><Icon size={21} />{label}</button>
+            <button key={key} onClick={() => setTab(key)} className={`relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-0.5 py-2 text-[10.5px] font-semibold font-display ${tab === key ? "font-bold text-[var(--accent)]" : "text-[var(--dim)]"}`}><Icon size={21} />{label}</button>
           ))}
         </div>
       </nav>

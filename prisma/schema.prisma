@@ -28,6 +28,13 @@ model User {
   // em Contas → Variáveis não vê mais o convite (pode reativar nas
   // Configurações). Lançar "Mercado" manualmente segue normal.
   marketCardDismissed Boolean @default(false)
+  // Espaços compartilhados (casal, família, amigos): área separada,
+  // sem nenhuma relação com as finanças pessoais acima.
+  ownedSpaces       SharedSpace[]       @relation("SpaceOwner")
+  spaceMemberships  SpaceMember[]
+  spaceContributions SpaceContribution[]
+  spaceTasksAssigned SpaceTask[] @relation("SpaceTaskAssignee")
+  spaceItemPayments  SpaceItemPayment[]
 }
 
 // Token de recuperação de senha ("Esqueci minha senha"): guardamos só o
@@ -166,4 +173,114 @@ model MarketIntegration {
   lastTotal      Float?
   lastSyncedAt   DateTime?
   createdAt      DateTime  @default(now())
+}
+
+// ---------------------------------------------------------------------------
+// Espaços compartilhados: planejamento em grupo (casal, família, amigos).
+// Área totalmente separada das finanças pessoais — nada aqui entra no
+// Balanço, nas contas ou nos cartões. Só os membros do espaço veem os
+// itens, orçamentos e a poupança dele.
+// ---------------------------------------------------------------------------
+model SharedSpace {
+  id         String   @id @default(cuid())
+  name       String
+  ownerId    String
+  owner      User     @relation("SpaceOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  // Código de convite (ex.: ABCD-1234). Null = convite revogado.
+  inviteCode String?  @unique
+  // Data alvo do planejamento (ex.: dia do casamento). Opcional:
+  // com ela o app mostra a contagem regressiva e quanto guardar
+  // por mês (e por pessoa) para atingir o total pretendido.
+  targetDate DateTime?
+  createdAt  DateTime @default(now())
+  members       SpaceMember[]
+  items         SpaceItem[]
+  contributions SpaceContribution[]
+  tasks         SpaceTask[]
+}
+
+model SpaceMember {
+  id       String      @id @default(cuid())
+  spaceId  String
+  space    SharedSpace @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  joinedAt DateTime    @default(now())
+
+  @@unique([spaceId, userId])
+  @@index([userId])
+}
+
+// Item do planejamento (ex.: Buffet, Espaço): valor médio pretendido,
+// orçamentos recebidos para comparar e status da decisão.
+model SpaceItem {
+  id           String      @id @default(cuid())
+  spaceId      String
+  space        SharedSpace @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  name         String
+  targetAmount Float       @default(0)
+  // pesquisando | decidido | pago
+  status       String      @default("pesquisando")
+  createdAt    DateTime    @default(now())
+  quotes       SpaceQuote[]
+  payments     SpaceItemPayment[]
+
+  @@index([spaceId])
+}
+
+// Pagamento de um item (entrada, parcelas): quanto já foi pago e
+// quanto falta. Ao quitar o valor do item, o status vira "pago".
+model SpaceItemPayment {
+  id        String    @id @default(cuid())
+  itemId    String
+  item      SpaceItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount    Float
+  note      String    @default("")
+  createdAt DateTime  @default(now())
+
+  @@index([itemId, createdAt])
+}
+
+// Tarefa do planejamento (ex.: "Pedir orçamento do buffet"), com
+// responsável (um participante) e prazo opcionais.
+model SpaceTask {
+  id         String      @id @default(cuid())
+  spaceId    String
+  space      SharedSpace @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  title      String
+  assigneeId String?
+  assignee   User?       @relation("SpaceTaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  dueDate    DateTime?
+  done       Boolean     @default(false)
+  createdAt  DateTime    @default(now())
+
+  @@index([spaceId, done, createdAt])
+}
+
+model SpaceQuote {
+  id       String    @id @default(cuid())
+  itemId   String
+  item     SpaceItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  supplier String
+  amount   Float
+  chosen   Boolean   @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([itemId])
+}
+
+// Poupança do espaço: cada aporte registra quem guardou e quanto.
+model SpaceContribution {
+  id        String      @id @default(cuid())
+  spaceId   String
+  space     SharedSpace @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount    Float
+  note      String      @default("")
+  createdAt DateTime    @default(now())
+
+  @@index([spaceId, createdAt])
 }

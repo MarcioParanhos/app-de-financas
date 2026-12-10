@@ -1,0 +1,738 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import {
+  IconCalendarEvent, IconCashBanknoteHeart, IconCheck, IconChevronLeft,
+  IconCopy, IconCrown, IconDoorExit, IconListCheck, IconPencil, IconPlus,
+  IconReceipt, IconRefresh, IconTarget, IconTrash, IconUnlink,
+  IconUserPlus, IconUsers, IconX,
+} from "@tabler/icons-react";
+
+// Espaços compartilhados (casal, família, amigos): área separada das
+// finanças pessoais — nada aqui entra no Balanço. Só os membros veem
+// os itens, orçamentos e a poupança do espaço.
+
+type Any = any;
+const fmt = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const fitLine = (v: string, base: number, budget: number, min = 10) => ({
+  fontSize: Math.max(min, Math.min(base, budget / Math.max(1, v.length))),
+});
+const personName = (email: string, isMe: boolean) =>
+  isMe ? "Você" : (email.split("@")[0] || email);
+const dateLabel = (iso: string) =>
+  new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+const fullDate = (iso: string) =>
+  new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
+const dateInput = (iso?: string | null) => (iso ? String(iso).slice(0, 10) : "");
+
+// Contagem regressiva da data alvo + quanto guardar por mês/pessoa
+// para atingir o total pretendido, considerando o já guardado.
+const targetInfo = (space: Any, t: Any) => {
+  if (!space.targetDate) return null;
+  const target = new Date(space.targetDate);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const targetDay = new Date(target.getUTCFullYear(), target.getUTCMonth(), target.getUTCDate());
+  const days = Math.round((targetDay.getTime() - today.getTime()) / 86400000);
+  const months = Math.max(1, Math.round(days / 30.44));
+  const countdown =
+    days < 0 ? `data alvo passou há ${-days} ${-days === 1 ? "dia" : "dias"}`
+    : days === 0 ? "é hoje!"
+    : days === 1 ? "falta 1 dia"
+    : days <= 31 ? `faltam ${days} dias`
+    : `faltam ${months} ${months === 1 ? "mês" : "meses"}`;
+  const monthly = days > 0 && t.missing > 0 ? t.missing / months : 0;
+  return {
+    countdown,
+    monthly,
+    perPerson: monthly && space.members.length ? monthly / space.members.length : 0,
+  };
+};
+const STATUS: Any = {
+  pesquisando: { label: "Pesquisando", cls: "bg-[var(--accent-soft)] text-[var(--accent)]" },
+  decidido: { label: "Decidido", cls: "bg-[var(--teal-soft)] text-[var(--teal)]" },
+  pago: { label: "Pago", cls: "bg-[var(--teal)] text-[#04211d]" },
+};
+
+async function api(body?: Any, method = "POST") {
+  const r = await fetch("/api/spaces", {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "Erro inesperado");
+  return j;
+}
+
+// Total do planejamento: orçamento escolhido quando houver, senão o
+// valor médio pretendido de cada item.
+const spaceTotals = (space: Any) => {
+  const planned = space.items.reduce((s: number, i: Any) => {
+    const chosen = i.quotes.find((q: Any) => q.chosen);
+    return s + (chosen ? chosen.amount : i.targetAmount);
+  }, 0);
+  const saved = space.contributions.reduce((s: number, c: Any) => s + c.amount, 0);
+  return { planned, saved, missing: Math.max(0, planned - saved), pct: planned ? Math.min(100, (saved / planned) * 100) : 0 };
+};
+
+export default function Spaces({ askConfirm }: Any) {
+  const [spaces, setSpaces] = useState<Any[] | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [modal, setModal] = useState<string | null>(null);
+  const [form, setForm] = useState<Any>({});
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const load = useCallback(async () => {
+    try { setSpaces((await api(undefined, "GET")).spaces); }
+    catch (e: Any) { setError(e.message); setSpaces([]); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  const act = async (action: string, data: Any = {}, keepModal = false) => {
+    setBusy(true); setError("");
+    try {
+      const j = await api({ action, data });
+      setSpaces(j.spaces);
+      if (!keepModal) { setModal(null); setForm({}); }
+      if (action === "createSpace" || action === "joinSpace") {
+        const newest = j.spaces[j.spaces.length - 1];
+        if (newest) setSelectedId(newest.id);
+      }
+      if (action === "leaveSpace" || action === "deleteSpace") setSelectedId(null);
+      return true;
+    } catch (e: Any) { setError(e.message); return false; }
+    finally { setBusy(false); }
+  };
+
+  const open = (m: string, init: Any = {}) => { setForm(init); setError(""); setCopied(false); setModal(m); };
+  const F = (k: string) => ({ value: form[k] ?? "", onChange: (e: Any) => setForm({ ...form, [k]: e.target.value }) });
+  const space = spaces?.find((s) => s.id === selectedId) || null;
+
+  const confirmDelete = (title: string, message: string, action: string, data: Any) =>
+    askConfirm({ title, message, confirmLabel: "Excluir", danger: true, onConfirm: () => act(action, data) });
+
+  if (spaces === null) return <p className="py-10 text-center text-sm text-[var(--dim)]">Carregando espaços…</p>;
+
+  return (
+    <section className="space-y-4 lg:space-y-6">
+      {error && !modal && (
+        <p role="alert" className="rounded-2xl border border-[var(--danger)]/30 bg-red-500/10 px-4 py-3 text-sm leading-snug text-[var(--danger)]">{error}</p>
+      )}
+
+      {!space ? (
+        <>
+          <div className="flex min-h-[40px] flex-wrap items-center justify-between gap-x-2 gap-y-2 px-1 lg:px-0">
+            <h2 className="whitespace-nowrap text-[15px] font-bold leading-tight font-display sm:text-base lg:text-[22px]">Meus espaços</h2>
+            <div className="flex shrink-0 gap-2">
+              <button onClick={() => open("joinSpace")} className="inline-flex min-h-[38px] items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[var(--surface-2)] px-3 text-[12.5px] font-semibold font-display lg:min-h-[44px] lg:rounded-2xl lg:px-5 lg:text-sm">
+                <IconUserPlus size={15} />Entrar com código
+              </button>
+              <button onClick={() => open("createSpace")} className="inline-flex min-h-[38px] items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[var(--accent)] px-3 text-[12.5px] font-semibold text-[var(--on-accent)] font-display lg:min-h-[44px] lg:rounded-2xl lg:px-5 lg:text-sm">
+                <IconPlus size={14} />Novo espaço
+              </button>
+            </div>
+          </div>
+          <p className="px-1 text-sm leading-snug text-[var(--dim)] lg:px-0">
+            Planejamento em grupo: casal, família ou amigos. Área separada, sem entrar no seu Balanço.
+          </p>
+          {spaces.length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-[var(--border)] px-4 py-5 text-center text-sm leading-snug text-[var(--dim)] lg:rounded-3xl lg:bg-[var(--surface)]/60 lg:px-6 lg:py-10 lg:text-[15px]">
+              Crie um espaço, ex.: “Nosso casamento”, e convide quem vai planejar com você.
+            </p>
+          ) : (
+            <div className="space-y-3 lg:grid lg:grid-cols-2 lg:gap-6 lg:space-y-0">
+              {spaces.map((s) => {
+                const t = spaceTotals(s);
+                return (
+                  <button key={s.id} onClick={() => setSelectedId(s.id)} className="block w-full rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 text-left lg:rounded-[28px] lg:p-7 lg:desktop-card lg:transition-all lg:hover:-translate-y-0.5">
+                    <span className="flex items-center gap-3">
+                      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]"><IconUsers size={21} /></span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block overflow-hidden whitespace-nowrap font-bold leading-tight font-display lg:text-lg" style={fitLine(s.name, 16, 420, 12)}>{s.name}</span>
+                        <span className="mt-0.5 block overflow-hidden whitespace-nowrap text-xs text-[var(--dim)]" style={fitLine(`${s.members.length} participantes · ${s.items.length} itens${s.targetDate ? ` · ${targetInfo(s, t)?.countdown}` : ""}`, 12, 460, 10)}>
+                          {s.members.length} {s.members.length === 1 ? "participante" : "participantes"} · {s.items.length} {s.items.length === 1 ? "item" : "itens"}
+                          {s.targetDate ? ` · ${targetInfo(s, t)?.countdown}` : ""}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-right">
+                        <span className="block text-[11px] text-[var(--dim)]">guardado</span>
+                        <span className="block whitespace-nowrap font-extrabold text-[var(--teal)] font-display" style={fitLine(fmt(t.saved), 16, 220, 12)}>{fmt(t.saved)}</span>
+                      </span>
+                    </span>
+                    <span className="mt-4 block h-2.5 overflow-hidden rounded-full bg-[var(--accent-soft)]">
+                      <span className="block h-full rounded-full bg-[var(--teal)]" style={{ width: `${t.pct}%` }} />
+                    </span>
+                    <span className="mt-2 flex justify-between gap-2 text-xs text-[var(--dim)]">
+                      <span className="whitespace-nowrap">{Math.round(t.pct)}% do pretendido</span>
+                      <span className="whitespace-nowrap">pretendido: {fmt(t.planned)}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </>
+      ) : (
+        <SpaceDetail
+          space={space}
+          busy={busy}
+          onBack={() => setSelectedId(null)}
+          open={open}
+          act={act}
+          confirmDelete={confirmDelete}
+          askConfirm={askConfirm}
+        />
+      )}
+
+      {modal && (
+        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/55 p-4" onClick={() => setModal(null)}>
+          <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl lg:max-w-xl lg:rounded-[28px] lg:px-8 lg:pt-8" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-5 flex items-center justify-between gap-3">
+              <h2 className="min-w-0 overflow-hidden whitespace-nowrap font-bold font-display" style={fitLine(modalTitle(modal, form), 18, 560, 13)}>{modalTitle(modal, form)}</h2>
+              <button aria-label="Fechar" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)]" onClick={() => setModal(null)}><IconX size={19} /></button>
+            </div>
+            {error && <p role="alert" className="mb-4 rounded-2xl border border-[var(--danger)]/30 bg-red-500/10 px-4 py-3 text-sm leading-snug text-[var(--danger)]">{error}</p>}
+
+            {modal === "members" && space ? (
+              <MembersBody
+                space={space}
+                busy={busy}
+                copied={copied}
+                onCopy={async () => {
+                  try { await navigator.clipboard.writeText(space.inviteCode || ""); setCopied(true); } catch { setCopied(false); }
+                }}
+                act={act}
+                open={open}
+                askConfirm={askConfirm}
+                close={() => setModal(null)}
+              />
+            ) : (
+              <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); submitModal(modal, form, space, act); }}>
+                {modal === "createSpace" && (
+                  <>
+                    <div><label>Nome do espaço</label><input required autoFocus placeholder="Nosso casamento, Viagem em família…" {...F("name")} /></div>
+                    <div><label>Data alvo (opcional)</label><input type="date" {...F("targetDate")} /></div>
+                  </>
+                )}
+                {modal === "targetDate" && (
+                  <>
+                    <div><label>Data alvo do planejamento</label><input type="date" autoFocus {...F("targetDate")} /></div>
+                    <p className="text-xs leading-snug text-[var(--dim)]">
+                      Com a data, o espaço mostra a contagem regressiva e quanto guardar por mês. Deixe vazio para remover.
+                    </p>
+                  </>
+                )}
+                {modal === "task" && space && (
+                  <>
+                    <div><label>Tarefa</label><input required autoFocus placeholder="Pedir orçamento do buffet…" {...F("title")} /></div>
+                    <div>
+                      <label>Responsável</label>
+                      <div className="flex flex-wrap gap-2">
+                        <button type="button" aria-pressed={!form.assigneeId}
+                          onClick={() => setForm({ ...form, assigneeId: "" })}
+                          className={`min-h-[38px] whitespace-nowrap rounded-full px-3.5 text-[12.5px] font-semibold font-display ${!form.assigneeId ? "bg-[var(--accent)] text-[var(--on-accent)]" : "bg-[var(--surface-2)] text-[var(--dim)]"}`}>
+                          Ninguém
+                        </button>
+                        {space.members.map((m: Any) => (
+                          <button type="button" key={m.userId} aria-pressed={form.assigneeId === m.userId}
+                            onClick={() => setForm({ ...form, assigneeId: m.userId })}
+                            className={`min-h-[38px] max-w-full overflow-hidden whitespace-nowrap rounded-full px-3.5 text-[12.5px] font-semibold font-display ${form.assigneeId === m.userId ? "bg-[var(--accent)] text-[var(--on-accent)]" : "bg-[var(--surface-2)] text-[var(--dim)]"}`}
+                            style={fitLine(personName(m.email, m.isMe), 12.5, 260, 10)}>
+                            {personName(m.email, m.isMe)}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div><label>Prazo (opcional)</label><input type="date" {...F("dueDate")} /></div>
+                  </>
+                )}
+                {modal === "payment" && (
+                  <>
+                    <div><label>Valor pago (R$)</label><input required autoFocus type="number" step="0.01" min="0" {...F("amount")} /></div>
+                    <div><label>Observação (opcional)</label><input placeholder="Entrada, 1ª parcela…" {...F("note")} /></div>
+                  </>
+                )}
+                {modal === "joinSpace" && (
+                  <div><label>Código de convite</label><input required autoFocus placeholder="Ex.: ABCD-1234" className="uppercase" {...F("code")} /></div>
+                )}
+                {modal === "renameSpace" && (
+                  <div><label>Nome do espaço</label><input required autoFocus {...F("name")} /></div>
+                )}
+                {modal === "item" && (
+                  <>
+                    <div><label>Item do planejamento</label><input required autoFocus placeholder="Buffet, espaço, fotógrafo…" {...F("name")} /></div>
+                    <div><label>Valor médio pretendido (R$)</label><input type="number" step="0.01" min="0" placeholder="Ex.: 8000" {...F("targetAmount")} /></div>
+                    <div>
+                      <label>Status</label>
+                      <div className="grid grid-cols-3 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-1">
+                        {Object.entries(STATUS).map(([v, s]: Any) => (
+                          <button type="button" key={v} aria-pressed={(form.status || "pesquisando") === v}
+                            onClick={() => setForm({ ...form, status: v })}
+                            className={`min-w-0 whitespace-nowrap rounded-xl px-1 py-2.5 text-[12.5px] font-semibold font-display ${(form.status || "pesquisando") === v ? "bg-[var(--accent)] text-[var(--on-accent)]" : "text-[var(--dim)]"}`}>
+                            {s.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                )}
+                {modal === "quote" && (
+                  <>
+                    <div><label>Fornecedor</label><input required autoFocus placeholder="Nome de quem passou o orçamento" {...F("supplier")} /></div>
+                    <div><label>Valor do orçamento (R$)</label><input required type="number" step="0.01" min="0" {...F("amount")} /></div>
+                  </>
+                )}
+                {modal === "contribution" && (
+                  <>
+                    <div><label>Quanto você guardou (R$)</label><input required autoFocus type="number" step="0.01" min="0" {...F("amount")} /></div>
+                    <div><label>Observação (opcional)</label><input placeholder="Ex.: salário de dezembro" {...F("note")} /></div>
+                  </>
+                )}
+                <button disabled={busy} className="min-h-[44px] w-full whitespace-nowrap rounded-xl bg-[var(--accent)] py-2.5 text-sm font-semibold text-[var(--on-accent)] disabled:opacity-50 font-display">
+                  {busy ? "Salvando…" : modal === "joinSpace" ? "Entrar no espaço" : modal === "createSpace" ? "Criar espaço" : "Salvar"}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function modalTitle(modal: string, form: Any) {
+  if (modal === "item") return form.id ? `Editar ${form.name || "item"}` : "Novo item";
+  if (modal === "quote") return `Orçamento · ${form.itemName || "item"}`;
+  if (modal === "payment") return `Pagamento · ${form.itemName || "item"}`;
+  if (modal === "task") return form.id ? "Editar tarefa" : "Nova tarefa";
+  return ({
+    createSpace: "Novo espaço compartilhado",
+    joinSpace: "Entrar num espaço",
+    renameSpace: "Renomear espaço",
+    contribution: "Guardar na poupança",
+    targetDate: "Data alvo",
+    members: "Participantes e convite",
+  } as Any)[modal] || "Espaço";
+}
+
+function submitModal(modal: string, form: Any, space: Any, act: Any) {
+  if (modal === "createSpace") act("createSpace", { name: form.name, targetDate: form.targetDate });
+  else if (modal === "targetDate") act("setTargetDate", { spaceId: space.id, targetDate: form.targetDate });
+  else if (modal === "task") act(form.id ? "updateTask" : "createTask", { ...form, spaceId: space.id });
+  else if (modal === "payment") act("createItemPayment", { itemId: form.itemId, amount: form.amount, note: form.note });
+  else if (modal === "joinSpace") act("joinSpace", { code: form.code });
+  else if (modal === "renameSpace") act("renameSpace", { spaceId: space.id, name: form.name });
+  else if (modal === "item") act(form.id ? "updateItem" : "createItem", { ...form, spaceId: space.id });
+  else if (modal === "quote") act("createQuote", { itemId: form.itemId, supplier: form.supplier, amount: form.amount });
+  else if (modal === "contribution") act("createContribution", { spaceId: space.id, amount: form.amount, note: form.note });
+}
+
+function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm }: Any) {
+  const t = spaceTotals(space);
+  const perPerson = space.members.map((m: Any) => ({
+    ...m,
+    total: space.contributions.filter((c: Any) => c.userId === m.userId).reduce((s: number, c: Any) => s + c.amount, 0),
+  }));
+
+  return (
+    <>
+      <div className="flex items-center gap-2 px-1 lg:px-0">
+        <button onClick={onBack} aria-label="Voltar para meus espaços" className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--dim)]">
+          <IconChevronLeft size={19} />
+        </button>
+        <div className="min-w-0 flex-1">
+          <h2 className="overflow-hidden whitespace-nowrap font-bold leading-tight font-display lg:text-[22px]" style={fitLine(space.name, 17, 520, 12)}>{space.name}</h2>
+          <p className="mt-0.5 whitespace-nowrap text-xs text-[var(--dim)]">
+            {space.members.length} {space.members.length === 1 ? "participante" : "participantes"} · fora do Balanço
+          </p>
+        </div>
+        <button onClick={() => open("members")} className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--surface-2)] px-3 text-[12.5px] font-semibold font-display lg:min-h-[44px] lg:rounded-2xl lg:px-5 lg:text-sm">
+          <IconUsers size={15} />Participantes
+        </button>
+      </div>
+
+      <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 lg:rounded-[28px] lg:p-7 lg:desktop-card">
+        <div className="grid grid-cols-3 gap-2 text-center lg:gap-4">
+          {[["Pretendido", t.planned, ""], ["Guardado", t.saved, "text-[var(--teal)]"], ["Falta", t.missing, "text-[var(--accent)]"]].map(([label, v, cls]: Any) => (
+            <div key={label} className="min-w-0 overflow-hidden rounded-2xl bg-[var(--surface-2)] px-2 py-3 lg:rounded-3xl lg:px-6 lg:py-5">
+              <div className="whitespace-nowrap text-[11px] text-[var(--dim)] lg:text-xs lg:uppercase lg:tracking-[0.14em]">{label}</div>
+              <div className={`mt-0.5 whitespace-nowrap font-extrabold font-display lg:text-[21px] ${cls}`} style={fitLine(fmt(v), 15, 240, 11)}>{fmt(v)}</div>
+            </div>
+          ))}
+        </div>
+        <div className="mt-4 h-3 overflow-hidden rounded-full bg-[var(--accent-soft)] lg:h-3.5">
+          <div className="h-full rounded-full bg-[var(--teal)]" style={{ width: `${t.pct}%` }} />
+        </div>
+        <p className="mt-2 overflow-hidden whitespace-nowrap text-xs text-[var(--dim)]" style={fitLine(`${Math.round(t.pct)}% do total pretendido já guardado na poupança do espaço`, 12, 560, 10)}>
+          {Math.round(t.pct)}% do total pretendido já guardado na poupança do espaço
+        </p>
+        {(() => {
+          const ti = targetInfo(space, t);
+          return ti ? (
+            <div className="mt-4 flex items-center gap-3 rounded-2xl bg-[var(--accent-soft)] px-4 py-3.5">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-[var(--surface)] text-[var(--accent)]">
+                <IconTarget size={20} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block overflow-hidden whitespace-nowrap text-sm font-bold leading-tight font-display" style={fitLine(`Data alvo: ${fullDate(space.targetDate)} · ${ti.countdown}`, 14, 520, 11)}>
+                  Data alvo: {fullDate(space.targetDate)} · {ti.countdown}
+                </span>
+                <span className="mt-0.5 block overflow-hidden whitespace-nowrap text-xs leading-tight text-[var(--dim)]" style={fitLine(t.missing <= 0 ? "Total pretendido já guardado" : ti.monthly ? `Guardar ${fmt(ti.monthly)}/mês · ${fmt(ti.perPerson)} por pessoa` : "Falta guardar o restante até lá", 12, 520, 10)}>
+                  {t.missing <= 0
+                    ? "Total pretendido já guardado"
+                    : ti.monthly
+                      ? <>Guardar <strong className="text-[var(--accent)]">{fmt(ti.monthly)}/mês</strong> · {fmt(ti.perPerson)} por pessoa</>
+                      : "Falta guardar o restante até lá"}
+                </span>
+              </span>
+              <button aria-label="Editar data alvo" onClick={() => open("targetDate", { targetDate: dateInput(space.targetDate) })}
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[var(--dim)] active:bg-[var(--surface)]">
+                <IconPencil size={15} />
+              </button>
+            </div>
+          ) : (
+            <button onClick={() => open("targetDate", { targetDate: "" })}
+              className="mt-4 inline-flex min-h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--surface-2)] px-3.5 text-[12.5px] font-semibold font-display">
+              <IconCalendarEvent size={15} />Definir data alvo
+            </button>
+          );
+        })()}
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-start lg:gap-6">
+        <div className="space-y-4 lg:space-y-6">
+        {/* Poupança do espaço */}
+        <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 lg:rounded-[28px] lg:p-7 lg:desktop-card">
+          <div className="mb-3 flex min-h-[40px] flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <h3 className="flex items-center gap-2 whitespace-nowrap text-[15px] font-bold font-display lg:text-xl">
+              <IconCashBanknoteHeart size={20} className="shrink-0 text-[var(--teal)]" />Poupança do espaço
+            </h3>
+            <button onClick={() => open("contribution")} className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[var(--accent)] px-3 text-[12.5px] font-semibold text-[var(--on-accent)] font-display lg:min-h-[44px] lg:rounded-2xl lg:px-5 lg:text-sm">
+              <IconPlus size={14} />Guardar
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {perPerson.map((p: Any) => (
+              <span key={p.userId} className="inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--teal-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--teal)]">
+                <span className="overflow-hidden" style={fitLine(personName(p.email, p.isMe), 12, 180, 10)}>{personName(p.email, p.isMe)}</span>
+                · {fmt(p.total)}
+              </span>
+            ))}
+          </div>
+          <div className="mt-4 space-y-2">
+            {space.contributions.length === 0 ? (
+              <p className="rounded-2xl border border-dashed border-[var(--border)] px-4 py-4 text-center text-sm leading-snug text-[var(--dim)]">
+                Ninguém guardou ainda. Registrem aqui o que forem juntando.
+              </p>
+            ) : space.contributions.slice(0, 8).map((c: Any) => (
+              <div key={c.id} className="flex items-center gap-2.5 rounded-2xl bg-[var(--surface-2)] px-3.5 py-2.5">
+                <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--teal-soft)] font-bold text-[var(--teal)] font-display">
+                  {personName(c.email, c.isMe).charAt(0).toUpperCase()}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block overflow-hidden whitespace-nowrap text-sm font-semibold leading-tight" style={fitLine(personName(c.email, c.isMe), 14, 300, 11)}>{personName(c.email, c.isMe)}</span>
+                  <span className="block overflow-hidden whitespace-nowrap text-xs leading-tight text-[var(--dim)]" style={fitLine(`${dateLabel(c.createdAt)}${c.note ? ` · ${c.note}` : ""}`, 12, 340, 10)}>
+                    {dateLabel(c.createdAt)}{c.note ? ` · ${c.note}` : ""}
+                  </span>
+                </span>
+                <span className="shrink-0 whitespace-nowrap font-bold text-[var(--teal)] font-display" style={fitLine(fmt(c.amount), 14, 200, 11)}>{fmt(c.amount)}</span>
+                {(c.isMe || space.isOwner) && (
+                  <button aria-label="Excluir aporte" disabled={busy}
+                    onClick={() => confirmDelete("Excluir aporte?", `${fmt(c.amount)} de ${personName(c.email, c.isMe)} sairá da poupança do espaço.`, "deleteContribution", { id: c.id })}
+                    className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[var(--dim)] active:bg-[var(--surface)]">
+                    <IconTrash size={15} />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Tarefas do planejamento */}
+        <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 lg:rounded-[28px] lg:p-7 lg:desktop-card">
+          <div className="mb-3 flex min-h-[40px] flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <h3 className="flex items-center gap-2 whitespace-nowrap text-[15px] font-bold font-display lg:text-xl">
+              <IconListCheck size={20} className="shrink-0 text-[var(--accent)]" />Tarefas
+              {space.tasks.length > 0 && (
+                <span className="whitespace-nowrap text-xs font-semibold text-[var(--dim)]">
+                  {space.tasks.filter((x: Any) => x.done).length} de {space.tasks.length} feitas
+                </span>
+              )}
+            </h3>
+            <button onClick={() => open("task", { assigneeId: "", dueDate: "" })} className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[var(--accent)] px-3 text-[12.5px] font-semibold text-[var(--on-accent)] font-display lg:min-h-[44px] lg:rounded-2xl lg:px-5 lg:text-sm">
+              <IconPlus size={14} />Nova tarefa
+            </button>
+          </div>
+          <div className="space-y-2">
+            {space.tasks.length === 0 ? (
+              <p className="rounded-2xl border border-dashed border-[var(--border)] px-4 py-4 text-center text-sm leading-snug text-[var(--dim)]">
+                Nenhuma tarefa ainda. Ex.: “Pedir orçamento do buffet”.
+              </p>
+            ) : space.tasks.map((task: Any) => {
+              const overdue = !task.done && task.dueDate && new Date(task.dueDate).getTime() < Date.now() - 86400000;
+              const sub = [
+                task.assigneeEmail ? personName(task.assigneeEmail, task.assigneeIsMe) : "sem responsável",
+                task.dueDate ? `prazo ${fullDate(task.dueDate)}` : null,
+              ].filter(Boolean).join(" · ");
+              return (
+                <div key={task.id} className="flex items-center gap-2.5 rounded-2xl bg-[var(--surface-2)] px-3.5 py-2.5">
+                  <button aria-label={task.done ? "Desmarcar tarefa" : "Marcar tarefa como feita"} disabled={busy}
+                    onClick={() => act("toggleTask", { id: task.id }, true)}
+                    className={`grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 ${task.done ? "border-[var(--teal)] bg-[var(--teal)] text-[#04211d]" : "border-[var(--dim)]/50 text-transparent"}`}>
+                    <IconCheck size={15} stroke={3} />
+                  </button>
+                  <span className="min-w-0 flex-1">
+                    <span className={`block overflow-hidden whitespace-nowrap text-sm font-semibold leading-tight ${task.done ? "text-[var(--dim)] line-through" : ""}`} style={fitLine(task.title, 14, 380, 11)}>{task.title}</span>
+                    <span className={`block overflow-hidden whitespace-nowrap text-xs leading-tight ${overdue ? "font-semibold text-[var(--danger)]" : "text-[var(--dim)]"}`} style={fitLine(overdue ? `${sub} · atrasada` : sub, 12, 380, 10)}>
+                      {sub}{overdue ? " · atrasada" : ""}
+                    </span>
+                  </span>
+                  <button aria-label={`Editar ${task.title}`}
+                    onClick={() => open("task", { id: task.id, title: task.title, assigneeId: task.assigneeId || "", dueDate: dateInput(task.dueDate) })}
+                    className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[var(--dim)] active:bg-[var(--surface)]">
+                    <IconPencil size={15} />
+                  </button>
+                  <button aria-label={`Excluir ${task.title}`} disabled={busy}
+                    onClick={() => confirmDelete("Excluir tarefa?", `“${task.title}” sairá do espaço.`, "deleteTask", { id: task.id })}
+                    className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[var(--dim)] active:bg-[var(--surface)]">
+                    <IconTrash size={15} />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        </div>
+
+        {/* Itens do planejamento */}
+        <div className="space-y-3 lg:space-y-4">
+          <div className="flex min-h-[40px] flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 lg:px-0">
+            <h3 className="whitespace-nowrap text-[15px] font-bold font-display lg:text-xl">Itens do planejamento</h3>
+            <button onClick={() => open("item", { status: "pesquisando" })} className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[var(--accent)] px-3 text-[12.5px] font-semibold text-[var(--on-accent)] font-display lg:min-h-[44px] lg:rounded-2xl lg:px-5 lg:text-sm">
+              <IconPlus size={14} />Novo item
+            </button>
+          </div>
+          {space.items.length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-[var(--border)] px-4 py-5 text-center text-sm leading-snug text-[var(--dim)] lg:rounded-3xl lg:bg-[var(--surface)]/60 lg:py-8">
+              Adicione itens como buffet e espaço, com o valor que pretendem gastar.
+            </p>
+          ) : space.items.map((item: Any) => (
+            <ItemCard key={item.id} item={item} busy={busy} open={open} act={act} confirmDelete={confirmDelete} spaceIsOwner={space.isOwner} />
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}
+
+function ItemCard({ item, busy, open, act, confirmDelete, spaceIsOwner }: Any) {
+  const chosen = item.quotes.find((q: Any) => q.chosen);
+  const value = chosen ? chosen.amount : item.targetAmount;
+  const paid = (item.payments || []).reduce((sum: number, p: Any) => sum + p.amount, 0);
+  const settled = value > 0 && paid >= value - 0.005;
+  const st = STATUS[settled ? "pago" : item.status] || STATUS.pesquisando;
+  return (
+    <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 lg:rounded-[28px] lg:p-6 lg:desktop-card">
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="overflow-hidden whitespace-nowrap font-bold leading-tight font-display lg:text-lg" style={fitLine(item.name, 16, 420, 12)}>{item.name}</p>
+          <p className="mt-1 whitespace-nowrap text-sm text-[var(--dim)]" style={fitLine(`pretendem gastar ${fmt(item.targetAmount)}`, 13, 380, 11)}>
+            pretendem gastar <strong className="text-[var(--text)]">{fmt(item.targetAmount)}</strong>
+          </p>
+        </div>
+        <span className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold ${st.cls}`}>{st.label}</span>
+        <button aria-label={`Editar ${item.name}`}
+          onClick={() => open("item", { id: item.id, name: item.name, targetAmount: item.targetAmount, status: item.status })}
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[var(--dim)] active:bg-[var(--surface-2)]">
+          <IconPencil size={15} />
+        </button>
+        <button aria-label={`Excluir ${item.name}`} disabled={busy}
+          onClick={() => confirmDelete("Excluir item?", `“${item.name}” e os orçamentos dele sairão do espaço.`, "deleteItem", { id: item.id })}
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[var(--dim)] active:bg-[var(--surface-2)]">
+          <IconTrash size={15} />
+        </button>
+      </div>
+
+      <div className="mt-3.5 space-y-2">
+        {item.quotes.length === 0 ? (
+          <p className="whitespace-nowrap text-xs text-[var(--dim)]">Nenhum orçamento ainda.</p>
+        ) : item.quotes.map((q: Any) => {
+          const diff = q.amount - item.targetAmount;
+          return (
+            <div key={q.id} className={`flex items-center gap-2 rounded-2xl px-3.5 py-2.5 ${q.chosen ? "bg-[var(--teal-soft)] ring-1 ring-[var(--teal)]/40" : "bg-[var(--surface-2)]"}`}>
+              <span className="min-w-0 flex-1">
+                <span className="block overflow-hidden whitespace-nowrap text-sm font-semibold leading-tight" style={fitLine(q.supplier, 14, 320, 11)}>{q.supplier}</span>
+                <span className={`block overflow-hidden whitespace-nowrap text-xs leading-tight ${diff <= 0 ? "text-[var(--teal)]" : "text-[var(--accent)]"}`} style={fitLine(diff === 0 ? "no valor pretendido" : diff < 0 ? `${fmt(-diff)} abaixo do pretendido` : `${fmt(diff)} acima do pretendido`, 12, 300, 9.5)}>
+                  {diff === 0 ? "no valor pretendido" : diff < 0 ? `${fmt(-diff)} abaixo do pretendido` : `${fmt(diff)} acima do pretendido`}
+                </span>
+              </span>
+              <span className="shrink-0 whitespace-nowrap font-bold font-display" style={fitLine(fmt(q.amount), 14, 200, 11)}>{fmt(q.amount)}</span>
+              <button disabled={busy} onClick={() => act("chooseQuote", { id: q.id }, true)}
+                className={`inline-flex min-h-[34px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-xs font-bold font-display ${q.chosen ? "bg-[var(--teal)] text-[#04211d]" : "bg-[var(--surface)] text-[var(--dim)]"}`}>
+                {q.chosen && <IconCheck size={13} stroke={3} />}{q.chosen ? "Escolhido" : "Escolher"}
+              </button>
+              <button aria-label={`Excluir orçamento de ${q.supplier}`} disabled={busy}
+                onClick={() => confirmDelete("Excluir orçamento?", `O orçamento de “${q.supplier}” sairá deste item.`, "deleteQuote", { id: q.id })}
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[var(--dim)] active:bg-[var(--surface)]">
+                <IconTrash size={14} />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+      {/* Pagamentos parciais (entrada, parcelas) */}
+      <div className="mt-4 border-t border-[var(--border)] pt-3.5">
+        <div className="flex items-center justify-between gap-2">
+          <p className="flex min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap text-xs font-bold font-display" style={fitLine(`Pagamentos · pago ${fmt(paid)} de ${fmt(value)}`, 12, 420, 10)}>
+            <IconReceipt size={15} className="shrink-0 text-[var(--teal)]" />
+            Pago {fmt(paid)} de {fmt(value)}
+          </p>
+          <span className={`shrink-0 whitespace-nowrap text-xs font-semibold ${settled ? "text-[var(--teal)]" : "text-[var(--accent)]"}`}>
+            {settled ? "quitado" : `falta ${fmt(Math.max(0, value - paid))}`}
+          </span>
+        </div>
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--accent-soft)]">
+          <div className="h-full rounded-full bg-[var(--teal)]" style={{ width: `${value ? Math.min(100, (paid / value) * 100) : 0}%` }} />
+        </div>
+        {(item.payments || []).length > 0 && (
+          <div className="mt-2.5 space-y-1.5">
+            {item.payments.map((pay: Any) => (
+              <div key={pay.id} className="flex items-center gap-2 rounded-xl bg-[var(--surface-2)] px-3 py-2">
+                <span className="min-w-0 flex-1 overflow-hidden whitespace-nowrap text-xs leading-tight text-[var(--dim)]" style={fitLine(`${dateLabel(pay.createdAt)} · ${personName(pay.email, pay.isMe)}${pay.note ? ` · ${pay.note}` : ""}`, 12, 380, 10)}>
+                  {dateLabel(pay.createdAt)} · {personName(pay.email, pay.isMe)}{pay.note ? ` · ${pay.note}` : ""}
+                </span>
+                <span className="shrink-0 whitespace-nowrap text-xs font-bold text-[var(--teal)] font-display">{fmt(pay.amount)}</span>
+                {(pay.isMe || spaceIsOwner) && (
+                  <button aria-label="Excluir pagamento" disabled={busy}
+                    onClick={() => confirmDelete("Excluir pagamento?", `${fmt(pay.amount)} sairá dos pagamentos de “${item.name}”.`, "deleteItemPayment", { id: pay.id })}
+                    className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-[var(--dim)] active:bg-[var(--surface)]">
+                    <IconTrash size={13} />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button onClick={() => open("quote", { itemId: item.id, itemName: item.name })}
+          className="inline-flex min-h-[38px] items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[var(--surface-2)] px-3.5 text-[12.5px] font-semibold font-display">
+          <IconPlus size={14} />Adicionar orçamento
+        </button>
+        <button onClick={() => open("payment", { itemId: item.id, itemName: item.name })}
+          className="inline-flex min-h-[38px] items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[var(--teal-soft)] px-3.5 text-[12.5px] font-semibold text-[var(--teal)] font-display">
+          <IconPlus size={14} />Registrar pagamento
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function MembersBody({ space, busy, copied, onCopy, act, open, askConfirm, close }: Any) {
+  return (
+    <div className="space-y-5">
+      {space.isOwner && (
+        <div className="rounded-2xl bg-[var(--surface-2)] px-4 py-4">
+          <p className="whitespace-nowrap text-sm font-bold font-display">Convidar para o espaço</p>
+          {space.inviteCode ? (
+            <>
+              <div className="mt-3 flex items-center gap-2">
+                <span className="min-w-0 flex-1 overflow-hidden whitespace-nowrap rounded-xl bg-[var(--bg)] px-4 py-3 text-center text-lg font-extrabold tracking-[0.14em] font-display">{space.inviteCode}</span>
+                <button onClick={onCopy} className="inline-flex min-h-[46px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-[var(--accent)] px-3.5 text-sm font-semibold text-[var(--on-accent)] font-display">
+                  {copied ? <IconCheck size={16} stroke={3} /> : <IconCopy size={16} />}{copied ? "Copiado" : "Copiar"}
+                </button>
+              </div>
+              <p className="mt-2.5 text-xs leading-snug text-[var(--dim)]">
+                Quem tiver o código entra no espaço e vê só os itens daqui. As finanças pessoais de cada um continuam privadas.
+              </p>
+              <div className="mt-3 flex gap-2">
+                <button disabled={busy} onClick={() => act("regenerateCode", { spaceId: space.id }, true)}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--surface)] px-3 text-xs font-semibold font-display">
+                  <IconRefresh size={14} />Gerar novo código
+                </button>
+                <button disabled={busy} onClick={() => act("revokeCode", { spaceId: space.id }, true)}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--danger)] font-display">
+                  <IconUnlink size={14} />Revogar
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="mt-2 text-sm leading-snug text-[var(--dim)]">O convite está revogado. Gere um código para convidar.</p>
+              <button disabled={busy} onClick={() => act("regenerateCode", { spaceId: space.id }, true)}
+                className="mt-3 inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--on-accent)] font-display">
+                <IconRefresh size={15} />Gerar código
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
+      <div>
+        <p className="mb-2 whitespace-nowrap text-sm font-bold font-display">Quem participa</p>
+        <div className="space-y-2">
+          {space.members.map((m: Any) => (
+            <div key={m.id} className="flex items-center gap-2.5 rounded-2xl bg-[var(--surface-2)] px-3.5 py-2.5">
+              <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--accent-soft)] font-bold text-[var(--accent)] font-display">
+                {personName(m.email, m.isMe).charAt(0).toUpperCase()}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-1.5 overflow-hidden whitespace-nowrap text-sm font-semibold leading-tight" style={fitLine(personName(m.email, m.isMe), 14, 320, 11)}>
+                  {personName(m.email, m.isMe)}
+                  {m.isOwner && <IconCrown size={14} className="shrink-0 text-[var(--accent)]" />}
+                </span>
+                <span className="block overflow-hidden whitespace-nowrap text-xs leading-tight text-[var(--dim)]" style={fitLine(m.email, 12, 380, 10)}>{m.email}</span>
+              </span>
+              {space.isOwner && !m.isOwner && (
+                <button disabled={busy}
+                  onClick={() => askConfirm({
+                    title: "Remover participante?",
+                    message: `${personName(m.email, false)} não verá mais os itens deste espaço.`,
+                    confirmLabel: "Remover", danger: true,
+                    onConfirm: () => act("removeMember", { spaceId: space.id, userId: m.userId }, true),
+                  })}
+                  className="shrink-0 whitespace-nowrap rounded-full bg-[var(--surface)] px-3 py-2 text-xs font-semibold text-[var(--danger)] font-display">
+                  Remover
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="space-y-2 border-t border-[var(--border)] pt-4">
+        {space.isOwner ? (
+          <>
+            <button onClick={() => open("renameSpace", { name: space.name })}
+              className="flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[var(--surface-2)] px-3 text-sm font-semibold font-display">
+              <IconPencil size={16} />Renomear espaço
+            </button>
+            <button disabled={busy}
+              onClick={() => askConfirm({
+                title: "Excluir espaço?",
+                message: `“${space.name}”, os itens, orçamentos e a poupança sairão para todos os participantes.`,
+                confirmLabel: "Excluir", danger: true,
+                onConfirm: async () => { close(); await act("deleteSpace", { spaceId: space.id }); },
+              })}
+              className="flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-red-500/10 px-3 text-sm font-semibold text-[var(--danger)] font-display">
+              <IconTrash size={16} />Excluir espaço
+            </button>
+          </>
+        ) : (
+          <button disabled={busy}
+            onClick={() => askConfirm({
+              title: "Sair do espaço?",
+              message: `Você não verá mais os itens de “${space.name}”. Para voltar, precisará do código de convite.`,
+              confirmLabel: "Sair", danger: true,
+              onConfirm: async () => { close(); await act("leaveSpace", { spaceId: space.id }); },
+            })}
+            className="flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-red-500/10 px-3 text-sm font-semibold text-[var(--danger)] font-display">
+            <IconDoorExit size={16} />Sair do espaço
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
