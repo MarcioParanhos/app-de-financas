@@ -696,21 +696,23 @@ export default function LandingPage() {
             {SPACE_SHOTS.map((shot) => (
               <PhoneShot key={shot.src} {...shot} className="max-w-[250px]" />
             ))}
-            <div className="flex w-full max-w-[250px] flex-col items-center justify-center rounded-[1.9rem] bg-gradient-to-br from-[#ff7a1a] to-[#0d9488] p-7 text-center text-white shadow-[0_30px_60px_-25px_rgba(0,0,0,0.55)]">
-              <span className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15">
+            {/* Card final na mesma proporção dos celulares da grade (sem esticar
+                até a altura da legenda) e botão sempre em uma linha só. */}
+            <div className="flex aspect-[520/1005] w-full max-w-[250px] flex-col items-center justify-center self-start rounded-[1.9rem] bg-gradient-to-br from-[#ff7a1a] to-[#0d9488] p-3.5 text-center text-white shadow-[0_30px_60px_-25px_rgba(0,0,0,0.55)] sm:p-5 lg:p-7">
+              <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white/15 lg:h-14 lg:w-14">
                 <IconUsers size={28} />
               </span>
-              <p className="font-display mt-5 text-xl font-extrabold leading-snug">
+              <p className="font-display mt-4 text-base font-extrabold leading-snug lg:mt-5 lg:text-xl">
                 Pronto para planejar juntos?
               </p>
-              <p className="mt-2.5 text-sm leading-relaxed text-white/90">
+              <p className="mt-2.5 text-xs leading-relaxed text-white/90 lg:text-sm">
                 Crie seu espaço, convide quem vai participar e comecem a juntar.
               </p>
               <a
                 href={APP_URL}
-                className="font-display mt-6 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-extrabold text-[#c24e02] transition hover:-translate-y-0.5"
+                className="font-display mt-5 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-white px-2.5 py-2.5 text-[10px] font-extrabold text-[#c24e02] transition hover:-translate-y-0.5 sm:gap-2 sm:px-5 sm:py-3 sm:text-sm lg:mt-6"
               >
-                Criar meu espaço <IconArrowRight size={16} />
+                Criar meu espaço <IconArrowRight size={16} className="shrink-0" />
               </a>
             </div>
           </div>
