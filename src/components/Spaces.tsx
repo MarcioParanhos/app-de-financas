@@ -163,15 +163,15 @@ export default function Spaces({ askConfirm }: Any) {
                     <span className="flex items-center gap-3">
                       <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]"><IconUsers size={21} /></span>
                       <span className="min-w-0 flex-1">
-                        <span className="block overflow-hidden whitespace-nowrap font-bold leading-tight font-display lg:text-lg" style={fitLine(s.name, 16, 420, 12)}>{s.name}</span>
-                        <span className="mt-0.5 block overflow-hidden whitespace-nowrap text-xs text-[var(--dim)]" style={fitLine(`${s.members.length} participantes · ${s.items.length} itens${s.targetDate ? ` · ${targetInfo(s, t)?.countdown}` : ""}`, 12, 460, 10)}>
+                        <span className="block overflow-hidden whitespace-nowrap font-bold leading-tight font-display lg:text-lg" style={fitRow(s.name, 16, 330, 10)}>{s.name}</span>
+                        <span className="mt-0.5 block overflow-hidden whitespace-nowrap text-xs text-[var(--dim)]" style={fitRow(`${s.members.length} participantes · ${s.items.length} itens${s.targetDate ? ` · ${targetInfo(s, t)?.countdown}` : ""}`, 12, 330, 8)}>
                           {s.members.length} {s.members.length === 1 ? "participante" : "participantes"} · {s.items.length} {s.items.length === 1 ? "item" : "itens"}
                           {s.targetDate ? ` · ${targetInfo(s, t)?.countdown}` : ""}
                         </span>
                       </span>
                       <span className="shrink-0 text-right">
                         <span className="block text-[11px] text-[var(--dim)]">guardado</span>
-                        <span className="block whitespace-nowrap font-extrabold text-[var(--teal)] font-display" style={fitLine(fmt(t.saved), 16, 220, 12)}>{fmt(t.saved)}</span>
+                        <span className="block whitespace-nowrap font-extrabold text-[var(--teal)] font-display" style={fitRow(fmt(t.saved), 16, 190, 11)}>{fmt(t.saved)}</span>
                       </span>
                     </span>
                     <span className="mt-4 block h-2.5 overflow-hidden rounded-full bg-[var(--accent-soft)]">
@@ -179,7 +179,7 @@ export default function Spaces({ askConfirm }: Any) {
                     </span>
                     <span className="mt-2 flex justify-between gap-2 text-xs text-[var(--dim)]">
                       <span className="whitespace-nowrap">{Math.round(t.pct)}% do pretendido</span>
-                      <span className="whitespace-nowrap">pretendido: {fmt(t.planned)}</span>
+                      <span className="whitespace-nowrap" style={fitRow(`pretendido: ${fmt(t.planned)}`, 12, 320, 9)}>pretendido: {fmt(t.planned)}</span>
                     </span>
                   </button>
                 );
@@ -519,12 +519,12 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
                 return (
                   <div key={i.id} className="flex min-w-0 items-center gap-2 rounded-2xl bg-[var(--surface-2)] px-3 py-2.5">
                     <span className="min-w-0 flex-1">
-                      <span className="block overflow-hidden whitespace-nowrap text-sm font-semibold leading-tight" style={fitLine(i.name, 14, 260, 11)}>{i.name}</span>
-                      <span className="block overflow-hidden whitespace-nowrap text-xs leading-tight text-[var(--dim)]" style={fitLine(chosen ? `orçamento escolhido · ${chosen.supplier}` : `${i.quotes.length} ${i.quotes.length === 1 ? "orçamento" : "orçamentos"}`, 12, 260, 10)}>
+                      <span className="block overflow-hidden whitespace-nowrap text-sm font-semibold leading-tight" style={fitRow(i.name, 14, 280, 9)}>{i.name}</span>
+                      <span className="block overflow-hidden whitespace-nowrap text-xs leading-tight text-[var(--dim)]" style={fitRow(chosen ? `orçamento escolhido · ${chosen.supplier}` : `${i.quotes.length} ${i.quotes.length === 1 ? "orçamento" : "orçamentos"}`, 12, 280, 8)}>
                         {chosen ? `orçamento escolhido · ${chosen.supplier}` : `${i.quotes.length} ${i.quotes.length === 1 ? "orçamento" : "orçamentos"}`}
                       </span>
                     </span>
-                    <span className="shrink-0 whitespace-nowrap text-sm font-bold font-display" style={fitLine(fmt(chosen ? chosen.amount : i.targetAmount), 13, 180, 11)}>{fmt(chosen ? chosen.amount : i.targetAmount)}</span>
+                    <span className="shrink-0 whitespace-nowrap text-sm font-bold font-display" style={fitRow(fmt(chosen ? chosen.amount : i.targetAmount), 13, 165, 10.5)}>{fmt(chosen ? chosen.amount : i.targetAmount)}</span>
                     <span className={`shrink-0 whitespace-nowrap rounded-full px-2 py-1 text-[10.5px] font-bold ${st.cls}`}>{st.label}</span>
                   </div>
                 );
@@ -549,8 +549,8 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
                 <div key={task.id} className="flex min-w-0 items-center gap-2.5 rounded-2xl bg-[var(--surface-2)] px-3 py-2.5">
                   <span aria-hidden className="h-6 w-6 shrink-0 rounded-full border-2 border-[var(--dim)]/50" />
                   <span className="min-w-0 flex-1">
-                    <span className="block overflow-hidden whitespace-nowrap text-sm font-semibold leading-tight" style={fitLine(task.title, 14, 300, 11)}>{task.title}</span>
-                    <span className="block overflow-hidden whitespace-nowrap text-xs leading-tight text-[var(--dim)]" style={fitLine(`${task.assigneeEmail ? personName(task.assigneeEmail, task.assigneeIsMe) : "sem responsável"}${task.dueDate ? ` · prazo ${fullDate(task.dueDate)}` : ""}`, 12, 300, 10)}>
+                    <span className="block overflow-hidden whitespace-nowrap text-sm font-semibold leading-tight" style={fitRow(task.title, 14, 450, 9.5)}>{task.title}</span>
+                    <span className="block overflow-hidden whitespace-nowrap text-xs leading-tight text-[var(--dim)]" style={fitRow(`${task.assigneeEmail ? personName(task.assigneeEmail, task.assigneeIsMe) : "sem responsável"}${task.dueDate ? ` · prazo ${fullDate(task.dueDate)}` : ""}`, 12, 450, 8.5)}>
                       {task.assigneeEmail ? personName(task.assigneeEmail, task.assigneeIsMe) : "sem responsável"}{task.dueDate ? ` · prazo ${fullDate(task.dueDate)}` : ""}
                     </span>
                   </span>
@@ -577,7 +577,7 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
           <div className="flex flex-wrap gap-2">
             {perPerson.map((p: Any) => (
               <span key={p.userId} className="inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--teal-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--teal)]">
-                <span className="overflow-hidden" style={fitLine(personName(p.email, p.isMe), 12, 180, 10)}>{personName(p.email, p.isMe)}</span>
+                <span className="overflow-hidden" style={fitRow(personName(p.email, p.isMe), 12, 320, 9)}>{personName(p.email, p.isMe)}</span>
                 · {fmt(p.total)}
               </span>
             ))}
@@ -593,12 +593,12 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
                   {personName(c.email, c.isMe).charAt(0).toUpperCase()}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block overflow-hidden whitespace-nowrap text-sm font-semibold leading-tight" style={fitLine(personName(c.email, c.isMe), 14, 240, 11)}>{personName(c.email, c.isMe)}</span>
-                  <span className="block overflow-hidden whitespace-nowrap text-xs leading-tight text-[var(--dim)]" style={fitLine(`${dateLabel(c.createdAt)}${c.note ? ` · ${c.note}` : ""}`, 12, 260, 10)}>
+                  <span className="block overflow-hidden whitespace-nowrap text-sm font-semibold leading-tight" style={fitRow(personName(c.email, c.isMe), 14, 340, 9.5)}>{personName(c.email, c.isMe)}</span>
+                  <span className="block overflow-hidden whitespace-nowrap text-xs leading-tight text-[var(--dim)]" style={fitRow(`${dateLabel(c.createdAt)}${c.note ? ` · ${c.note}` : ""}`, 12, 340, 8.5)}>
                     {dateLabel(c.createdAt)}{c.note ? ` · ${c.note}` : ""}
                   </span>
                 </span>
-                <span className="shrink-0 whitespace-nowrap font-bold text-[var(--teal)] font-display" style={fitLine(fmt(c.amount), 14, 200, 11)}>{fmt(c.amount)}</span>
+                <span className="shrink-0 whitespace-nowrap font-bold text-[var(--teal)] font-display" style={fitRow(fmt(c.amount), 14, 175, 10.5)}>{fmt(c.amount)}</span>
                 {(c.isMe || space.isOwner) && (
                   <SpaceMenu title="aporte" deleteDisabled={busy}
                     onDelete={() => confirmDelete("Excluir aporte?", `${fmt(c.amount)} de ${personName(c.email, c.isMe)} sairá da poupança do espaço.`, "deleteContribution", { id: c.id })} />
@@ -644,8 +644,8 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
                     <IconCheck size={15} stroke={3} />
                   </button>
                   <span className="min-w-0 flex-1">
-                    <span className={`block overflow-hidden whitespace-nowrap text-sm font-semibold leading-tight ${task.done ? "text-[var(--dim)] line-through" : ""}`} style={fitLine(task.title, 14, 270, 11)}>{task.title}</span>
-                    <span className={`block overflow-hidden whitespace-nowrap text-xs leading-tight ${overdue ? "font-semibold text-[var(--danger)]" : "text-[var(--dim)]"}`} style={fitLine(overdue ? `${sub} · atrasada` : sub, 12, 270, 10)}>
+                    <span className={`block overflow-hidden whitespace-nowrap text-sm font-semibold leading-tight ${task.done ? "text-[var(--dim)] line-through" : ""}`} style={fitRow(task.title, 14, 390, 9.5)}>{task.title}</span>
+                    <span className={`block overflow-hidden whitespace-nowrap text-xs leading-tight ${overdue ? "font-semibold text-[var(--danger)]" : "text-[var(--dim)]"}`} style={fitRow(overdue ? `${sub} · atrasada` : sub, 12, 390, 8.5)}>
                       {sub}{overdue ? " · atrasada" : ""}
                     </span>
                   </span>
