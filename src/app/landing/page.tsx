@@ -12,6 +12,7 @@ import {
   IconListCheck,
   IconLock,
   IconReceipt,
+  IconShoppingCart,
   IconSparkles,
   IconTarget,
   IconTrendingUp,
@@ -22,7 +23,7 @@ import {
 export const metadata: Metadata = {
   title: "MyFinzy — suas finanças do mês, sem complicação",
   description:
-    "Contas, cartões, metas e investimentos num só lugar, direto no celular. Veja quanto entra, quanto sai e quanto você guarda no mês — e baixe o PDF completo quando quiser.",
+    "Contas fixas e variáveis, cartões, metas e investimentos num só lugar. Veja quanto entra, quanto sai, onde você mais gasta e quanto guarda no mês.",
 };
 
 const APP_URL = "https://app.myfinzy.com.br";
@@ -49,19 +50,19 @@ const MOBILE_SHOTS = [
   {
     src: "/landing/mobile-balanco.svg",
     title: "Balanço",
-    caption: "A sobra do mês e os próximos vencimentos, num relance.",
+    caption: "A sobra do mês, onde você mais gasta e os próximos vencimentos.",
     alt: "Tela de Balanço do MyFinzy no celular, com a sobra prevista do mês",
   },
   {
     src: "/landing/mobile-contas.svg",
-    title: "Contas do mês",
-    caption: "Total, pago e falta sempre visíveis. Toque para marcar como paga.",
-    alt: "Tela de Contas do MyFinzy no celular, com total, pago e falta",
+    title: "Fixas e variáveis",
+    caption: "Contas do mês numa aba, gastos do dia a dia na outra — tudo no Balanço.",
+    alt: "Tela de Contas do MyFinzy no celular, com as abas Fixas e Variáveis",
   },
   {
     src: "/landing/mobile-cartoes.svg",
     title: "Cartões",
-    caption: "Fatura e parcelamentos sob controle, parcela a parcela.",
+    caption: "Visual de cartão de verdade, editável: nome, banco, cor e limite.",
     alt: "Tela de Cartões do MyFinzy no celular, com a fatura do mês",
   },
   {
@@ -75,6 +76,28 @@ const MOBILE_SHOTS = [
     title: "Receitas",
     caption: "Salário e rendas extras somados num relance.",
     alt: "Tela de Receitas do MyFinzy no celular, com o total do mês",
+  },
+];
+
+// Prints reais do app de mercado (conta de teste), em public/landing/.
+const MARKET_SHOTS = [
+  {
+    src: "/landing/mercado-lista.svg",
+    title: "Monte sua lista",
+    caption: "Itens, quantidades e preços, com o total estimado sempre visível.",
+    alt: "Tela do app de mercado com a lista de compras e o total estimado",
+  },
+  {
+    src: "/landing/mercado-editar.svg",
+    title: "Preço de cada item",
+    caption: "Informe o preço digitando ou pela foto da etiqueta da prateleira.",
+    alt: "Tela de editar item do app de mercado, com quantidade e preço unitário",
+  },
+  {
+    src: "/landing/mercado-conectar.svg",
+    title: "Conecte ao MyFinzy",
+    caption: "Gere um código no menu da lista e cole no MyFinzy, uma única vez.",
+    alt: "Menu do app de mercado com a opção Conectar ao MyFinzy",
   },
 ];
 
@@ -116,14 +139,14 @@ function PhoneShot({
 const DESKTOP_SHOTS = [
   {
     src: "/landing/desktop-contas.svg",
-    title: "Contas do mês",
-    caption: "Total, pago e falta sempre visíveis, com o progresso de pagamentos.",
+    title: "Fixas e variáveis",
+    caption: "Abas separadas para contas fixas e gastos do dia a dia, somando no Balanço.",
     alt: "Tela de Contas do MyFinzy no computador, com total, pago, falta e progresso de pagamentos",
   },
   {
     src: "/landing/desktop-cartoes.svg",
     title: "Cartões",
-    caption: "Fatura, vencimento e parcelamentos de cada cartão, sem susto no fim do mês.",
+    caption: "Cartões com visual novo e edição de nome, banco, cor, limite e datas.",
     alt: "Tela de Cartões do MyFinzy no computador, com a fatura do mês em destaque",
   },
   {
@@ -198,8 +221,23 @@ const PAINS = [
 const FEATURES = [
   {
     icon: IconListCheck,
-    title: "Contas fixas e variáveis",
-    text: "Aluguel, energia, internet, mercado… Marque como paga com um toque e veja o que ainda falta no mês.",
+    title: "Fixas e variáveis, em abas",
+    text: "Aluguel e energia numa aba; pão, carne e gastos do dia a dia na outra. As duas somam no Balanço.",
+  },
+  {
+    icon: IconChartBar,
+    title: "Onde você mais gasta",
+    text: "Ranking das categorias do mês, com valor e porcentagem, para enxergar o maior gasto num relance.",
+  },
+  {
+    icon: IconShoppingCart,
+    title: "Integração com o mercado",
+    text: "Opcional: o total da sua lista de compras entra sozinho nos gastos variáveis. Sem conectar, lance manualmente.",
+  },
+  {
+    icon: IconCreditCard,
+    title: "Cartões do seu jeito",
+    text: "Visual de cartão de verdade, com edição de nome, banco, cor, limite, vencimento e fechamento.",
   },
   {
     icon: IconTarget,
@@ -224,7 +262,7 @@ const FEATURES = [
   {
     icon: IconUserCheck,
     title: "Conta só sua",
-    text: "Cada pessoa cria a própria conta com e-mail e senha e enxerga apenas as próprias finanças.",
+    text: "Login moderno, com mostrar senha, e cada pessoa enxergando apenas as próprias finanças.",
   },
 ];
 
@@ -258,6 +296,10 @@ const FAQS = [
   {
     q: "Outra pessoa consegue ver minhas finanças?",
     a: "Não. Cada pessoa cria a própria conta com e-mail e senha e enxerga apenas as próprias informações.",
+  },
+  {
+    q: "Preciso usar o app de mercado?",
+    a: "Não, a integração é opcional. Se conectar, o total da lista entra sozinho nos gastos variáveis; se não quiser, é só lançar o valor do mercado manualmente, como qualquer gasto do dia a dia.",
   },
   {
     q: "Como começo?",
@@ -331,6 +373,9 @@ export default function LandingPage() {
               <a href="#telas" className="transition hover:text-white">
                 O app
               </a>
+              <a href="#mercado" className="transition hover:text-white">
+                Mercado
+              </a>
               <a href="#desktop" className="transition hover:text-white">
                 No computador
               </a>
@@ -364,8 +409,8 @@ export default function LandingPage() {
                 </span>
               </h1>
               <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-[#c9cdd6] lg:mx-0">
-                Contas, cartões, parcelamentos, metas e investimentos num só lugar. O MyFinzy mostra quanto
-                entra, quanto sai e quanto você guarda, direto no seu celular.
+                Contas fixas e variáveis, cartões, metas e investimentos num só lugar. O MyFinzy mostra quanto
+                entra, quanto sai, onde você mais gasta e quanto você guarda.
               </p>
               <div className="mt-9 flex flex-col items-center gap-3 sm:flex-row sm:justify-center lg:justify-start">
                 <a
@@ -419,7 +464,7 @@ export default function LandingPage() {
       {/* Faixa de benefícios */}
       <section className="bg-gradient-to-r from-[#e85d04] via-[#ff7a1a] to-[#0d9488] text-white">
         <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-center gap-x-8 gap-y-2 px-5 py-4 text-center">
-          {["Contas do mês", "Cartões e parcelamentos", "Alertas de vencimento", "Metas", "Investimentos", "PDF completo"].map(
+          {["Fixas e variáveis", "Onde você mais gasta", "Cartões editáveis", "App de mercado integrado", "Metas e investimentos", "PDF completo"].map(
             (item) => (
               <span key={item} className="font-display flex items-center gap-2 text-sm font-bold">
                 <IconCheck size={16} stroke={3} /> {item}
@@ -484,6 +529,47 @@ export default function LandingPage() {
         </div>
       </section>
 
+
+      {/* Integração com o app de mercado */}
+      <section id="mercado" className="mx-auto w-full max-w-7xl px-5 py-20">
+        <div className="grid items-center gap-12 lg:grid-cols-[0.95fr_1.05fr]">
+          <div className="text-center lg:text-left">
+            <p className="font-display text-xs font-extrabold uppercase tracking-[0.22em]" style={{ color: "var(--teal)" }}>
+              Novidade · opcional
+            </p>
+            <h2 className="font-display mt-3 text-3xl font-extrabold leading-tight sm:text-4xl">
+              O mercado entra sozinho nos seus gastos
+            </h2>
+            <p className="mt-4 text-base leading-relaxed sm:text-lg" style={{ color: "var(--dim)" }}>
+              Use nosso app de lista de compras e conecte ao MyFinzy: o total da lista vira gasto variável
+              automaticamente e se atualiza sem duplicar, somando no Balanço.
+            </p>
+            <ul className="mx-auto mt-7 max-w-md space-y-3 text-left lg:mx-0">
+              {[
+                "Gere o código no app de mercado e cole no MyFinzy, uma vez só",
+                "Total da lista sempre atualizado nos gastos variáveis",
+                "Não quer conectar? Lance o mercado manualmente, sem forçar nada",
+              ].map((item) => (
+                <li key={item} className="flex items-start gap-2.5 font-medium">
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0d9488] text-white">
+                    <IconCheck size={12} stroke={3.5} />
+                  </span>
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="grid grid-cols-3 justify-items-center gap-x-4 gap-y-10 sm:gap-x-6">
+            {MARKET_SHOTS.map((shot) => (
+              <PhoneShot key={shot.src} {...shot} className="max-w-[230px]" />
+            ))}
+          </div>
+        </div>
+        <p className="mt-12 text-center text-xs" style={{ color: "var(--dim)" }}>
+          Telas reais do app de mercado, com dados de uma conta de teste.
+        </p>
+      </section>
+
       {/* Telas desktop */}
       <section
         id="desktop"
@@ -543,7 +629,7 @@ export default function LandingPage() {
                 <h3 className="font-display mt-5 text-2xl font-extrabold">Balanço do mês, sem conta de cabeça</h3>
                 <p className="mt-3 leading-relaxed text-[#c9cdd6]">
                   Quanto entra, quanto sai e quanto você guarda, em caixinhas simples de entender — com a
-                  porcentagem da renda já comprometida e os próximos vencimentos logo abaixo.
+                  porcentagem da renda já comprometida, o ranking de onde você mais gasta e os próximos vencimentos.
                 </p>
               </div>
               <div className="rounded-3xl bg-[#1a1d22] p-5">
@@ -575,8 +661,8 @@ export default function LandingPage() {
             </span>
             <h3 className="font-display mt-5 text-2xl font-extrabold">Cartões e parcelamentos</h3>
             <p className="mt-3 leading-relaxed text-white/85">
-              Informe a fatura de cada cartão e registre as compras parceladas: cada parcela cai sozinha na
-              fatura do mês certo.
+              Cartões com cara de cartão de verdade, editáveis no nome, banco, cor e limite. Cada parcela
+              cai sozinha na fatura do mês certo.
             </p>
             <div className="mt-6 space-y-2.5 text-sm font-semibold">
               <p className="flex items-center justify-between rounded-2xl bg-black/25 px-4 py-3">
