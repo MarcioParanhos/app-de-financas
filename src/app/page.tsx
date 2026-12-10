@@ -41,6 +41,7 @@ export default function Page() {
   const [installHelp, setInstallHelp] = useState("");
   const [pdfBusy, setPdfBusy] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [contasKind, setContasKind] = useState<"fixed" | "variable">("fixed");
 
   useEffect(() => {
     const saved = localStorage.getItem("financas-theme");
@@ -76,7 +77,7 @@ export default function Page() {
       const parcelTotal = parcels.reduce((s: number, p: Any) => s + p.value, 0);
       return { card: c, bill, parcels, total: (bill?.amount || 0) + parcelTotal, paid: !!bill?.paid };
     });
-    const expenses = data.expenses.filter((e: Any) => e.active && (e.kind === "fixed" || e.month === month)).map((e: Any) => ({ ...e, paid: !!e.payments.find((p: Any) => p.month === month && p.paid) }));
+    const expenses = data.expenses.filter((e: Any) => e.active && (e.kind === "fixed" || e.month === month)).map((e: Any) => ({ ...e, paid: e.kind === "variable" || !!e.payments.find((p: Any) => p.month === month && p.paid) }));
     const investments = data.investments.filter((i: Any) => i.active && monthDiff(i.startMonth, month) >= 0).map((i: Any) => ({ ...i, done: !!i.contributions.find((c: Any) => c.month === month && c.done) }));
     const billsTotal = cardRows.reduce((s: number, r: Any) => s + r.total, 0);
     const expTotal = expenses.reduce((s: number, e: Any) => s + e.amount, 0);
@@ -87,7 +88,7 @@ export default function Page() {
     const today = new Date(); const isCurrent = month === monthKey();
     const due = [
       ...cardRows.filter((r: Any) => r.total > 0 && !r.paid).map((r: Any) => ({ name: `Fatura ${r.card.name}`, amount: r.total, day: r.card.dueDay })),
-      ...expenses.filter((e: Any) => !e.paid && e.dueDay).map((e: Any) => ({ name: e.name, amount: e.amount, day: e.dueDay })),
+      ...expenses.filter((e: Any) => e.kind === "fixed" && !e.paid && e.dueDay).map((e: Any) => ({ name: e.name, amount: e.amount, day: e.dueDay })),
     ].sort((a, b) => a.day - b.day).map(d => ({ ...d, status: !isCurrent ? "" : d.day < today.getDate() ? "atrasado" : d.day === today.getDate() ? "vence hoje" : d.day - today.getDate() <= 3 ? "falta pouco" : "" }));
     return { incomes, incomeTotal, cardRows, expenses, investments, billsTotal, expTotal, investPlanned, investDone, out, paid, remaining: incomeTotal - out - investPlanned, due };
   }, [data, month]);
@@ -159,7 +160,7 @@ export default function Page() {
         <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--accent)]">MyFinzy · <span className="capitalize">{monthLabel(month)}</span></p>
           <h1 className="mt-1 truncate text-[28px] font-extrabold leading-none tracking-tight font-display">{{ balanco: "Balanço", contas: "Contas", cartoes: "Cartões", metas: "Metas", investir: "Investir", receitas: "Receitas" }[tab]}</h1>
-          <p className="mt-1.5 truncate text-sm text-[var(--dim)]">{{ balanco: "Acompanhe sua sobra, pagamentos e próximos vencimentos.", contas: "Gerencie gastos fixos e variáveis e marque o que já foi pago.", cartoes: "Faturas, parcelamentos e vencimentos dos seus cartões.", metas: "Acompanhe o progresso dos seus objetivos.", investir: "Aportes mensais e saldo das suas reservas.", receitas: "Salário e rendas extras que entram no mês." }[tab]}</p>
+          <p className="mt-1.5 truncate text-sm text-[var(--dim)]">{{ balanco: "Acompanhe sua sobra, pagamentos e próximos vencimentos.", contas: "Contas fixas e gastos variáveis do dia a dia, separados em abas.", cartoes: "Faturas, parcelamentos e vencimentos dos seus cartões.", metas: "Acompanhe o progresso dos seus objetivos.", investir: "Aportes mensais e saldo das suas reservas.", receitas: "Salário e rendas extras que entram no mês." }[tab]}</p>
         </div>
       </div>
       <div className="sticky top-3 z-40 mb-5 flex items-center justify-between gap-2 rounded-3xl border border-[var(--border)] bg-[var(--surface)]/95 p-2 shadow-sm backdrop-blur lg:top-6 lg:-mt-[72px] lg:mb-8 lg:ml-auto lg:w-[440px] lg:rounded-2xl lg:p-2.5 lg:shadow-[0_16px_36px_-28px_rgba(0,0,0,0.55)]">
@@ -200,29 +201,50 @@ export default function Page() {
           </Card>
         </section>}
 
-        {tab === "contas" && <section className="space-y-3 lg:space-y-6">
-          <SectionHeader title="Contas do mês" action={<AddBtn label="Novo gasto" onClick={() => open("expense", { kind: "fixed", category: "Contas da casa", month })} />} />
-          {calc.expenses.length > 0 && <div className="grid grid-cols-3 gap-2 lg:gap-4">
-            {[["Total", calc.expenses.reduce((s: number, e: Any) => s + e.amount, 0), ""], ["Pago", calc.expenses.filter((e: Any) => e.paid).reduce((s: number, e: Any) => s + e.amount, 0), "text-[var(--teal)]"], ["Falta", calc.expenses.filter((e: Any) => !e.paid).reduce((s: number, e: Any) => s + e.amount, 0), "text-[var(--accent)]"]].map(([label, v, cls]: Any) => (
-              <div key={label} className="min-w-0 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 lg:rounded-[28px] lg:px-7 lg:py-6 lg:desktop-card lg:desktop-stat"><div className="whitespace-nowrap text-[11px] uppercase tracking-wide lg:text-xs lg:tracking-[0.14em] text-[var(--dim)]">{label}</div><div className={`whitespace-nowrap font-bold font-display ${cls}`} style={fit(fmt(v), 15)}>{fmt(v)}</div></div>
+        {tab === "contas" && (() => {
+          const fixed = calc.expenses.filter((e: Any) => e.kind === "fixed");
+          const variable = calc.expenses.filter((e: Any) => e.kind === "variable");
+          const list = contasKind === "fixed" ? fixed : variable;
+          const sum = (rows: Any[], f: (e: Any) => boolean = () => true) => rows.filter(f).reduce((acc: number, e: Any) => acc + e.amount, 0);
+          return <section className="space-y-3 lg:space-y-6">
+          <SectionHeader title="Contas do mês" action={contasKind === "fixed"
+            ? <AddBtn label="Nova fixa" onClick={() => open("expense", { kind: "fixed", category: "Contas da casa", month })} />
+            : <AddBtn label="Novo gasto" onClick={() => open("expense", { kind: "variable", category: "Mercado", month })} />} />
+          <div role="tablist" aria-label="Tipo de gasto" className="grid grid-cols-2 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1 lg:max-w-xl lg:rounded-3xl lg:p-1.5">
+            {([["fixed", `Fixas (${fixed.length})`], ["variable", `Variáveis (${variable.length})`]] as const).map(([kind, label]) => (
+              <button type="button" role="tab" aria-selected={contasKind === kind} key={kind} onClick={() => setContasKind(kind)}
+                className={`min-h-[42px] min-w-0 whitespace-nowrap rounded-xl px-2 py-2.5 text-sm font-semibold font-display lg:min-h-[48px] lg:rounded-2xl lg:text-[15px] ${contasKind === kind ? "bg-[var(--accent)] text-[var(--on-accent)] shadow-sm" : "text-[var(--dim)]"}`}>{label}</button>
             ))}
-          </div>}
-          <div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0 2xl:grid-cols-3">
-            {calc.expenses.map((e: Any) => (
-              <Row key={e.id} title={e.name} sub={`${e.category} · ${e.kind === "fixed" ? "fixo" : "variável"}${e.dueDay ? ` · dia ${e.dueDay}` : ""}`} subDesktop={`${e.category}${e.dueDay ? ` · dia ${e.dueDay}` : ""}`} value={fmt(e.amount)} paid={e.paid} onToggle={() => post("toggleExpensePaid", { expenseId: e.id, month })} onEdit={() => open("expense", { id: e.id, name: e.name, amount: e.amount, kind: e.kind, category: e.category, dueDay: e.dueDay ?? "", month: e.month || month })} onDelete={() => del("expense", e.id)} />
-            ))}
-            {calc.expenses.length === 0 && <Empty text="Nenhuma conta neste mês ainda." />}
           </div>
-          {calc.expenses.length > 0 && <div className="hidden rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-7 lg:block lg:desktop-card">
+          {contasKind === "fixed" ? <>
+            {fixed.length > 0 && <div className="grid grid-cols-3 gap-2 lg:gap-4">
+              {[["Total", sum(fixed), ""], ["Pago", sum(fixed, (e: Any) => e.paid), "text-[var(--teal)]"], ["Falta", sum(fixed, (e: Any) => !e.paid), "text-[var(--accent)]"]].map(([label, v, cls]: Any) => (
+                <div key={label} className="min-w-0 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 lg:rounded-[28px] lg:px-7 lg:py-6 lg:desktop-card lg:desktop-stat"><div className="whitespace-nowrap text-[11px] uppercase tracking-wide lg:text-xs lg:tracking-[0.14em] text-[var(--dim)]">{label}</div><div className={`whitespace-nowrap font-bold font-display ${cls}`} style={fit(fmt(v), 15)}>{fmt(v)}</div></div>
+              ))}
+            </div>}
+          </> : (
+            <div className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 lg:rounded-[28px] lg:px-7 lg:py-6 lg:desktop-card lg:desktop-stat">
+              <span className="whitespace-nowrap text-[11px] uppercase tracking-wide text-[var(--dim)] lg:text-xs lg:tracking-[0.14em]">Total dos variáveis</span>
+              <span className="whitespace-nowrap font-bold text-[var(--accent)] font-display" style={fit(fmt(sum(variable)), 17)}>{fmt(sum(variable))}</span>
+            </div>
+          )}
+          <div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0 2xl:grid-cols-3">
+            {list.map((e: Any) => contasKind === "fixed"
+              ? <Row key={e.id} title={e.name} sub={`${e.category}${e.dueDay ? ` · dia ${e.dueDay}` : ""}`} value={fmt(e.amount)} paid={e.paid} onToggle={() => post("toggleExpensePaid", { expenseId: e.id, month })} onEdit={() => open("expense", { id: e.id, name: e.name, amount: e.amount, kind: e.kind, category: e.category, dueDay: e.dueDay ?? "", month: e.month || month })} onDelete={() => del("expense", e.id)} />
+              : <Row key={e.id} title={e.name} sub={e.category} value={fmt(e.amount)} onEdit={() => open("expense", { id: e.id, name: e.name, amount: e.amount, kind: e.kind, category: e.category, dueDay: e.dueDay ?? "", month: e.month || month })} onDelete={() => del("expense", e.id)} />
+            )}
+            {list.length === 0 && <Empty text={contasKind === "fixed" ? "Nenhuma conta fixa neste mês ainda." : "Nenhum gasto variável neste mês. Ex.: pão, carne, mercado…"} />}
+          </div>
+          {contasKind === "fixed" && fixed.length > 0 && <div className="hidden rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-7 lg:block lg:desktop-card">
             <div className="flex items-end justify-between gap-6">
               <div><p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--dim)]">Progresso de pagamentos</p>
-              <p className="mt-2 text-lg font-bold font-display">{calc.expenses.filter((e: Any) => e.paid).length} de {calc.expenses.length} contas pagas</p>
-              <p className="mt-1 text-sm text-[var(--dim)]">{calc.expenses.filter((e: Any) => !e.paid).length === 0 ? "Tudo pago neste mês. 🎉" : `Ainda faltam ${calc.expenses.filter((e: Any) => !e.paid).length} conta(s) para pagar.`}</p></div>
-              <div className="shrink-0 text-right"><div className="text-3xl font-extrabold text-[var(--teal)] font-display">{calc.expenses.reduce((s: number, e: Any) => s + e.amount, 0) ? Math.round((calc.expenses.filter((e: Any) => e.paid).reduce((s: number, e: Any) => s + e.amount, 0) / calc.expenses.reduce((s: number, e: Any) => s + e.amount, 0)) * 100) : 0}%</div><div className="text-xs text-[var(--dim)]">do total pago</div></div>
+              <p className="mt-2 text-lg font-bold font-display">{fixed.filter((e: Any) => e.paid).length} de {fixed.length} contas fixas pagas</p>
+              <p className="mt-1 text-sm text-[var(--dim)]">{fixed.filter((e: Any) => !e.paid).length === 0 ? "Tudo pago neste mês. 🎉" : `Ainda faltam ${fixed.filter((e: Any) => !e.paid).length} conta(s) fixa(s) para pagar.`}</p></div>
+              <div className="shrink-0 text-right"><div className="text-3xl font-extrabold text-[var(--teal)] font-display">{sum(fixed) ? Math.round((sum(fixed, (e: Any) => e.paid) / sum(fixed)) * 100) : 0}%</div><div className="text-xs text-[var(--dim)]">do total fixo pago</div></div>
             </div>
-            <div className="mt-5 h-3 overflow-hidden rounded-full bg-[var(--accent-soft)]"><div className="h-full rounded-full bg-[var(--teal)]" style={{ width: `${calc.expenses.reduce((s: number, e: Any) => s + e.amount, 0) ? Math.min(100, (calc.expenses.filter((e: Any) => e.paid).reduce((s: number, e: Any) => s + e.amount, 0) / calc.expenses.reduce((s: number, e: Any) => s + e.amount, 0)) * 100) : 0}%` }} /></div>
+            <div className="mt-5 h-3 overflow-hidden rounded-full bg-[var(--accent-soft)]"><div className="h-full rounded-full bg-[var(--teal)]" style={{ width: `${sum(fixed) ? Math.min(100, (sum(fixed, (e: Any) => e.paid) / sum(fixed)) * 100) : 0}%` }} /></div>
           </div>}
-        </section>}
+        </section>; })()}
 
         {tab === "cartoes" && <section className="space-y-4 lg:space-y-6">
           <SectionHeader title="Meus cartões" action={<AddBtn label="Novo cartão" onClick={() => open("card", { color: "#0f766e", dueDay: 10 })} />} />
@@ -339,11 +361,11 @@ export default function Page() {
       {modal && (
         <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/55 p-4" onClick={() => setModal(null)}>
           <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-5 pt-5 lg:max-w-xl lg:rounded-[28px] lg:px-8 lg:pt-8 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl" onClick={e => e.stopPropagation()}>
-            <div className="mb-5 flex items-center justify-between gap-3"><h2 className="min-w-0 truncate text-lg font-bold font-display">{form.id && modal === "income" ? "Editar receita" : form.id && modal === "expense" ? "Editar gasto" : ({ income: "Nova receita", card: "Novo cartão", bill: "Informar fatura", installment: "Nova compra parcelada", expense: "Novo gasto", goal: "Nova meta", investment: "Novo investimento", adjustGoal: "Guardar / retirar", adjustInvestment: "Aporte / resgate" } as Any)[modal]}</h2>
+            <div className="mb-5 flex items-center justify-between gap-3"><h2 className="min-w-0 truncate text-lg font-bold font-display">{form.id && modal === "income" ? "Editar receita" : form.id && modal === "expense" ? "Editar gasto" : ({ income: "Nova receita", card: "Novo cartão", bill: "Informar fatura", installment: "Nova compra parcelada", expense: form.kind === "variable" ? "Novo gasto variável" : "Nova conta fixa", goal: "Nova meta", investment: "Novo investimento", adjustGoal: "Guardar / retirar", adjustInvestment: "Aporte / resgate" } as Any)[modal]}</h2>
               <button aria-label="Fechar" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)]" onClick={() => setModal(null)}><IconX size={19} /></button></div>
             <form className="space-y-4" onSubmit={e => { e.preventDefault();
               if (modal === "income") post(form.id ? "updateIncome" : "income", { ...form, recurring: form.recurring !== "nao" });
-              else if (modal === "expense" && form.id) post("updateExpense", form);
+              else if (modal === "expense") { setContasKind(form.kind === "variable" ? "variable" : "fixed"); post(form.id ? "updateExpense" : "expense", { ...form, month: form.month || month, dueDay: form.kind === "variable" ? "" : form.dueDay }); }
               else if (modal === "adjustGoal" || modal === "adjustInvestment") post(modal, form);
               else post(modal, form);
             }}>
@@ -351,7 +373,7 @@ export default function Page() {
               {modal === "card" && <><div><label>Nome do cartão</label><input required placeholder="Ourocard, Click…" {...F("name")} /></div><div><label>Banco</label><input placeholder="Banco do Brasil, Itaú, Nubank…" {...F("bank")} /></div><div className="grid grid-cols-2 gap-2"><div><label>Vencimento (dia)</label><input type="number" min="1" max="31" {...F("dueDay")} /></div><div><label>Fechamento (dia)</label><input type="number" min="1" max="31" {...F("closingDay")} /></div></div><div><label>Limite (R$, opcional)</label><input type="number" step="0.01" min="0" {...F("limit")} /></div><div><label>Cor</label><input type="color" className="h-11 p-1" {...F("color")} /></div></>}
               {modal === "bill" && <><p className="text-sm text-[var(--dim)]">Valor da fatura fora das parcelas cadastradas (as parcelas entram sozinhas).</p><div><label>Valor (R$)</label><input required type="number" step="0.01" min="0" {...F("amount")} /></div></>}
               {modal === "installment" && <><div><label>O que você parcelou</label><input required placeholder="Geladeira, celular…" {...F("name")} /></div><div><label>Valor total (R$)</label><input required type="number" step="0.01" min="0" {...F("total")} /></div><div className="grid grid-cols-2 gap-2"><div><label>Nº de parcelas</label><input required type="number" min="1" max="60" {...F("count")} /></div><div><label>Primeira parcela</label><input required type="month" {...F("startMonth")} /></div></div></>}
-              {modal === "expense" && <><div><label>Nome</label><input required placeholder="Aluguel, energia, mercado…" {...F("name")} /></div><div><label>Valor (R$)</label><input required type="number" step="0.01" min="0" {...F("amount")} /></div><div><label>Tipo</label><Segmented value={form.kind ?? "fixed"} onChange={(v: string) => set("kind", v)} options={[["fixed", "Fixo (todo mês)"], ["variable", "Variável (este mês)"]]} /></div><div><label>Vencimento (dia)</label><input type="number" min="1" max="31" {...F("dueDay")} /></div><div><label>Categoria</label><CustomSelect value={form.category ?? "Contas da casa"} onChange={(v: string) => set("category", v)} options={CATEGORIES} /></div></>}
+              {modal === "expense" && <><div><label>Nome</label><input required placeholder={form.kind === "variable" ? "Pão, carne, mercado…" : "Aluguel, energia, internet…"} {...F("name")} /></div><div><label>Valor (R$)</label><input required type="number" step="0.01" min="0" {...F("amount")} /></div>{form.id && <div><label>Tipo</label><Segmented value={form.kind ?? "fixed"} onChange={(v: string) => set("kind", v)} options={[["fixed", "Fixo (todo mês)"], ["variable", "Variável (este mês)"]]} /></div>}{form.kind !== "variable" && <div><label>Vencimento (dia)</label><input type="number" min="1" max="31" {...F("dueDay")} /></div>}<div><label>Categoria</label><CustomSelect value={form.category ?? (form.kind === "variable" ? "Mercado" : "Contas da casa")} onChange={(v: string) => set("category", v)} options={CATEGORIES} /></div>{form.kind === "variable" && <p className="text-sm leading-snug text-[var(--dim)]">Gasto já feito neste mês: entra no Balanço junto com as contas fixas, sem vencimento e sem marcar como pago.</p>}</>}
               {modal === "goal" && <><div><label>Nome da meta</label><input required placeholder="Reserva, viagem…" {...F("name")} /></div><div><label>Valor alvo (R$)</label><input required type="number" step="0.01" min="0" {...F("target")} /></div><div><label>Já guardado (R$)</label><input type="number" step="0.01" min="0" {...F("saved")} /></div><div><label>Prazo (mês, opcional)</label><input type="month" {...F("deadlineMonth")} /></div></>}
               {modal === "investment" && <><div><label>Nome</label><input required placeholder="Caixinha, Cofrinho…" {...F("name")} /></div><div><label>Banco</label><input placeholder="Nubank, Banco do Brasil…" {...F("bank")} /></div><div><label>Saldo atual (R$)</label><input type="number" step="0.01" min="0" {...F("balance")} /></div><div><label>Aporte mensal (R$)</label><input type="number" step="0.01" min="0" {...F("monthlyAmount")} /></div><div><label>Começando em</label><input required type="month" {...F("startMonth")} /></div></>}
               {(modal === "adjustGoal" || modal === "adjustInvestment") && <div><label>Valor (use negativo para retirar)</label><input required type="number" step="0.01" {...F("delta")} /></div>}
