@@ -146,15 +146,27 @@ function PhoneShot({
 const DESKTOP_SHOTS = [
   {
     src: "/landing/desktop-contas.svg",
-    title: "Fixas e variáveis",
-    caption: "Abas separadas para contas fixas e gastos do dia a dia, somando no Balanço.",
-    alt: "Tela de Contas do MyFinzy no computador, com total, pago, falta e progresso de pagamentos",
+    title: "Contas fixas",
+    caption: "Total, pago e falta do mês, com o progresso de pagamentos.",
+    alt: "Tela de Contas do MyFinzy no computador, na aba Fixas, com total, pago, falta e progresso de pagamentos",
+  },
+  {
+    src: "/landing/desktop-contas-variaveis.svg",
+    title: "Gastos variáveis",
+    caption: "O dia a dia separado das fixas, com o Mercado Conectado entrando sozinho.",
+    alt: "Tela de Contas do MyFinzy no computador, na aba Variáveis, com o Mercado Conectado",
   },
   {
     src: "/landing/desktop-cartoes.svg",
     title: "Cartões",
     caption: "Cartões com visual novo e edição de nome, banco, cor, limite e datas.",
     alt: "Tela de Cartões do MyFinzy no computador, com a fatura do mês em destaque",
+  },
+  {
+    src: "/landing/desktop-metas.svg",
+    title: "Metas",
+    caption: "Objetivo, quanto já guardou e o progresso geral num relance.",
+    alt: "Tela de Metas do MyFinzy no computador, com o progresso da meta e o resumo das metas",
   },
   {
     src: "/landing/desktop-investir.svg",
@@ -168,6 +180,12 @@ const DESKTOP_SHOTS = [
     caption: "Salário e rendas extras que entram no mês, somados num relance.",
     alt: "Tela de Receitas do MyFinzy no computador, com o total do mês",
   },
+  {
+    src: "/landing/desktop-configuracoes.svg",
+    title: "Configurações",
+    caption: "Troque e-mail e senha e gerencie a conexão com o app de mercado.",
+    alt: "Janela de Configurações do MyFinzy, com troca de e-mail e senha e o app de mercado conectado",
+  },
 ];
 
 // Print do desktop dentro de uma moldura de janela do navegador.
@@ -176,14 +194,16 @@ function DesktopShot({
   title,
   caption,
   alt,
+  className = "",
 }: {
   src: string;
   title: string;
   caption: string;
   alt: string;
+  className?: string;
 }) {
   return (
-    <figure className="group">
+    <figure className={`group ${className}`}>
       <div className="overflow-hidden rounded-[1.4rem] border border-white/10 bg-[#171a20] shadow-[0_35px_70px_-30px_rgba(0,0,0,0.75)] transition duration-300 group-hover:-translate-y-1.5">
         <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3">
           <span className="flex gap-1.5" aria-hidden="true">
@@ -592,13 +612,18 @@ export default function LandingPage() {
             <DesktopShot
               src="/landing/desktop-balanco.svg"
               title="Balanço do mês"
-              caption="A sobra prevista, quanto entra, quanto sai e quanto você guarda, com os próximos vencimentos logo abaixo."
-              alt="Tela de Balanço do MyFinzy no computador, com a sobra prevista do mês e os próximos vencimentos"
+              caption="A sobra prevista, quanto entra, quanto sai, quanto você guarda — e onde você mais gasta."
+              alt="Tela de Balanço do MyFinzy no computador, com a sobra prevista do mês e onde você mais gasta"
             />
           </div>
           <div className="mt-14 grid gap-x-8 gap-y-12 md:grid-cols-2">
-            {DESKTOP_SHOTS.map((shot) => (
-              <DesktopShot key={shot.src} {...shot} />
+            {DESKTOP_SHOTS.map((shot, i) => (
+              <DesktopShot
+                key={shot.src}
+                {...shot}
+                // A última tela (Configurações) é vertical: centralizada e contida.
+                className={i === DESKTOP_SHOTS.length - 1 ? "mx-auto w-full max-w-xl md:col-span-2" : ""}
+              />
             ))}
           </div>
           <p className="mt-12 text-center text-xs text-[#9aa0ab]">
