@@ -343,6 +343,16 @@ const FEATURES = [
     title: "Conta só sua",
     text: "Login moderno, com mostrar senha. Suas finanças pessoais continuam privadas, mesmo nos espaços compartilhados.",
   },
+  {
+    icon: IconBellRinging,
+    title: "Alertas de vencimento",
+    text: "O que está atrasado, vence hoje ou nos próximos dias aparece em destaque, para você não pagar juros à toa.",
+  },
+  {
+    icon: IconWallet,
+    title: "Receitas do mês",
+    text: "Salário e rendas extras registrados com o dia em que entram, somados num relance no seu Balanço.",
+  },
 ];
 
 const DIFFERENTIALS = [
@@ -818,11 +828,13 @@ export default function LandingPage() {
               </p>
             </div>
           </article>
+        </div>
 
+        <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map(({ icon: Icon, title, text }) => (
             <article
               key={title}
-              className={`group rounded-[1.8rem] border p-7 shadow-[0_18px_40px_-30px_rgba(27,29,33,0.45)] transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_28px_50px_-26px_rgba(27,29,33,0.5)] ${title === "Espaços compartilhados" ? "lg:col-span-3" : ""}`}
+              className="group h-full rounded-[1.8rem] border p-7 shadow-[0_18px_40px_-30px_rgba(27,29,33,0.45)] transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_28px_50px_-26px_rgba(27,29,33,0.5)]"
               style={{ background: "var(--surface)", borderColor: "var(--border)" }}
             >
               <span
