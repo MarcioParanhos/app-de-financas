@@ -750,12 +750,14 @@ function ItemCard({ item, busy, open, act, confirmDelete, spaceIsOwner }: Any) {
 
       {/* Pagamentos parciais (entrada, parcelas) */}
       <div className="mt-4 border-t border-[var(--border)] pt-3.5">
-        <div className="flex min-w-0 items-baseline justify-between gap-2">
-          <p className="flex min-w-0 items-center gap-1.5 whitespace-nowrap font-bold font-display" style={payFit}>
+        {/* items-center + leading-none nos dois lados: com items-baseline o
+            ícone (mais alto que o texto) desalinhava Pago de Falta/Quitado */}
+        <div className="flex min-w-0 items-center justify-between gap-2 font-bold leading-none font-display" style={payFit}>
+          <p className="flex min-w-0 items-center gap-1.5 whitespace-nowrap leading-none">
             <IconReceipt size={15} className="shrink-0 text-[var(--teal)]" />
-            <span className="overflow-hidden">{payLine}</span>
+            <span className="overflow-hidden leading-none">{payLine}</span>
           </p>
-          <span className={`shrink-0 whitespace-nowrap font-bold font-display ${settled ? "text-[var(--teal)]" : "text-[var(--accent)]"}`} style={payFit}>
+          <span className={`shrink-0 whitespace-nowrap leading-none ${settled ? "text-[var(--teal)]" : "text-[var(--accent)]"}`}>
             {faltaText}
           </span>
         </div>
