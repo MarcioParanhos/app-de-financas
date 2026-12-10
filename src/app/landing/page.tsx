@@ -429,9 +429,10 @@ export default function LandingPage() {
               <p className="inline-flex items-center gap-2 rounded-full border border-[#2dd4bf]/40 bg-[#0c2b28]/80 px-4 py-2 text-xs font-bold text-[#5eead4] sm:text-sm">
                 <IconSparkles size={16} /> Grátis para começar · sem conectar no banco
               </p>
-              <h1 className="font-display mx-auto mt-6 max-w-2xl text-[2.6rem] font-extrabold leading-[1.04] sm:text-6xl lg:mx-0 lg:text-[4.2rem]">
-                Descubra para onde seu dinheiro vai —{" "}
-                <span className="bg-gradient-to-r from-[#ff7a1a] via-[#ffb27a] to-[#2dd4bf] bg-clip-text text-transparent">
+              <h1 className="font-display mx-auto mt-6 max-w-2xl text-[2.1rem] font-extrabold leading-[1.08] sm:text-6xl sm:leading-[1.04] lg:mx-0 lg:text-[4.2rem]">
+                <span className="block lg:inline">Descubra para onde</span>{" "}
+                <span className="block lg:inline">seu dinheiro vai —</span>{" "}
+                <span className="block bg-gradient-to-r from-[#ff7a1a] via-[#ffb27a] to-[#2dd4bf] bg-clip-text text-transparent lg:inline">
                   e quanto sobra.
                 </span>
               </h1>
