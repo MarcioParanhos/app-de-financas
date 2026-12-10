@@ -79,7 +79,8 @@ const MOBILE_SHOTS = [
   },
 ];
 
-// Prints reais do app de mercado (conta de teste), em public/landing/.
+// Prints reais do app de mercado e do MyFinzy conectados (conta de teste),
+// em public/landing/. O último é a prova do fluxo: o total já nos variáveis.
 const MARKET_SHOTS = [
   {
     src: "/landing/mercado-lista.svg",
@@ -98,6 +99,12 @@ const MARKET_SHOTS = [
     title: "Conecte ao MyFinzy",
     caption: "Gere um código no menu da lista e cole no MyFinzy, uma única vez.",
     alt: "Menu do app de mercado com a opção Conectar ao MyFinzy",
+  },
+  {
+    src: "/landing/mercado-conectado.svg",
+    title: "Apps conectados",
+    caption: "O total aparece nos gastos variáveis do MyFinzy, atualizado sozinho.",
+    alt: "Tela de Contas do MyFinzy com o app de mercado conectado e o lançamento Mercado automático nos gastos variáveis",
   },
 ];
 
@@ -532,41 +539,33 @@ export default function LandingPage() {
 
       {/* Integração com o app de mercado */}
       <section id="mercado" className="mx-auto w-full max-w-7xl px-5 py-20">
-        <div className="grid items-center gap-12 lg:grid-cols-[0.95fr_1.05fr]">
-          <div className="text-center lg:text-left">
-            <p className="font-display text-xs font-extrabold uppercase tracking-[0.22em]" style={{ color: "var(--teal)" }}>
-              Novidade · opcional
-            </p>
-            <h2 className="font-display mt-3 text-3xl font-extrabold leading-tight sm:text-4xl">
-              O mercado entra sozinho nos seus gastos
-            </h2>
-            <p className="mt-4 text-base leading-relaxed sm:text-lg" style={{ color: "var(--dim)" }}>
-              Use nosso app de lista de compras e conecte ao MyFinzy: o total da lista vira gasto variável
-              automaticamente e se atualiza sem duplicar, somando no Balanço.
-            </p>
-            <ul className="mx-auto mt-7 max-w-md space-y-3 text-left lg:mx-0">
-              {[
-                "Gere o código no app de mercado e cole no MyFinzy, uma vez só",
-                "Total da lista sempre atualizado nos gastos variáveis",
-                "Não quer conectar? Lance o mercado manualmente, sem forçar nada",
-              ].map((item) => (
-                <li key={item} className="flex items-start gap-2.5 font-medium">
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0d9488] text-white">
-                    <IconCheck size={12} stroke={3.5} />
-                  </span>
-                  {item}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="grid grid-cols-3 justify-items-center gap-x-4 gap-y-10 sm:gap-x-6">
-            {MARKET_SHOTS.map((shot) => (
-              <PhoneShot key={shot.src} {...shot} className="max-w-[230px]" />
-            ))}
-          </div>
+        <SectionHeading
+          eyebrow="Novidade · opcional"
+          title="O mercado entra sozinho nos seus gastos"
+          text="Use nosso app de lista de compras e conecte ao MyFinzy: o total da lista vira gasto variável automaticamente e se atualiza sem duplicar, somando no Balanço."
+        />
+        <ul className="mx-auto mt-8 flex max-w-4xl flex-col items-center gap-x-8 gap-y-3 sm:flex-row sm:flex-wrap sm:justify-center">
+          {[
+            "Código gerado uma vez só",
+            "Total sempre atualizado nos variáveis",
+            "Não quer conectar? Lance manualmente",
+          ].map((item) => (
+            <li key={item} className="flex items-center gap-2.5 font-medium">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0d9488] text-white">
+                <IconCheck size={12} stroke={3.5} />
+              </span>
+              {item}
+            </li>
+          ))}
+        </ul>
+        {/* Fluxo em 4 telas: lista, preço, conectar e os apps já conectados. */}
+        <div className="mt-14 grid grid-cols-2 justify-items-center gap-x-5 gap-y-12 lg:grid-cols-4">
+          {MARKET_SHOTS.map((shot) => (
+            <PhoneShot key={shot.src} {...shot} className="max-w-[250px]" />
+          ))}
         </div>
         <p className="mt-12 text-center text-xs" style={{ color: "var(--dim)" }}>
-          Telas reais do app de mercado, com dados de uma conta de teste.
+          Telas reais do app de mercado e do MyFinzy conectados, com dados de uma conta de teste.
         </p>
       </section>
 
