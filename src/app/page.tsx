@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
-import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown, IconFileTypePdf, IconAlertTriangle, IconChevronLeft, IconChevronRight, IconPencil, IconDots, IconSettings, IconMail, IconLock } from "@tabler/icons-react";
+import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown, IconFileTypePdf, IconAlertTriangle, IconChevronLeft, IconChevronRight, IconPencil, IconDots, IconSettings, IconMail, IconLock, IconEye, IconEyeOff, IconArrowRight, IconShieldCheck } from "@tabler/icons-react";
 
 type Any = any;
 const CATEGORIES = ["Contas da casa", "Mercado", "Transporte", "Saúde", "Lazer", "Educação", "Assinaturas", "Outros"];
@@ -604,6 +604,7 @@ function Auth({ onDone, installBanner }: Any) {
   const [email, setEmail] = useState(""); const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState(""); const [resetToken, setResetToken] = useState("");
   const [error, setError] = useState(""); const [success, setSuccess] = useState(""); const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   // Link de recuperação (?resetToken=...) abre direto a tela de nova senha.
   useEffect(() => {
@@ -624,8 +625,38 @@ function Auth({ onDone, installBanner }: Any) {
     reset: ["Criar nova senha", "Escolha uma nova senha para a sua conta."],
   } as const;
 
-  return <main className="mx-auto grid min-h-dvh w-full max-w-md place-items-center px-4 py-8 lg:max-w-lg lg:desktop-shell">
-    <form className="w-full rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 lg:rounded-[32px] lg:p-10 lg:desktop-card" onSubmit={async e => {
+  const benefits = [
+    "Balanço do mês: quanto entra, quanto sai e quanto sobra",
+    "Contas fixas e gastos do dia a dia, separados",
+    "Cartões, parcelamentos, metas e investimentos",
+    "PDF completo do mês para baixar e guardar",
+  ];
+  const fieldClass = "min-h-[52px] !rounded-2xl !py-3 pl-11 pr-4 shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)] transition-shadow placeholder:text-[var(--dim)] focus:shadow-[0_0_0_4px_var(--accent-soft)]";
+
+  return <main className="relative grid min-h-dvh w-full place-items-center overflow-hidden px-4 py-8 sm:py-12">
+    <div aria-hidden className="pointer-events-none absolute -top-40 right-[-10%] h-[420px] w-[420px] rounded-full bg-[var(--accent)] opacity-[0.16] blur-[110px]" />
+    <div aria-hidden className="pointer-events-none absolute -bottom-48 left-[-8%] h-[420px] w-[420px] rounded-full bg-[var(--teal)] opacity-[0.14] blur-[110px]" />
+    <div className="relative grid w-full max-w-md overflow-hidden rounded-[28px] border border-[var(--border)] bg-[var(--surface)] shadow-[0_24px_60px_-24px_rgba(0,0,0,0.45)] lg:max-w-4xl lg:grid-cols-[1.05fr_1fr] lg:rounded-[36px]">
+      <aside className="relative hidden flex-col justify-between overflow-hidden bg-[linear-gradient(150deg,#2a1608_0%,#17130f_48%,#0b2422_100%)] p-10 text-white lg:flex">
+        <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#ff7a1a] opacity-25 blur-[80px]" />
+        <div aria-hidden className="pointer-events-none absolute -bottom-28 -left-16 h-72 w-72 rounded-full bg-[#2dd4bf] opacity-20 blur-[80px]" />
+        <div className="relative flex items-center gap-3">
+          <span className="rounded-2xl shadow-[0_12px_28px_-10px_rgba(255,122,26,0.8)]"><Logo size={48} /></span>
+          <span className="text-[26px] font-extrabold tracking-tight font-display">MyFinzy</span>
+        </div>
+        <div className="relative py-10">
+          <h2 className="max-w-[380px] text-[34px] font-extrabold leading-[1.15] tracking-tight font-display">Suas finanças do mês, <span className="bg-[linear-gradient(90deg,#ff7a1a,#ffb25e)] bg-clip-text text-transparent">sem complicação.</span></h2>
+          <ul className="mt-7 space-y-3.5">
+            {benefits.map(b => (
+              <li key={b} className="flex items-start gap-3 text-[15px] leading-snug text-white/85">
+                <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#2dd4bf]/20 text-[#2dd4bf]"><IconCheck size={13} stroke={3} /></span>{b}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="relative flex items-center gap-2 text-[13px] text-white/60"><IconShieldCheck size={16} className="shrink-0 text-[#2dd4bf]" />Sua conta é só sua, sem conectar no banco.</p>
+      </aside>
+    <form className="w-full p-6 sm:p-8 lg:p-10" onSubmit={async e => {
       e.preventDefault(); setBusy(true); setError(""); setSuccess("");
       try {
         if (mode === "forgot") {
@@ -640,31 +671,37 @@ function Auth({ onDone, installBanner }: Any) {
         }
       } catch (err: Any) { setError(err.message); } finally { setBusy(false); }
     }}>
-      <div className="mb-1 flex items-center gap-3"><Logo size={56} /><span className="text-2xl font-extrabold font-display">MyFinzy</span></div>
-      <h1 className="mt-4 text-3xl font-extrabold font-display">{titles[mode][0]}</h1>
-      <p className="mb-5 text-sm text-[var(--dim)]">{titles[mode][1]}</p>
+      <div className="mb-1 flex items-center gap-3 lg:hidden">
+        <span className="rounded-[18px] shadow-[0_12px_28px_-10px_rgba(255,122,26,0.75)]"><Logo size={52} /></span>
+        <span className="text-2xl font-extrabold tracking-tight font-display">MyFinzy</span>
+      </div>
+      <h1 className="mt-5 text-[28px] font-extrabold leading-tight tracking-tight font-display lg:mt-0 lg:text-[32px]">{titles[mode][0]}</h1>
+      <p className="mb-6 mt-1.5 text-sm leading-relaxed text-[var(--dim)]">{titles[mode][1]}</p>
       {installBanner}
       {(mode === "login" || mode === "register") && (
-        <div className="mb-5 grid grid-cols-2 rounded-2xl bg-[var(--surface-2)] p-1">
-          {(["login", "register"] as const).map(m => <button type="button" key={m} onClick={() => switchMode(m)} className={`min-h-[40px] rounded-xl py-2 text-sm font-semibold font-display ${mode === m ? "bg-[var(--surface)] shadow-sm" : "text-[var(--dim)]"}`}>{m === "login" ? "Entrar" : "Criar conta"}</button>)}
+        <div className="mb-6 grid grid-cols-2 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] p-1">
+          {(["login", "register"] as const).map(m => <button type="button" key={m} aria-pressed={mode === m} onClick={() => switchMode(m)} className={`min-h-[44px] whitespace-nowrap rounded-xl py-2 text-sm font-semibold font-display ${mode === m ? "bg-[var(--accent)] text-[var(--on-accent)] shadow-[0_8px_20px_-8px_rgba(255,122,26,0.9)]" : "text-[var(--dim)] hover:text-[var(--text)]"}`}>{m === "login" ? "Entrar" : "Criar conta"}</button>)}
         </div>
       )}
       <div className="space-y-4">
-        {mode !== "reset" && <div><label>E-mail</label><input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></div>}
-        {mode !== "forgot" && <div><label>{mode === "reset" ? "Nova senha (pelo menos 6 caracteres)" : "Senha"}</label><input required type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={e => setPassword(e.target.value)} /></div>}
-        {mode === "reset" && <div><label>Confirmar nova senha</label><input required type="password" autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} /></div>}
+        {mode !== "reset" && <div><label>E-mail</label><div className="relative"><IconMail size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--dim)]" /><input required type="email" autoComplete="email" placeholder="voce@email.com" className={fieldClass} value={email} onChange={e => setEmail(e.target.value)} /></div></div>}
+        {mode !== "forgot" && <div><label>{mode === "reset" ? "Nova senha (pelo menos 6 caracteres)" : "Senha"}</label><div className="relative"><IconLock size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--dim)]" /><input required type={showPassword ? "text" : "password"} autoComplete={mode === "login" ? "current-password" : "new-password"} placeholder="Sua senha" className={`${fieldClass} pr-12`} value={password} onChange={e => setPassword(e.target.value)} /><button type="button" aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"} onClick={() => setShowPassword(!showPassword)} className="absolute right-1.5 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-xl text-[var(--dim)] hover:text-[var(--text)]">{showPassword ? <IconEyeOff size={19} /> : <IconEye size={19} />}</button></div></div>}
+        {mode === "reset" && <div><label>Confirmar nova senha</label><div className="relative"><IconLock size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--dim)]" /><input required type={showPassword ? "text" : "password"} autoComplete="new-password" placeholder="Repita a nova senha" className={fieldClass} value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} /></div></div>}
         {error && <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2 text-sm text-[var(--danger)]">{error}</p>}
         {success && <p role="status" className="flex items-start gap-2 rounded-xl bg-[var(--teal-soft)] px-3 py-2 text-sm font-semibold leading-snug text-[var(--teal)]"><IconCheck size={16} className="mt-0.5 shrink-0" />{success}</p>}
-        <button disabled={busy} className="min-h-[44px] w-full rounded-xl bg-[var(--accent)] py-2.5 text-sm font-semibold text-[var(--on-accent)] disabled:opacity-50 font-display">
+        <button disabled={busy} className="flex min-h-[52px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-[linear-gradient(135deg,#ff7a1a,#e85d04)] py-3 text-[15px] font-bold text-white shadow-[0_14px_28px_-12px_rgba(255,122,26,0.9)] transition hover:brightness-105 disabled:opacity-50 font-display">
           {busy ? "Aguarde…" : mode === "login" ? "Entrar" : mode === "register" ? "Criar conta" : mode === "forgot" ? "Enviar link de recuperação" : "Salvar nova senha"}
+          {!busy && <IconArrowRight size={18} stroke={2.4} />}
         </button>
         {mode === "login" && (
-          <p className="text-center"><button type="button" onClick={() => switchMode("forgot")} className="min-h-[40px] px-2 text-sm font-semibold text-[var(--accent)]">Esqueci minha senha</button></p>
+          <p className="text-center"><button type="button" onClick={() => switchMode("forgot")} className="min-h-[40px] px-2 text-sm font-medium text-[var(--dim)] underline-offset-4 hover:text-[var(--accent)] hover:underline">Esqueci minha senha</button></p>
         )}
         {(mode === "forgot" || mode === "reset") && (
-          <p className="text-center"><button type="button" onClick={backToLogin} className="min-h-[40px] px-2 text-sm font-semibold text-[var(--accent)]">Voltar para entrar</button></p>
+          <p className="text-center"><button type="button" onClick={backToLogin} className="min-h-[40px] px-2 text-sm font-medium text-[var(--dim)] underline-offset-4 hover:text-[var(--accent)] hover:underline">Voltar para entrar</button></p>
         )}
       </div>
+      <p className="mt-7 text-center text-[11px] text-[var(--dim)]">Developer by Marcio Paranhos</p>
     </form>
+    </div>
   </main>;
 }
