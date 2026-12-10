@@ -278,18 +278,18 @@ function DesktopShot({
 const PAINS = [
   {
     icon: IconReceipt,
-    title: "A fatura sempre surpreende?",
-    text: "Registre cada cartão e cada parcelamento. Você enxerga a fatura do mês antes de ela vencer, sem susto.",
+    title: "A fatura surpreende?",
+    text: "Registre cartões e parcelamentos e veja a fatura antes de vencer.",
   },
   {
     icon: IconBellRinging,
-    title: "Esquece vencimento e paga juros?",
-    text: "O MyFinzy destaca o que está atrasado, vence hoje ou nos próximos dias, direto na tela inicial.",
+    title: "Esquece vencimentos?",
+    text: "Atrasados e próximos vencimentos em destaque na tela inicial.",
   },
   {
     icon: IconChartBar,
-    title: "Não sabe quanto sobra de verdade?",
-    text: "Entra, sai e você guarda, em caixinhas claras. A sobra do mês aparece sem planilha e sem conta de cabeça.",
+    title: "Quanto sobra de verdade?",
+    text: "Entra, sai e você guarda: a sobra do mês, sem planilha.",
   },
 ];
 
@@ -360,17 +360,17 @@ const DIFFERENTIALS = [
   {
     icon: IconWallet,
     title: "Feito para a vida real",
-    text: "Fatura de cartão, conta fixa, parcelamento, caixinha do banco digital: o MyFinzy fala a língua de quem organiza o dinheiro no Brasil.",
+    text: "Fatura, conta fixa, parcelamento e caixinha: a língua do Brasil.",
   },
   {
     icon: IconLock,
-    title: "Sem CPF, identidade ou dados bancários",
-    text: "O MyFinzy nunca pede CPF, RG, dados bancários, número de cartão ou senha do banco. Você só digita os valores que quiser acompanhar.",
+    title: "Sem CPF nem banco",
+    text: "Nunca pedimos CPF, identidade, dados bancários ou senha do banco.",
   },
   {
     icon: IconSparkles,
     title: "Direto ao ponto",
-    text: "Nada de telas complicadas: abra, veja a sobra do mês e o que vence em seguida. Em segundos você sabe onde está.",
+    text: "Abra e veja a sobra do mês e o próximo vencimento.",
   },
 ];
 
@@ -921,8 +921,9 @@ export default function LandingPage() {
             borderColor: "var(--border)",
           }}
         >
-          <div className="relative grid items-center gap-9 lg:grid-cols-[0.92fr_1.08fr] lg:gap-12">
-            <div>
+          <div className="relative">
+            <div className="lg:flex lg:items-end lg:justify-between lg:gap-10">
+              <div className="max-w-2xl">
               <p
                 className="inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-extrabold uppercase tracking-[0.16em]"
                 style={{ background: "var(--teal-soft)", color: "var(--teal)" }}
@@ -936,7 +937,8 @@ export default function LandingPage() {
                 O MyFinzy foi feito para organizar os valores que você informa, sem pedir documentos
                 pessoais nem acesso ao seu banco.
               </p>
-              <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              </div>
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap lg:mt-0 lg:shrink-0">
                 <a
                   href="/privacidade"
                   className="font-display inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-extrabold text-white transition hover:-translate-y-0.5"
@@ -954,22 +956,22 @@ export default function LandingPage() {
               </div>
             </div>
 
-            <ul className="grid gap-3.5 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+            <ul className="mt-9 grid gap-4 md:grid-cols-3">
               {[
                 {
                   icon: IconLock,
                   title: "Sem documentos ou banco",
-                  text: "Não pedimos CPF, identidade, dados bancários, número de cartão ou senha do banco.",
+                  text: "Nada de CPF, identidade, dados bancários ou senha do banco.",
                 },
                 {
                   icon: IconWallet,
                   title: "Só valores digitados",
-                  text: "Contas, faturas, metas e investimentos são apenas os valores que você escolhe informar.",
+                  text: "Contas, faturas e metas: só os valores que você informa.",
                 },
                 {
                   icon: IconUserCheck,
                   title: "Conta só sua",
-                  text: "Cada conta enxerga somente os próprios dados; espaços mostram apenas o que é do grupo.",
+                  text: "Cada conta vê só os próprios dados. Espaços, só o do grupo.",
                 },
               ].map(({ icon: Icon, title, text }) => (
                 <li
@@ -983,7 +985,7 @@ export default function LandingPage() {
                   >
                     <Icon size={21} />
                   </span>
-                  <h3 className="font-display mt-4 text-base font-extrabold leading-snug">{title}</h3>
+                  <h3 className="font-display mt-4 whitespace-nowrap text-base font-extrabold leading-snug sm:text-lg">{title}</h3>
                   <p className="mt-2 text-sm leading-relaxed" style={{ color: "var(--dim)" }}>
                     {text}
                   </p>
