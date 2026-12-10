@@ -264,35 +264,39 @@ export default function Page() {
               <span className="whitespace-nowrap font-bold text-[var(--accent)] font-display" style={fit(fmt(sum(variable)), 17)}>{fmt(sum(variable))}</span>
             </div>
           )}
-          {contasKind === "variable" && market && !market.dismissed && (
+          {contasKind === "variable" && market && !market.dismissed && (market.connected ? (
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 lg:rounded-3xl lg:px-5 lg:py-3.5">
+              <div className="flex items-center gap-2 lg:gap-3">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] lg:h-9 lg:w-9"><IconShoppingCart size={16} /></span>
+                <div className="min-w-0 flex-1">
+                  <p className="overflow-hidden whitespace-nowrap text-[13px] font-bold leading-tight font-display lg:text-sm" style={fitLine("App de mercado conectado", 13, 185, 10)}>App de mercado conectado</p>
+                  <p className="mt-0.5 overflow-hidden whitespace-nowrap text-[11px] leading-tight text-[var(--dim)]" style={fitLine(market.lastSyncedAt ? `Atualizado ${new Date(market.lastSyncedAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : "Ainda não sincronizou", 11, 200, 9)}>{market.lastSyncedAt ? `Atualizado ${new Date(market.lastSyncedAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : "Ainda não sincronizou"}</p>
+                </div>
+                <span className="shrink-0 whitespace-nowrap font-bold text-[var(--teal)] font-display" style={fit(fmt(market.lastTotal ?? 0), 14)}>{fmt(market.lastTotal ?? 0)}</span>
+                <button type="button" disabled={marketBusy} aria-label="Atualizar agora" title="Atualizar agora" onClick={() => marketAct("sync")} className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)] transition-colors hover:text-[var(--text)] disabled:opacity-50 lg:h-9 lg:w-9"><IconRefresh size={15} className={marketBusy ? "animate-spin" : ""} /></button>
+                <RowMenu title="App de mercado" onDisconnect={() => { if (confirm("Desconectar o app de mercado? O lançamento deste mês continua.")) marketAct("disconnect"); }} />
+              </div>
+              {marketMsg && <p className="mt-2.5 rounded-xl bg-[var(--teal-soft)] px-3 py-2 text-xs leading-snug text-[var(--teal)]">{marketMsg}</p>}
+            </div>
+          ) : (
             <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-5 py-6 lg:rounded-[28px] lg:px-9 lg:py-9 lg:desktop-card">
               <div className="flex items-center gap-3">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]"><IconShoppingCart size={19} /></span>
                 <div className="min-w-0 flex-1">
                   <p className="whitespace-nowrap text-sm font-bold font-display lg:text-base">App de mercado</p>
-                  <p className="whitespace-nowrap text-xs text-[var(--dim)]" style={fitLine(market?.connected ? `Conectado · ${market.listName}` : "Opcional · total da lista entra sozinho", 12, 330, 9)}>{market?.connected ? `Conectado · ${market.listName}` : "Opcional · total da lista entra sozinho"}</p>
+                  <p className="whitespace-nowrap text-xs text-[var(--dim)]" style={fitLine("Opcional · total da lista entra sozinho", 12, 330, 9)}>Opcional · total da lista entra sozinho</p>
                 </div>
-                {market?.connected
-                  ? <span className="shrink-0 whitespace-nowrap font-bold text-[var(--teal)] font-display" style={fit(fmt(market.lastTotal ?? 0), 16)}>{fmt(market.lastTotal ?? 0)}</span>
-                  : <button type="button" disabled={marketBusy} aria-label="Não tenho interesse no app de mercado" title="Não tenho interesse" onClick={() => marketAct("dismiss")} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[var(--dim)] hover:bg-[var(--surface-2)] disabled:opacity-50"><IconX size={16} /></button>}
+                <button type="button" disabled={marketBusy} aria-label="Não tenho interesse no app de mercado" title="Não tenho interesse" onClick={() => marketAct("dismiss")} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[var(--dim)] hover:bg-[var(--surface-2)] disabled:opacity-50"><IconX size={16} /></button>
               </div>
-              {market?.connected ? <>
-                <p className="mt-6 whitespace-nowrap text-xs text-[var(--dim)] lg:mt-7 lg:text-[13px]" style={fitLine(market.lastSyncedAt ? `Última atualização: ${new Date(market.lastSyncedAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : "Ainda não sincronizou", 12, 330, 9)}>{market.lastSyncedAt ? `Última atualização: ${new Date(market.lastSyncedAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : "Ainda não sincronizou"}</p>
-                <div className="mt-8 flex gap-2.5 lg:mt-10 lg:max-w-2xl lg:gap-3">
-                  <button disabled={marketBusy} onClick={() => marketAct("sync")} className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-3 text-[13px] font-semibold text-[var(--on-accent)] disabled:opacity-50 font-display lg:min-h-[46px] lg:rounded-2xl lg:text-sm"><IconRefresh size={15} />{marketBusy ? "Atualizando…" : "Atualizar agora"}</button>
-                  <button disabled={marketBusy} onClick={() => { if (confirm("Desconectar o app de mercado? O lançamento deste mês continua.")) marketAct("disconnect"); }} className="inline-flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--surface-2)] px-3.5 text-[13px] font-semibold text-[var(--dim)] disabled:opacity-50 font-display lg:min-h-[46px] lg:rounded-2xl lg:text-sm"><IconUnlink size={15} />Desconectar</button>
-                </div>
-              </> : <>
                 <p className="mt-6 text-xs leading-loose text-[var(--dim)] lg:mt-7 lg:max-w-3xl lg:text-sm lg:leading-loose">Se quiser, no app de mercado abra o menu, toque em “Conectar ao MyFinzy”, gere o código e cole aqui. Sem conectar, é só lançar “Mercado” manualmente em Novo gasto, como qualquer gasto variável.</p>
                 <div className="mt-8 flex gap-2.5 lg:mt-10 lg:max-w-2xl lg:gap-3">
                   <input value={marketCode} onChange={e => setMarketCode(e.target.value)} placeholder="Cole o código aqui" aria-label="Código de integração do app de mercado" className="min-h-[42px] min-w-0 flex-1 rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-4 text-sm outline-none focus:border-[var(--accent)] lg:min-h-[46px] lg:rounded-2xl" />
                   <button disabled={marketBusy || !marketCode.trim()} onClick={() => marketAct("connect", { token: marketCode })} className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-4 text-[13px] font-semibold text-[var(--on-accent)] disabled:opacity-50 font-display lg:min-h-[46px] lg:rounded-2xl lg:text-sm"><IconLink size={15} />{marketBusy ? "Conectando…" : "Conectar"}</button>
                 </div>
                 <button type="button" disabled={marketBusy} onClick={() => marketAct("dismiss")} className="mt-6 whitespace-nowrap text-xs font-semibold text-[var(--dim)] underline-offset-2 hover:underline disabled:opacity-50 lg:mt-7">Não tenho interesse</button>
-              </>}
               {marketMsg && <p className="mt-6 rounded-xl bg-[var(--teal-soft)] px-3 py-2 text-xs leading-snug text-[var(--teal)]">{marketMsg}</p>}
             </div>
-          )}
+          ))}
           <div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0 2xl:grid-cols-3">
             {list.map((e: Any) => contasKind === "fixed"
               ? <Row key={e.id} title={e.name} sub={`${e.category}${e.dueDay ? ` · dia ${e.dueDay}` : ""}`} value={fmt(e.amount)} paid={e.paid} onToggle={() => post("toggleExpensePaid", { expenseId: e.id, month })} onEdit={() => open("expense", { id: e.id, name: e.name, amount: e.amount, kind: e.kind, category: e.category, dueDay: e.dueDay ?? "", month: e.month || month })} onDelete={() => del("expense", e.id)} />
@@ -630,18 +634,35 @@ function Card({ title, action, children }: Any) { return <div className="rounded
 function SectionHeader({ title, subtitle, action }: Any) { return <div className="px-1 lg:col-span-full lg:px-0"><div className="flex min-h-[40px] flex-wrap items-center justify-between gap-x-2 gap-y-1"><h2 className="whitespace-nowrap text-[15px] font-bold leading-tight font-display sm:text-base lg:text-[22px] lg:tracking-tight">{title}</h2>{action}</div>{subtitle && <p className="mt-1 whitespace-nowrap leading-snug text-[var(--dim)]" style={{ fontSize: subtitle.length > 44 ? 11 : 12 }}>{subtitle}</p>}</div>; }
 function Empty({ text }: Any) { return <p className="rounded-2xl border border-dashed border-[var(--border)] px-4 py-5 text-center text-sm leading-snug text-[var(--dim)] lg:rounded-3xl lg:bg-[var(--surface)]/60 lg:px-6 lg:py-10 lg:text-[15px]">{text}</p>; }
 function AddBtn({ label, onClick }: Any) { return <button onClick={onClick} className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[var(--accent)] px-3 text-[12.5px] font-semibold text-[var(--on-accent)] font-display lg:min-h-[44px] lg:rounded-2xl lg:px-5 lg:text-sm lg:shadow-[0_12px_24px_-14px_var(--accent)] lg:transition-transform lg:hover:-translate-y-0.5"><IconPlus size={14} />{label}</button>; }
-function RowMenu({ title, onEdit, onDelete, onCard }: Any) {
+function RowMenu({ title, onEdit, onDelete, onDisconnect, onCard }: Any) {
   const [open, setOpen] = useState(false);
-  const [up, setUp] = useState(false);
-  if (!onEdit && !onDelete) return null;
+  const [pos, setPos] = useState<Any>(null);
+  // Menu em posição fixa (coordenadas da tela): escapa do overflow-hidden dos
+  // cards e abre por cima dos cards seguintes, no mobile e no desktop.
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setOpen(false);
+    window.addEventListener("resize", close);
+    window.addEventListener("scroll", close, true);
+    return () => { window.removeEventListener("resize", close); window.removeEventListener("scroll", close, true); };
+  }, [open]);
+  if (!onEdit && !onDelete && !onDisconnect) return null;
+  const toggle = (e: Any) => {
+    if (open) { setOpen(false); return; }
+    const r = e.currentTarget.getBoundingClientRect();
+    const up = r.bottom > window.innerHeight - 190;
+    setPos({ right: Math.max(8, window.innerWidth - r.right), ...(up ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }) });
+    setOpen(true);
+  };
   return <div className="relative shrink-0">
     <button type="button" aria-label={`Opções de ${title}`} aria-haspopup="menu" aria-expanded={open}
-      onClick={e => { setUp(e.currentTarget.getBoundingClientRect().bottom > window.innerHeight - 190); setOpen(!open); }}
+      onClick={toggle}
       className={onCard ? "grid h-9 w-9 place-items-center rounded-full bg-black/25 text-white active:bg-black/40" : "grid h-9 w-8 place-items-center rounded-full text-[var(--dim)] active:bg-[var(--surface-2)]"}><IconDots size={18} /></button>
-    {open && <>
-      <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
-      <div role="menu" className={`absolute right-0 z-40 w-44 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1.5 text-[var(--text)] shadow-2xl ${up ? "bottom-full mb-1" : "top-full mt-1"}`}>
+    {open && pos && <>
+      <div className="fixed inset-0 z-[55]" onClick={() => setOpen(false)} />
+      <div role="menu" style={pos} className="fixed z-[60] w-44 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1.5 text-[var(--text)] shadow-2xl">
         {onEdit && <button type="button" role="menuitem" onClick={() => { setOpen(false); onEdit(); }} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[15px] active:bg-[var(--surface-2)]"><IconPencil size={16} className="shrink-0 text-[var(--dim)]" />Editar</button>}
+        {onDisconnect && <button type="button" role="menuitem" onClick={() => { setOpen(false); onDisconnect(); }} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[15px] active:bg-[var(--surface-2)]"><IconUnlink size={16} className="shrink-0 text-[var(--dim)]" />Desconectar</button>}
         {onDelete && <button type="button" role="menuitem" onClick={() => { setOpen(false); onDelete(); }} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[15px] text-[var(--danger)] active:bg-[var(--surface-2)]"><IconTrash size={16} className="shrink-0" />Excluir</button>}
       </div>
     </>}
