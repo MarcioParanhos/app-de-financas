@@ -49,7 +49,7 @@ export async function POST(req: Request) {
 
   if (action === "changePassword") {
     const newPassword = String(body.newPassword || "");
-    if (newPassword.length < 6) return NextResponse.json({ error: "A nova senha precisa de pelo menos 6 caracteres." }, { status: 400 });
+    if (newPassword.length < 8) return NextResponse.json({ error: "A nova senha precisa de pelo menos 8 caracteres." }, { status: 400 });
     if (newPassword === currentPassword) return NextResponse.json({ error: "A nova senha é igual à atual." }, { status: 400 });
     await prisma.user.update({ where: { id: userId }, data: { passwordHash: await bcrypt.hash(newPassword, 10) } });
     return NextResponse.json({ ok: true });

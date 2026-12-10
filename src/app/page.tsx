@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import Spaces from "@/components/Spaces";
 import Admin from "@/components/Admin";
 import { NO_DOCUMENTS_OR_BANK_DATA_SHORT } from "@/lib/legal";
@@ -12,7 +13,7 @@ const fmt = (v: number) => v.toLocaleString("pt-BR", { style: "currency", curren
 const monthKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 const addMonths = (m: string, n: number) => { const [y, mo] = m.split("-").map(Number); const d = new Date(y, mo - 1 + n, 1); return monthKey(d); };
 const monthDiff = (a: string, b: string) => { const [ay, am] = a.split("-").map(Number); const [by, bm] = b.split("-").map(Number); return (by - ay) * 12 + (bm - am); };
-const monthLabel = (m: string) => { const [y, mo] = m.split("-").map(Number); return new Date(y, mo - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" }); };
+const monthLabel = (m: string) => { const [y, mo] = m.split("-").map(Number); const label = new Date(y, mo - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" }); return label.charAt(0).toUpperCase() + label.slice(1); };
 const fit = (v: string, base = 28) => ({ fontSize: v.length > 14 ? base * 0.62 : v.length > 11 ? base * 0.78 : base });
 // Fonte adaptativa para caber em uma linha só, sem quebrar nem truncar com "..."
 const fitLine = (v: string, base: number, budget: number, min = 10) => ({ fontSize: Math.max(min, Math.min(base, budget / Math.max(1, v.length))) });
@@ -44,6 +45,7 @@ export default function Page() {
   const [installed, setInstalled] = useState(false);
   const [installHelp, setInstallHelp] = useState("");
   const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfMsg, setPdfMsg] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [namePromptDismissed, setNamePromptDismissed] = useState(false);
   const [contasKind, setContasKind] = useState<"fixed" | "variable">("fixed");
@@ -72,6 +74,20 @@ export default function Page() {
 
   const load = useCallback(async () => { setData(await api("/api/data", undefined, "GET")); }, []);
   useEffect(() => { if (user) load().catch(e => setError(e.message)); }, [user, load]);
+  useEffect(() => {
+    if (user?.email) setNamePromptDismissed(localStorage.getItem(`myfinzy-name-prompt-dismissed:${user.email}`) === "1");
+  }, [user?.email]);
+  useEffect(() => {
+    if (!modal && !confirmState && !settingsOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (confirmState) setConfirmState(null);
+      else if (modal) setModal(null);
+      else setSettingsOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [modal, confirmState, settingsOpen]);
   // Integração com o app de mercado: ao abrir, sincroniza o total da lista.
   useEffect(() => {
     if (!user) return;
@@ -209,36 +225,37 @@ export default function Page() {
       </header>
 
       {installBanner}
-      {!user.name && !namePromptDismissed && (
-        <div className="relative mb-4 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:flex sm:items-center sm:gap-5 sm:p-5 sm:pr-12 lg:max-w-2xl">
+      {tab === "balanco" && !user.name && !namePromptDismissed && (
+        <div className="relative mb-4 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-3.5 sm:flex sm:items-center sm:gap-4 sm:p-4 sm:pr-12 lg:max-w-2xl">
           <div className="flex min-w-0 flex-1 items-start gap-3 pr-8 sm:pr-0">
             <span className="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]"><IconUser size={19} /></span>
             <div className="min-w-0">
               <p className="text-sm font-bold leading-snug font-display sm:text-[15px]">Como você quer ser chamado?</p>
-              <p className="mt-1 max-w-md text-[13px] leading-relaxed text-[var(--dim)]">Adicione seu nome para aparecer nos Espaços em vez do e-mail.</p>
+              <p className="mt-0.5 max-w-md text-[13px] leading-snug text-[var(--dim)]">Adicione seu nome para aparecer nos Espaços.</p>
             </div>
           </div>
           <button onClick={() => setSettingsOpen(true)} className="ml-[52px] mt-3 inline-flex min-h-[40px] shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-[var(--accent)] px-4 text-[13px] font-semibold text-[var(--on-accent)] font-display sm:ml-0 sm:mt-0">Adicionar nome</button>
-          <button aria-label="Agora não" title="Agora não" onClick={() => setNamePromptDismissed(true)} className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full text-[var(--dim)] hover:bg-[var(--surface-2)]"><IconX size={15} /></button>
+          <button aria-label="Dispensar aviso" title="Agora não" onClick={() => { setNamePromptDismissed(true); localStorage.setItem(`myfinzy-name-prompt-dismissed:${user.email}`, "1"); }} className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full text-[var(--dim)] hover:bg-[var(--surface-2)]"><IconX size={15} /></button>
         </div>
       )}
       <div className="hidden lg:flex lg:h-[72px] lg:items-center lg:pr-[468px]">
         <div className="min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--accent)]">MyFinzy · <span className="capitalize">{monthLabel(month)}</span></p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--accent)]">MyFinzy · {monthLabel(month)}</p>
           <h1 className="mt-1 truncate text-[28px] font-extrabold leading-none tracking-tight font-display">{{ balanco: "Balanço", contas: "Contas", cartoes: "Cartões", metas: "Metas", investir: "Investir", receitas: "Receitas", espacos: "Espaços", admin: "Administração" }[tab]}</h1>
           <p className="mt-1.5 truncate text-sm text-[var(--dim)]">{{ balanco: "Acompanhe sua sobra, pagamentos e próximos vencimentos.", contas: "Contas fixas e gastos variáveis do dia a dia, separados em abas.", cartoes: "Faturas, parcelamentos e vencimentos dos seus cartões.", metas: "Acompanhe o progresso dos seus objetivos.", investir: "Aportes mensais e saldo das suas reservas.", receitas: "Salário e rendas extras que entram no mês.", espacos: "Planejamento em grupo, separado das suas finanças pessoais.", admin: "Usuários e planos, sem mostrar as finanças de ninguém." }[tab]}</p>
         </div>
       </div>
-      {tab !== "espacos" && tab !== "admin" && <div className="sticky top-3 z-40 mb-5 flex items-center justify-between gap-2 rounded-3xl border border-[var(--border)] bg-[var(--surface)]/95 p-2 shadow-sm backdrop-blur lg:top-6 lg:-mt-[72px] lg:mb-8 lg:ml-auto lg:w-[440px] lg:rounded-2xl lg:p-2.5 lg:shadow-[0_16px_36px_-28px_rgba(0,0,0,0.55)]">
+      {tab !== "espacos" && tab !== "admin" && <div className="sticky top-3 z-40 mb-5 flex items-center justify-between gap-2 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-2 shadow-md lg:static lg:-mt-[72px] lg:mb-8 lg:ml-auto lg:w-[440px] lg:rounded-2xl lg:p-2.5 lg:shadow-[0_16px_36px_-28px_rgba(0,0,0,0.55)]">
         <button aria-label="Mês anterior" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)]" onClick={() => setMonth(addMonths(month, -1))}><IconChevronLeft size={20} /></button>
-        <div className="min-w-0 flex-1 text-center"><div className="truncate font-bold capitalize font-display">{monthLabel(month)}</div><div className="h-4 text-xs font-medium text-[var(--teal)]">{month === monthKey() ? "mês atual" : ""}</div></div>
+        <div className="min-w-0 flex-1 text-center"><div className="truncate font-bold font-display">{monthLabel(month)}</div><div className="h-4 text-xs font-medium text-[var(--teal)]">{month === monthKey() ? "mês atual" : ""}</div></div>
         <button aria-label="Próximo mês" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)]" onClick={() => setMonth(addMonths(month, 1))}><IconChevronRight size={20} /></button>
       </div>}
       {error && <p role="alert" className="mb-4 rounded-2xl border border-[var(--danger)]/30 bg-red-500/10 px-4 py-3 text-sm leading-snug text-[var(--danger)]">{error}</p>}
       {!calc ? <p className="py-10 text-center text-sm text-[var(--dim)]">Carregando dados…</p> : <>
         {tab === "balanco" && <section className="space-y-4 lg:grid lg:grid-cols-12 lg:gap-6 lg:space-y-0">
           {calc.due.some((d: Any) => d.status) && (() => { const n = calc.due.filter((d: Any) => d.status).length; const late = calc.due.some((d: Any) => d.status === "atrasado"); return <div role="alert" className="flex items-center gap-2.5 rounded-2xl bg-[var(--accent-soft)] px-4 py-3 text-[13px] font-semibold leading-snug text-[var(--accent)] lg:col-span-12"><IconAlertTriangle size={18} className="shrink-0" /><span className="min-w-0">{n} {n === 1 ? "conta" : "contas"} {late ? "atrasada(s) ou vencendo" : "vencendo em até 3 dias"}</span></div>; })()}
-          <SectionHeader title="Resumo do mês" action={<button disabled={pdfBusy} onClick={async () => { setPdfBusy(true); try { const { downloadMonthPdf } = await import("@/lib/pdf"); await downloadMonthPdf({ user, month, calc, goals: data.goals }); } catch { setError("Não consegui gerar o PDF. Tente de novo."); } finally { setPdfBusy(false); } }} className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--teal-soft)] px-3.5 text-[13px] font-semibold text-[var(--teal)] disabled:opacity-50 font-display"><IconFileTypePdf size={16} />{pdfBusy ? "Gerando…" : "PDF do mês"}</button>} />
+          <SectionHeader title="Resumo do mês" action={<button disabled={pdfBusy} onClick={async () => { setPdfBusy(true); setPdfMsg(""); try { const { downloadMonthPdf } = await import("@/lib/pdf"); await downloadMonthPdf({ user, month, calc, goals: data.goals }); setPdfMsg("PDF gerado com sucesso."); setTimeout(() => setPdfMsg(""), 5000); } catch { setError("Não consegui gerar o PDF. Tente de novo."); } finally { setPdfBusy(false); } }} className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--teal-soft)] px-3.5 text-[13px] font-semibold text-[var(--teal)] disabled:opacity-50 font-display"><IconFileTypePdf size={16} />{pdfBusy ? "Gerando…" : "PDF do mês"}</button>} />
+          {pdfMsg && <p role="status" aria-live="polite" className="flex items-center gap-2 rounded-2xl bg-[var(--teal-soft)] px-4 py-3 text-sm font-semibold text-[var(--teal)] lg:col-span-12"><IconCheck size={16} className="shrink-0" />{pdfMsg}</p>}
           <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 lg:col-span-7 lg:rounded-[28px] lg:p-8 lg:desktop-card xl:col-span-8">
             <p className="text-sm text-[var(--dim)]">Sobra prevista no mês</p>
             <p className="whitespace-nowrap font-extrabold text-[var(--teal)] font-display" style={fit(fmt(calc.remaining), 40)}>{fmt(calc.remaining)}</p>
@@ -400,8 +417,8 @@ export default function Page() {
                   </div>)}
                 </div>}
                 <div className="grid grid-cols-3 gap-1.5 lg:gap-2">
-                  <button className="min-h-[44px] min-w-0 whitespace-nowrap rounded-xl bg-[var(--surface-2)] px-1 py-2.5 text-[12px] font-semibold tracking-tight text-[var(--text)] font-display lg:min-h-[48px] lg:rounded-2xl lg:text-[13px]" onClick={() => open("bill", { cardId: r.card.id, month, amount: r.bill?.amount ?? "" })}>Informar fatura</button>
-                  <button className="min-h-[44px] min-w-0 whitespace-nowrap rounded-xl bg-[var(--surface-2)] px-1 py-2.5 text-[12px] font-semibold tracking-tight text-[var(--text)] font-display lg:min-h-[48px] lg:rounded-2xl lg:text-[13px]" onClick={() => open("installment", { cardId: r.card.id, startMonth: month, count: 10 })}>Parcelamento</button>
+                  <button className="min-h-[44px] min-w-0 whitespace-nowrap rounded-xl bg-[var(--surface-2)] px-1 py-2.5 text-[12px] font-semibold tracking-tight text-[var(--text)] font-display lg:min-h-[48px] lg:rounded-2xl lg:text-[13px]" onClick={() => open("bill", { cardId: r.card.id, cardName: r.card.name, month, amount: r.bill?.amount ?? "" })}>Informar fatura</button>
+                  <button className="min-h-[44px] min-w-0 whitespace-nowrap rounded-xl bg-[var(--surface-2)] px-1 py-2.5 text-[12px] font-semibold tracking-tight text-[var(--text)] font-display lg:min-h-[48px] lg:rounded-2xl lg:text-[13px]" onClick={() => open("installment", { cardId: r.card.id, cardName: r.card.name, startMonth: month, count: 10 })}>Parcelamento</button>
                   <button className={`min-h-[44px] min-w-0 whitespace-nowrap rounded-xl px-1 py-2.5 text-[12px] font-semibold tracking-tight font-display lg:min-h-[48px] lg:rounded-2xl lg:text-[13px] ${r.paid ? "bg-[var(--teal)] text-[#04211d]" : "bg-[var(--accent)] text-[var(--on-accent)]"}`} onClick={() => post("toggleBillPaid", { cardId: r.card.id, month })}>{r.paid ? "Paga ✓" : "Marcar paga"}</button>
                 </div>
               </div>
@@ -419,7 +436,7 @@ export default function Page() {
               <p className="mt-1 whitespace-nowrap text-sm" style={fit(`${fmt(g.saved)} de ${fmt(g.target)}`, 15)}>{fmt(g.saved)} de {fmt(g.target)}</p>
               <div className="mt-2 h-3.5 overflow-hidden rounded-full bg-[var(--accent-soft)] lg:h-4 "><div className="h-full bg-[var(--teal)]" style={{ width: `${pct}%` }} /></div>
               <p className="mt-2 text-xs text-[var(--dim)]">Faltam {fmt(Math.max(0, g.target - g.saved))}{monthsLeft ? ` · guarde ${fmt(Math.max(0, g.target - g.saved) / monthsLeft)}/mês até ${monthLabel(g.deadlineMonth)}` : ""}</p>
-              <div className="mt-3 flex gap-2 lg:mt-auto lg:pt-5"><button className="min-h-[44px] min-w-0 flex-1 whitespace-nowrap rounded-xl bg-[var(--accent)] px-2 py-2.5 text-sm font-semibold text-[var(--on-accent)] font-display lg:min-h-[52px] lg:rounded-2xl lg:text-[15px]" onClick={() => open("adjustGoal", { id: g.id, delta: "" })}>Guardar / retirar</button></div>
+              <div className="mt-3 flex gap-2 lg:mt-auto lg:pt-5"><button className="min-h-[44px] min-w-0 flex-1 whitespace-nowrap rounded-xl bg-[var(--accent)] px-2 py-2.5 text-sm font-semibold text-[var(--on-accent)] font-display lg:min-h-[52px] lg:rounded-2xl lg:text-[15px]" onClick={() => open("adjustGoal", { id: g.id, goalName: g.name, delta: "" })}>Guardar / retirar</button></div>
             </div>); })}
           {data.goals.length % 2 === 1 && <div className="hidden rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-8 lg:flex lg:flex-col lg:justify-between lg:desktop-card">
             <div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--dim)]">Resumo das metas</p>
@@ -455,7 +472,7 @@ export default function Page() {
                 {i.done ? <span className="inline-flex items-center gap-1"><IconCheck size={16} /> Aporte guardado</span> : "Marcar aporte guardado"}
               </button>
               <div className="mt-2 flex gap-2 lg:mt-3">
-                <button className="min-h-[44px] min-w-0 flex-1 whitespace-nowrap rounded-xl bg-[var(--surface-2)] px-2 py-2 text-sm font-semibold font-display lg:min-h-[52px] lg:rounded-2xl lg:text-[15px]" onClick={() => open("adjustInvestment", { id: i.id, delta: "" })}>Aporte / resgate</button>
+                <button className="min-h-[44px] min-w-0 flex-1 whitespace-nowrap rounded-xl bg-[var(--surface-2)] px-2 py-2 text-sm font-semibold font-display lg:min-h-[52px] lg:rounded-2xl lg:text-[15px]" onClick={() => open("adjustInvestment", { id: i.id, investmentName: i.name, delta: "" })}>Aporte / resgate</button>
                 <button className="grid min-h-[44px] w-11 shrink-0 place-items-center rounded-xl bg-[var(--surface-2)] text-[var(--dim)] lg:min-h-[52px] lg:w-[52px] lg:rounded-2xl" aria-label="Excluir investimento" onClick={() => del("investment", i.id, i.name)}><IconTrash size={16} /></button>
               </div>
             </div>
@@ -503,7 +520,7 @@ export default function Page() {
       {modal && (
         <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/55 p-4" onClick={() => setModal(null)}>
           <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-5 pt-5 lg:max-w-xl lg:rounded-[28px] lg:px-8 lg:pt-8 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl" onClick={e => e.stopPropagation()}>
-            <div className="mb-5 flex items-center justify-between gap-3"><h2 className="min-w-0 truncate text-lg font-bold font-display">{form.id && modal === "income" ? "Editar receita" : form.id && modal === "expense" ? "Editar gasto" : form.id && modal === "card" ? "Editar cartão" : ({ income: "Nova receita", card: "Novo cartão", bill: "Informar fatura", installment: "Nova compra parcelada", expense: form.kind === "variable" ? "Novo gasto variável" : "Nova conta fixa", goal: "Nova meta", investment: "Novo investimento", adjustGoal: "Guardar / retirar", adjustInvestment: "Aporte / resgate" } as Any)[modal]}</h2>
+            <div className="mb-5 flex items-center justify-between gap-3">{(() => { const title = form.id && modal === "income" ? `Editar receita${form.name ? ` · ${form.name}` : ""}` : form.id && modal === "expense" ? `Editar gasto${form.name ? ` · ${form.name}` : ""}` : form.id && modal === "card" ? `Editar cartão${form.name ? ` · ${form.name}` : ""}` : ({ income: "Nova receita", card: "Novo cartão", bill: `Informar fatura${form.cardName ? ` · ${form.cardName}` : ""}`, installment: `Novo parcelamento${form.cardName ? ` · ${form.cardName}` : ""}`, expense: form.kind === "variable" ? "Novo gasto variável" : "Nova conta fixa", goal: "Nova meta", investment: "Novo investimento", adjustGoal: `Guardar / retirar${form.goalName ? ` · ${form.goalName}` : ""}`, adjustInvestment: `Aporte / resgate${form.investmentName ? ` · ${form.investmentName}` : ""}` } as Any)[modal]; return <h2 className="min-w-0 overflow-hidden whitespace-nowrap font-bold font-display" style={fitLine(title, 18, 560, 12)}>{title}</h2>; })()}
               <button aria-label="Fechar" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)]" onClick={() => setModal(null)}><IconX size={19} /></button></div>
             <form className="space-y-4" onSubmit={e => { e.preventDefault();
               if (modal === "income") post(form.id ? "updateIncome" : "income", { ...form, recurring: form.recurring !== "nao" });
@@ -552,7 +569,10 @@ export default function Page() {
               {modal === "goal" && <><div><label>Nome da meta</label><input required placeholder="Reserva, viagem…" {...F("name")} /></div><div><label>Valor alvo (R$)</label><input required type="number" step="0.01" min="0" {...F("target")} /></div><div><label>Já guardado (R$)</label><input type="number" step="0.01" min="0" {...F("saved")} /></div><div><label>Prazo (mês, opcional)</label><input type="month" {...F("deadlineMonth")} /></div></>}
               {modal === "investment" && <><div><label>Nome</label><input required placeholder="Caixinha, Cofrinho…" {...F("name")} /></div><div><label>Banco</label><input placeholder="Nubank, Banco do Brasil…" {...F("bank")} /></div><div><label>Saldo atual (R$)</label><input type="number" step="0.01" min="0" {...F("balance")} /></div><div><label>Aporte mensal (R$)</label><input type="number" step="0.01" min="0" {...F("monthlyAmount")} /></div><div><label>Começando em</label><input required type="month" {...F("startMonth")} /></div></>}
               {(modal === "adjustGoal" || modal === "adjustInvestment") && <div><label>Valor (use negativo para retirar)</label><input required type="number" step="0.01" {...F("delta")} /></div>}
-              <button className="min-h-[44px] w-full rounded-xl bg-[var(--accent)] py-2.5 text-sm font-semibold text-[var(--on-accent)] font-display">Salvar</button>
+              <div className="grid grid-cols-[1fr_2fr] gap-2.5">
+                <button type="button" onClick={() => setModal(null)} className="min-h-[44px] min-w-0 whitespace-nowrap rounded-xl bg-[var(--surface-2)] px-2 py-2.5 text-sm font-semibold text-[var(--dim)] font-display">Cancelar</button>
+                <button className="min-h-[44px] min-w-0 whitespace-nowrap rounded-xl bg-[var(--accent)] px-2 py-2.5 text-sm font-semibold text-[var(--on-accent)] font-display">Salvar</button>
+              </div>
             </form>
           </div>
         </div>
@@ -709,14 +729,14 @@ function RowMenu({ title, onEdit, onDelete, onDisconnect, onCard }: Any) {
     <button type="button" aria-label={`Opções de ${title}`} aria-haspopup="menu" aria-expanded={open}
       onClick={toggle}
       className={onCard ? "grid h-9 w-9 place-items-center rounded-full bg-black/25 text-white active:bg-black/40" : "grid h-9 w-8 place-items-center rounded-full text-[var(--dim)] active:bg-[var(--surface-2)]"}><IconDots size={18} /></button>
-    {open && pos && <>
+    {open && pos && createPortal(<>
       <div className="fixed inset-0 z-[55]" onClick={() => setOpen(false)} />
       <div role="menu" style={pos} className="fixed z-[60] w-44 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1.5 text-[var(--text)] shadow-2xl">
         {onEdit && <button type="button" role="menuitem" onClick={() => { setOpen(false); onEdit(); }} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[15px] active:bg-[var(--surface-2)]"><IconPencil size={16} className="shrink-0 text-[var(--dim)]" />Editar</button>}
         {onDisconnect && <button type="button" role="menuitem" onClick={() => { setOpen(false); onDisconnect(); }} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[15px] active:bg-[var(--surface-2)]"><IconUnlink size={16} className="shrink-0 text-[var(--dim)]" />Desconectar</button>}
         {onDelete && <button type="button" role="menuitem" onClick={() => { setOpen(false); onDelete(); }} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[15px] text-[var(--danger)] active:bg-[var(--surface-2)]"><IconTrash size={16} className="shrink-0" />Excluir</button>}
       </div>
-    </>}
+    </>, document.body)}
   </div>;
 }
 function Row({ title, sub, subDesktop, value, paid, danger, tone, onToggle, onEdit, onDelete }: Any) {
@@ -769,12 +789,13 @@ function SettingsModal({ name, email, market, onMarketAction, onClose, onNameCha
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/55 p-4" onClick={onClose}>
-      <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-5 pt-5 lg:max-w-xl lg:rounded-[28px] lg:px-8 lg:pt-8 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl" onClick={e => e.stopPropagation()}>
-        <div className="mb-5 flex items-center justify-between gap-3">
+      <div className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl lg:max-w-xl lg:rounded-[28px]" onClick={e => e.stopPropagation()}>
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border)] px-5 py-4 lg:px-8">
           <h2 className="flex min-w-0 items-center gap-2 text-lg font-bold font-display"><IconSettings size={20} className="shrink-0 text-[var(--accent)]" />Configurações</h2>
           <button aria-label="Fechar" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)]" onClick={onClose}><IconX size={19} /></button>
         </div>
 
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 lg:px-8">
         <p className="mb-4 overflow-hidden whitespace-nowrap rounded-2xl bg-[var(--surface-2)] px-4 py-3 text-sm text-[var(--dim)]" style={fitLine(name ? `${name} · ${email}` : email, 14, 640, 10.5)} title={email}>Conta: <span className="font-semibold text-[var(--text)]">{name ? `${name} · ${email}` : email}</span></p>
 
         <div role="tablist" aria-label="Configurações da conta" className="mb-5 grid grid-cols-4 rounded-2xl bg-[var(--surface-2)] p-1">
@@ -814,7 +835,7 @@ function SettingsModal({ name, email, market, onMarketAction, onClose, onNameCha
               });
             }}>
               <div><label>Senha atual</label><input required type="password" autoComplete="current-password" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} /></div>
-              <div><label>Nova senha (pelo menos 6 caracteres)</label><input required type="password" autoComplete="new-password" value={newPassword} onChange={e => setNewPassword(e.target.value)} /></div>
+              <div><label>Nova senha (pelo menos 8 caracteres)</label><input required type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={e => setNewPassword(e.target.value)} /></div>
               <div><label>Confirmar nova senha</label><input required type="password" autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} /></div>
               <button disabled={!!busy} className="min-h-[44px] w-full rounded-xl bg-[var(--accent)] py-2.5 text-sm font-semibold text-[var(--on-accent)] disabled:opacity-50 font-display">{busy === "password" ? "Salvando…" : "Salvar nova senha"}</button>
             </form>
@@ -887,7 +908,8 @@ function SettingsModal({ name, email, market, onMarketAction, onClose, onNameCha
           </div>
         )}
 
-        <div className="mt-7 border-t border-[var(--border)] pt-6">
+        </div>
+        <div className="shrink-0 border-t border-[var(--border)] bg-[var(--surface)] px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:px-8">
           <button disabled={!!busy} onClick={() => run("logout", onLogout)} className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-red-500/10 py-2.5 text-sm font-semibold text-[var(--danger)] disabled:opacity-50 font-display">
             <IconLogout size={17} />{busy === "logout" ? "Saindo…" : "Sair da conta"}
           </button>
@@ -986,11 +1008,11 @@ function Auth({ onDone, installBanner }: Any) {
       <div className="space-y-4">
         {mode === "register" && <div><label>Seu nome</label><div className="relative"><IconUser size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--dim)]" /><input required type="text" autoComplete="name" maxLength={60} placeholder="Como você quer ser chamado" className={fieldClass} value={name} onChange={e => setName(e.target.value)} /></div></div>}
         {mode !== "reset" && <div><label>E-mail</label><div className="relative"><IconMail size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--dim)]" /><input required type="email" autoComplete="email" placeholder="voce@email.com" className={fieldClass} value={email} onChange={e => setEmail(e.target.value)} /></div></div>}
-        {mode !== "forgot" && <div><label>{mode === "reset" ? "Nova senha (mín. 6 caracteres)" : "Senha"}</label><div className="relative"><IconLock size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--dim)]" /><input required type={showPassword ? "text" : "password"} autoComplete={mode === "login" ? "current-password" : "new-password"} placeholder="Sua senha" className={`${fieldClass} pr-12`} value={password} onChange={e => setPassword(e.target.value)} /><button type="button" aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"} onClick={() => setShowPassword(!showPassword)} className="absolute right-1.5 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-xl text-[var(--dim)] hover:text-[var(--text)]">{showPassword ? <IconEyeOff size={19} /> : <IconEye size={19} />}</button></div></div>}
+        {mode !== "forgot" && <div><label>{mode === "reset" ? "Nova senha (mín. 8 caracteres)" : mode === "register" ? "Senha (mín. 8 caracteres)" : "Senha"}</label><div className="relative"><IconLock size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--dim)]" /><input required type={showPassword ? "text" : "password"} autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={mode === "login" ? undefined : 8} placeholder="Sua senha" className={`${fieldClass} pr-12`} value={password} onChange={e => setPassword(e.target.value)} /><button type="button" aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"} onClick={() => setShowPassword(!showPassword)} className="absolute right-1.5 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-xl text-[var(--dim)] hover:text-[var(--text)]">{showPassword ? <IconEyeOff size={19} /> : <IconEye size={19} />}</button></div></div>}
         {mode === "reset" && <div><label>Confirmar nova senha</label><div className="relative"><IconLock size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--dim)]" /><input required type={showPassword ? "text" : "password"} autoComplete="new-password" placeholder="Repita a nova senha" className={fieldClass} value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} /></div></div>}
         {mode === "register" && (
           <label className="!mb-0 flex cursor-pointer items-start gap-3 rounded-2xl bg-[var(--surface-2)] px-4 py-3.5 !text-[13px] leading-snug text-[var(--dim)]">
-            <input required type="checkbox" checked={acceptedTerms} onChange={e => setAcceptedTerms(e.target.checked)} className="!mt-0.5 h-5 w-5 shrink-0 !rounded-md !p-0 accent-[#e85d04]" />
+            <input type="checkbox" aria-required="true" checked={acceptedTerms} onChange={e => setAcceptedTerms(e.target.checked)} className="!mt-0.5 h-5 w-5 shrink-0 !rounded-md !p-0 accent-[#e85d04]" />
             <span>Li e aceito os <a href="/termos" target="_blank" rel="noreferrer" className="font-semibold text-[var(--accent)] underline-offset-2 hover:underline">Termos de Uso</a> e a <a href="/privacidade" target="_blank" rel="noreferrer" className="font-semibold text-[var(--accent)] underline-offset-2 hover:underline">Política de Privacidade</a>.</span>
           </label>
         )}

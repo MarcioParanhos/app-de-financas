@@ -11,8 +11,8 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
   const token = String(body.token || "");
   const newPassword = String(body.newPassword || "");
-  if (newPassword.length < 6) {
-    return NextResponse.json({ error: "A nova senha precisa de pelo menos 6 caracteres." }, { status: 400 });
+  if (newPassword.length < 8) {
+    return NextResponse.json({ error: "A nova senha precisa de pelo menos 8 caracteres." }, { status: 400 });
   }
   if (!token) return NextResponse.json(INVALID, { status: 400 });
 

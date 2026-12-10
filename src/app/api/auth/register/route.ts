@@ -7,7 +7,7 @@ import { LEGAL_VERSION } from "@/lib/legal";
 export async function POST(req: Request) {
   const { name, email, password, acceptedTerms } = await req.json().catch(() => ({}));
   const e = String(email || "").trim().toLowerCase();
-  if (!e.includes("@") || String(password || "").length < 6) return NextResponse.json({ error: "Informe um e-mail válido e senha com pelo menos 6 caracteres." }, { status: 400 });
+  if (!e.includes("@") || String(password || "").length < 8) return NextResponse.json({ error: "Informe um e-mail válido e senha com pelo menos 8 caracteres." }, { status: 400 });
   if (acceptedTerms !== true) return NextResponse.json({ error: "Para criar a conta, aceite os Termos de Uso e a Política de Privacidade." }, { status: 400 });
   const checked = validateName(name);
   if ("error" in checked) return NextResponse.json({ error: checked.error }, { status: 400 });

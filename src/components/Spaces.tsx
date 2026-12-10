@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   IconCalendarEvent, IconCashBanknoteHeart, IconCheck, IconChevronLeft,
   IconCopy, IconCrown, IconDoorExit, IconDots, IconLayoutDashboard, IconClipboardList, IconListCheck, IconPencil, IconPlus,
@@ -104,6 +105,12 @@ export default function Spaces({ askConfirm }: Any) {
     catch (e: Any) { setError(e.message); setSpaces([]); }
   }, []);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    if (!modal) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setModal(null); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [modal]);
 
   const act = async (action: string, data: Any = {}, keepModal = false) => {
     setBusy(true); setError("");
@@ -305,9 +312,12 @@ export default function Spaces({ askConfirm }: Any) {
                     <div><label>Observação (opcional)</label><input placeholder="Ex.: salário de dezembro" {...F("note")} /></div>
                   </>
                 )}
-                <button disabled={busy} className="min-h-[44px] w-full whitespace-nowrap rounded-xl bg-[var(--accent)] py-2.5 text-sm font-semibold text-[var(--on-accent)] disabled:opacity-50 font-display">
-                  {busy ? "Salvando…" : modal === "joinSpace" ? "Entrar no espaço" : modal === "createSpace" ? "Criar espaço" : "Salvar"}
-                </button>
+                <div className="grid grid-cols-[1fr_2fr] gap-2.5">
+                  <button type="button" disabled={busy} onClick={() => setModal(null)} className="min-h-[44px] min-w-0 whitespace-nowrap rounded-xl bg-[var(--surface-2)] px-2 py-2.5 text-sm font-semibold text-[var(--dim)] disabled:opacity-50 font-display">Cancelar</button>
+                  <button disabled={busy} className="min-h-[44px] min-w-0 whitespace-nowrap rounded-xl bg-[var(--accent)] px-2 py-2.5 text-sm font-semibold text-[var(--on-accent)] disabled:opacity-50 font-display">
+                    {busy ? "Salvando…" : modal === "joinSpace" ? "Entrar no espaço" : modal === "createSpace" ? "Criar espaço" : "Salvar"}
+                  </button>
+                </div>
               </form>
             )}
           </div>
@@ -325,10 +335,10 @@ function modalTitle(modal: string, form: Any) {
   return ({
     createSpace: "Novo espaço compartilhado",
     joinSpace: "Entrar num espaço",
-    renameSpace: "Renomear espaço",
-    contribution: "Guardar na poupança",
-    targetDate: "Data alvo",
-    members: "Participantes e convite",
+    renameSpace: `Renomear espaço${form.spaceName ? ` · ${form.spaceName}` : ""}`,
+    contribution: `Guardar na poupança${form.spaceName ? ` · ${form.spaceName}` : ""}`,
+    targetDate: `Data alvo${form.spaceName ? ` · ${form.spaceName}` : ""}`,
+    members: `Participantes${form.spaceName ? ` · ${form.spaceName}` : ""}`,
   } as Any)[modal] || "Espaço";
 }
 
@@ -372,7 +382,7 @@ function SpaceMenu({ title, onEdit, onDelete, deleteDisabled, small }: Any) {
         className={`grid place-items-center rounded-full text-[var(--dim)] transition-colors active:bg-[var(--surface-2)] ${small ? "h-7 w-7" : "h-9 w-8"}`}>
         <IconDots size={small ? 16 : 18} />
       </button>
-      {open && pos && (
+      {open && pos && createPortal(
         <>
           <div className="fixed inset-0 z-[55]" onClick={() => setOpen(false)} />
           <div role="menu" style={pos} className="fixed z-[60] w-44 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1.5 text-[var(--text)] shadow-2xl">
@@ -389,8 +399,7 @@ function SpaceMenu({ title, onEdit, onDelete, deleteDisabled, small }: Any) {
               </button>
             )}
           </div>
-        </>
-      )}
+        </>, document.body)}
     </div>
   );
 }
@@ -426,7 +435,7 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
           <h2 className="break-words text-[19px] font-bold leading-tight font-display lg:text-[22px]">{space.name}</h2>
           <p className="mt-0.5 whitespace-nowrap text-xs text-[var(--dim)]">Fora do Balanço</p>
         </div>
-        <button onClick={() => open("members")} aria-label={`Participantes (${space.members.length})`} title="Participantes" className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-[13px] font-semibold font-display lg:h-11 lg:px-4 lg:text-sm">
+        <button onClick={() => open("members", { spaceName: space.name })} aria-label={`Participantes (${space.members.length})`} title="Participantes" className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-[13px] font-semibold font-display lg:h-11 lg:px-4 lg:text-sm">
           <IconUsers size={16} />{space.members.length}
         </button>
       </div>
@@ -476,13 +485,13 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
                       : "Falta guardar o restante até lá"}
                 </span>
               </span>
-              <button aria-label="Editar data alvo" onClick={() => open("targetDate", { targetDate: dateInput(space.targetDate) })}
+              <button aria-label="Editar data alvo" onClick={() => open("targetDate", { targetDate: dateInput(space.targetDate), spaceName: space.name })}
                 className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[var(--dim)] active:bg-[var(--surface)]">
                 <IconPencil size={15} />
               </button>
             </div>
           ) : (
-            <button onClick={() => open("targetDate", { targetDate: "" })}
+            <button onClick={() => open("targetDate", { targetDate: "", spaceName: space.name })}
               className="mt-4 inline-flex min-h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--surface-2)] px-3.5 text-[12.5px] font-semibold font-display">
               <IconCalendarEvent size={15} />Definir data alvo
             </button>
@@ -572,7 +581,7 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
             <h3 className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[14px] font-bold font-display sm:gap-2 sm:text-[15px] lg:text-xl">
               <IconCashBanknoteHeart size={20} className="shrink-0 text-[var(--teal)]" />Poupança do espaço
             </h3>
-            <button onClick={() => open("contribution")} className="inline-flex min-h-[36px] shrink-0 items-center justify-center gap-0.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-2.5 text-[12px] font-semibold text-[var(--on-accent)] font-display sm:gap-1 sm:px-3 sm:text-[12.5px] lg:min-h-[44px] lg:rounded-2xl lg:px-5 lg:text-sm">
+            <button onClick={() => open("contribution", { spaceName: space.name })} className="inline-flex min-h-[36px] shrink-0 items-center justify-center gap-0.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-2.5 text-[12px] font-semibold text-[var(--on-accent)] font-display sm:gap-1 sm:px-3 sm:text-[12.5px] lg:min-h-[44px] lg:rounded-2xl lg:px-5 lg:text-sm">
               <IconPlus size={14} />Guardar
             </button>
           </div>
@@ -873,7 +882,7 @@ function MembersBody({ space, busy, copied, onCopy, act, open, askConfirm, close
       <div className="space-y-2 border-t border-[var(--border)] pt-4">
         {space.isOwner ? (
           <>
-            <button onClick={() => open("renameSpace", { name: space.name })}
+            <button onClick={() => open("renameSpace", { name: space.name, spaceName: space.name })}
               className="flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[var(--surface-2)] px-3 text-sm font-semibold font-display">
               <IconPencil size={16} />Renomear espaço
             </button>
