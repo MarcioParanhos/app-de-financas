@@ -90,7 +90,14 @@ export default function Page() {
       ...cardRows.filter((r: Any) => r.total > 0 && !r.paid).map((r: Any) => ({ name: `Fatura ${r.card.name}`, amount: r.total, day: r.card.dueDay })),
       ...expenses.filter((e: Any) => e.kind === "fixed" && !e.paid && e.dueDay).map((e: Any) => ({ name: e.name, amount: e.amount, day: e.dueDay })),
     ].sort((a, b) => a.day - b.day).map(d => ({ ...d, status: !isCurrent ? "" : d.day < today.getDate() ? "atrasado" : d.day === today.getDate() ? "vence hoje" : d.day - today.getDate() <= 3 ? "falta pouco" : "" }));
-    return { incomes, incomeTotal, cardRows, expenses, investments, billsTotal, expTotal, investPlanned, investDone, out, paid, remaining: incomeTotal - out - investPlanned, due };
+    const byCategory = new Map<string, number>();
+    expenses.forEach((e: Any) => { const c = e.category || "Outros"; byCategory.set(c, (byCategory.get(c) || 0) + e.amount); });
+    if (billsTotal > 0) byCategory.set("Cartões", (byCategory.get("Cartões") || 0) + billsTotal);
+    const ranked = [...byCategory.entries()].map(([name, amount]) => ({ name, amount })).filter(c => c.amount > 0).sort((a, b) => b.amount - a.amount);
+    const spending = ranked.length > 5
+      ? [...ranked.slice(0, 4), { name: "Demais categorias", amount: ranked.slice(4).reduce((s, c) => s + c.amount, 0) }]
+      : ranked;
+    return { incomes, incomeTotal, cardRows, expenses, investments, billsTotal, expTotal, investPlanned, investDone, out, paid, remaining: incomeTotal - out - investPlanned, due, spending };
   }, [data, month]);
 
   const handleInstall = async () => {
@@ -194,6 +201,7 @@ export default function Page() {
               <div key={label} className="min-w-0 overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-3 py-4 lg:flex lg:flex-col lg:items-start lg:justify-center lg:gap-2 lg:rounded-[28px] lg:px-7 lg:py-6 lg:desktop-card lg:desktop-stat"><div className="text-[11px] uppercase text-[var(--dim)]">{label}</div><div className="whitespace-nowrap font-bold font-display" style={fit(fmt(v), 15)}>{fmt(v)}</div></div>
             ))}
           </div>
+          <SpendingCard spending={calc.spending} total={calc.out} />
           <Card title="Próximos vencimentos">
             {calc.due.length === 0 ? <Empty text="Nada pendente neste mês. 🎉" /> : <div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0 2xl:grid-cols-3">{calc.due.slice(0, 6).map((d: Any, i: number) => (
               <Row key={i} title={d.name} sub={`Vence dia ${d.day}${d.status ? ` · ${d.status}` : ""}`} danger={!!d.status} value={fmt(d.amount)} />
@@ -437,6 +445,38 @@ function CustomSelect({ value, onChange, options }: Any) {
       </div>
     </>}
   </div>;
+}
+const SPENDING_COLORS = ["#e85d04", "#0f9b8e", "#7c5cd6", "#2f7fd0", "#d94f70"];
+function SpendingCard({ spending, total }: Any) {
+  const top = spending?.[0];
+  const pct = (v: number) => total ? Math.round((v / total) * 100) : 0;
+  return <Card title="Onde você mais gasta">
+    {!top ? <Empty text="Cadastre contas ou gastos para ver onde seu dinheiro está indo. 💡" /> : (
+      <div className="lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-10">
+        <div className="min-w-0 overflow-hidden rounded-2xl bg-[var(--accent-soft)] px-4 py-4 lg:rounded-3xl lg:px-7 lg:py-7">
+          <p className="whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--accent)]">Maior gasto do mês</p>
+          <p className="mt-1.5 overflow-hidden whitespace-nowrap font-extrabold leading-tight font-display" style={fitLine(`${top.name} é seu maior gasto`, 22, 560, 13)}>{top.name} é seu maior gasto</p>
+          <p className="mt-1 overflow-hidden whitespace-nowrap font-bold text-[var(--accent)] font-display" style={fitLine(`${fmt(top.amount)} · ${pct(top.amount)}% das saídas`, 17, 560, 12)}>{fmt(top.amount)} · {pct(top.amount)}% das saídas</p>
+        </div>
+        <div className="mt-4 space-y-3.5 lg:mt-0 lg:space-y-4">
+          {spending.map((c: Any, i: number) => (
+            <div key={c.name} className="min-w-0">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="flex min-w-0 items-center gap-2">
+                  <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: SPENDING_COLORS[i % SPENDING_COLORS.length] }} />
+                  <span className="overflow-hidden whitespace-nowrap font-semibold leading-tight" style={fitLine(c.name, 14.5, 340, 11)}>{c.name}</span>
+                </span>
+                <span className="shrink-0 whitespace-nowrap font-bold font-display" style={fitLine(`${fmt(c.amount)} · ${pct(c.amount)}%`, 14, 340, 11)}>{fmt(c.amount)} <span className="font-semibold text-[var(--dim)]">· {pct(c.amount)}%</span></span>
+              </div>
+              <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-[var(--surface-2)] lg:h-3">
+                <div className="h-full rounded-full" style={{ width: `${top.amount ? Math.max(3, (c.amount / top.amount) * 100) : 0}%`, background: SPENDING_COLORS[i % SPENDING_COLORS.length] }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    )}
+  </Card>;
 }
 function Card({ title, action, children }: Any) { return <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 lg:col-span-12 lg:rounded-[28px] lg:p-7 lg:desktop-card"><div className="mb-2 flex min-h-[40px] flex-wrap items-center justify-between gap-x-2 gap-y-1"><h2 className="whitespace-nowrap text-[15px] font-bold leading-tight font-display sm:text-base lg:text-xl lg:tracking-tight">{title}</h2>{action}</div>{children}</div>; }
 function SectionHeader({ title, subtitle, action }: Any) { return <div className="px-1 lg:col-span-full lg:px-0"><div className="flex min-h-[40px] flex-wrap items-center justify-between gap-x-2 gap-y-1"><h2 className="whitespace-nowrap text-[15px] font-bold leading-tight font-display sm:text-base lg:text-[22px] lg:tracking-tight">{title}</h2>{action}</div>{subtitle && <p className="mt-1 whitespace-nowrap leading-snug text-[var(--dim)]" style={{ fontSize: subtitle.length > 44 ? 11 : 12 }}>{subtitle}</p>}</div>; }
