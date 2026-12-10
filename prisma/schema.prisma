@@ -23,6 +23,11 @@ model User {
   goals        Goal[]
   investments  Investment[]
   passwordResetTokens PasswordResetToken[]
+  marketIntegration MarketIntegration?
+  // Integração com o app de mercado é opcional: quem dispensar o card
+  // em Contas → Variáveis não vê mais o convite (pode reativar nas
+  // Configurações). Lançar "Mercado" manualmente segue normal.
+  marketCardDismissed Boolean @default(false)
 }
 
 // Token de recuperação de senha ("Esqueci minha senha"): guardamos só o
@@ -97,7 +102,12 @@ model Expense {
   month    String?
   dueDay   Int?
   active   Boolean          @default(true)
+  // Origem do lançamento: null = manual; "lista-compras" = sincronizado
+  // do app de mercado. É o que evita duplicar a cada sincronização.
+  source   String?
   payments ExpensePayment[]
+
+  @@unique([userId, source, month])
 }
 
 model ExpensePayment {
@@ -142,4 +152,18 @@ model InvestmentContribution {
   done         Boolean    @default(true)
 
   @@unique([investmentId, month])
+}
+
+/// Integração com o app de mercado (Lista de Compras).
+/// O código de integração fica criptografado (AES-256-GCM com a
+/// SESSION_SECRET) — nunca em texto claro no banco.
+model MarketIntegration {
+  id             String    @id @default(cuid())
+  userId         String    @unique
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenEncrypted String
+  listName       String    @default("")
+  lastTotal      Float?
+  lastSyncedAt   DateTime?
+  createdAt      DateTime  @default(now())
 }

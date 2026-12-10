@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
-import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown, IconFileTypePdf, IconAlertTriangle, IconChevronLeft, IconChevronRight, IconPencil, IconDots, IconSettings, IconMail, IconLock, IconEye, IconEyeOff, IconArrowRight, IconShieldCheck } from "@tabler/icons-react";
+import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown, IconFileTypePdf, IconAlertTriangle, IconChevronLeft, IconChevronRight, IconPencil, IconDots, IconSettings, IconMail, IconLock, IconEye, IconEyeOff, IconArrowRight, IconShieldCheck, IconShoppingCart, IconRefresh, IconLink, IconUnlink } from "@tabler/icons-react";
 
 type Any = any;
 const CATEGORIES = ["Contas da casa", "Mercado", "Transporte", "Saúde", "Lazer", "Educação", "Assinaturas", "Outros"];
@@ -43,6 +43,10 @@ export default function Page() {
   const [pdfBusy, setPdfBusy] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [contasKind, setContasKind] = useState<"fixed" | "variable">("fixed");
+  const [market, setMarket] = useState<Any>(null);
+  const [marketCode, setMarketCode] = useState("");
+  const [marketBusy, setMarketBusy] = useState(false);
+  const [marketMsg, setMarketMsg] = useState("");
 
   useEffect(() => {
     const saved = localStorage.getItem("financas-theme");
@@ -63,6 +67,29 @@ export default function Page() {
 
   const load = useCallback(async () => { setData(await api("/api/data", undefined, "GET")); }, []);
   useEffect(() => { if (user) load().catch(e => setError(e.message)); }, [user, load]);
+  // Integração com o app de mercado: ao abrir, sincroniza o total da lista.
+  useEffect(() => {
+    if (!user) return;
+    (async () => {
+      try {
+        const status = await api("/api/integration/market", undefined, "GET");
+        setMarket(status);
+        if (status.connected) { setMarket(await api("/api/integration/market", { action: "sync" })); await load(); }
+      } catch { /* sem conexão com o mercado: o app segue normal */ }
+    })();
+  }, [user, load]);
+  const marketAct = async (action: string, extra: Any = {}) => {
+    setMarketBusy(true); setMarketMsg("");
+    try {
+      setMarket(await api("/api/integration/market", { action, ...extra }));
+      if (action === "connect") { setMarketCode(""); setMarketMsg("Mercado conectado. O total já entrou nos variáveis."); }
+      if (action === "sync") setMarketMsg("Total atualizado.");
+      if (action === "disconnect") setMarketMsg("Desconectado. O lançamento deste mês ficou.");
+      if (action === "dismiss") setMarketMsg("");
+      if (action === "undismiss") setMarketMsg("");
+      await load();
+    } catch (e: Any) { setMarketMsg(e.message); } finally { setMarketBusy(false); }
+  };
 
   const act = async (fn: () => Promise<Any>) => { try { setError(""); await fn(); setModal(null); setForm({}); await load(); } catch (e: Any) { setError(e.message); } };
   const post = (type: string, d: Any) => act(() => api("/api/items", { type, data: d }));
@@ -237,10 +264,41 @@ export default function Page() {
               <span className="whitespace-nowrap font-bold text-[var(--accent)] font-display" style={fit(fmt(sum(variable)), 17)}>{fmt(sum(variable))}</span>
             </div>
           )}
+          {contasKind === "variable" && market && !market.dismissed && (
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-5 py-6 lg:rounded-[28px] lg:px-9 lg:py-9 lg:desktop-card">
+              <div className="flex items-center gap-3">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]"><IconShoppingCart size={19} /></span>
+                <div className="min-w-0 flex-1">
+                  <p className="whitespace-nowrap text-sm font-bold font-display lg:text-base">App de mercado</p>
+                  <p className="whitespace-nowrap text-xs text-[var(--dim)]" style={fitLine(market?.connected ? `Conectado · ${market.listName}` : "Opcional · total da lista entra sozinho", 12, 330, 9)}>{market?.connected ? `Conectado · ${market.listName}` : "Opcional · total da lista entra sozinho"}</p>
+                </div>
+                {market?.connected
+                  ? <span className="shrink-0 whitespace-nowrap font-bold text-[var(--teal)] font-display" style={fit(fmt(market.lastTotal ?? 0), 16)}>{fmt(market.lastTotal ?? 0)}</span>
+                  : <button type="button" disabled={marketBusy} aria-label="Não tenho interesse no app de mercado" title="Não tenho interesse" onClick={() => marketAct("dismiss")} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[var(--dim)] hover:bg-[var(--surface-2)] disabled:opacity-50"><IconX size={16} /></button>}
+              </div>
+              {market?.connected ? <>
+                <p className="mt-6 whitespace-nowrap text-xs text-[var(--dim)] lg:mt-7 lg:text-[13px]" style={fitLine(market.lastSyncedAt ? `Última atualização: ${new Date(market.lastSyncedAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : "Ainda não sincronizou", 12, 330, 9)}>{market.lastSyncedAt ? `Última atualização: ${new Date(market.lastSyncedAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : "Ainda não sincronizou"}</p>
+                <div className="mt-8 flex gap-2.5 lg:mt-10 lg:max-w-2xl lg:gap-3">
+                  <button disabled={marketBusy} onClick={() => marketAct("sync")} className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-3 text-[13px] font-semibold text-[var(--on-accent)] disabled:opacity-50 font-display lg:min-h-[46px] lg:rounded-2xl lg:text-sm"><IconRefresh size={15} />{marketBusy ? "Atualizando…" : "Atualizar agora"}</button>
+                  <button disabled={marketBusy} onClick={() => { if (confirm("Desconectar o app de mercado? O lançamento deste mês continua.")) marketAct("disconnect"); }} className="inline-flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--surface-2)] px-3.5 text-[13px] font-semibold text-[var(--dim)] disabled:opacity-50 font-display lg:min-h-[46px] lg:rounded-2xl lg:text-sm"><IconUnlink size={15} />Desconectar</button>
+                </div>
+              </> : <>
+                <p className="mt-6 text-xs leading-loose text-[var(--dim)] lg:mt-7 lg:max-w-3xl lg:text-sm lg:leading-loose">Se quiser, no app de mercado abra o menu, toque em “Conectar ao MyFinzy”, gere o código e cole aqui. Sem conectar, é só lançar “Mercado” manualmente em Novo gasto, como qualquer gasto variável.</p>
+                <div className="mt-8 flex gap-2.5 lg:mt-10 lg:max-w-2xl lg:gap-3">
+                  <input value={marketCode} onChange={e => setMarketCode(e.target.value)} placeholder="Cole o código aqui" aria-label="Código de integração do app de mercado" className="min-h-[42px] min-w-0 flex-1 rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-4 text-sm outline-none focus:border-[var(--accent)] lg:min-h-[46px] lg:rounded-2xl" />
+                  <button disabled={marketBusy || !marketCode.trim()} onClick={() => marketAct("connect", { token: marketCode })} className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-4 text-[13px] font-semibold text-[var(--on-accent)] disabled:opacity-50 font-display lg:min-h-[46px] lg:rounded-2xl lg:text-sm"><IconLink size={15} />{marketBusy ? "Conectando…" : "Conectar"}</button>
+                </div>
+                <button type="button" disabled={marketBusy} onClick={() => marketAct("dismiss")} className="mt-6 whitespace-nowrap text-xs font-semibold text-[var(--dim)] underline-offset-2 hover:underline disabled:opacity-50 lg:mt-7">Não tenho interesse</button>
+              </>}
+              {marketMsg && <p className="mt-6 rounded-xl bg-[var(--teal-soft)] px-3 py-2 text-xs leading-snug text-[var(--teal)]">{marketMsg}</p>}
+            </div>
+          )}
           <div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0 2xl:grid-cols-3">
             {list.map((e: Any) => contasKind === "fixed"
               ? <Row key={e.id} title={e.name} sub={`${e.category}${e.dueDay ? ` · dia ${e.dueDay}` : ""}`} value={fmt(e.amount)} paid={e.paid} onToggle={() => post("toggleExpensePaid", { expenseId: e.id, month })} onEdit={() => open("expense", { id: e.id, name: e.name, amount: e.amount, kind: e.kind, category: e.category, dueDay: e.dueDay ?? "", month: e.month || month })} onDelete={() => del("expense", e.id)} />
-              : <Row key={e.id} title={e.name} sub={e.category} value={fmt(e.amount)} onEdit={() => open("expense", { id: e.id, name: e.name, amount: e.amount, kind: e.kind, category: e.category, dueDay: e.dueDay ?? "", month: e.month || month })} onDelete={() => del("expense", e.id)} />
+              : e.source
+                ? <Row key={e.id} title={e.name} sub="Do app de mercado · automático" value={fmt(e.amount)} />
+                : <Row key={e.id} title={e.name} sub={e.category} value={fmt(e.amount)} onEdit={() => open("expense", { id: e.id, name: e.name, amount: e.amount, kind: e.kind, category: e.category, dueDay: e.dueDay ?? "", month: e.month || month })} onDelete={() => del("expense", e.id)} />
             )}
             {list.length === 0 && <Empty text={contasKind === "fixed" ? "Nenhuma conta fixa neste mês ainda." : "Nenhum gasto variável neste mês. Ex.: pão, carne, mercado…"} />}
           </div>
@@ -465,6 +523,8 @@ export default function Page() {
       {settingsOpen && (
         <SettingsModal
           email={user.email}
+          market={market}
+          onMarketAction={async (action: string) => { setMarket(await api("/api/integration/market", { action })); }}
           onClose={() => setSettingsOpen(false)}
           onEmailChanged={(email: string) => setUser({ ...user, email })}
           onLogout={async () => { await api("/api/auth/logout"); setSettingsOpen(false); setUser(null); setData(null); }}
@@ -614,7 +674,7 @@ function Row({ title, sub, subDesktop, value, paid, danger, tone, onToggle, onEd
   </div>;
 }
 
-function SettingsModal({ email, onClose, onEmailChanged, onLogout }: Any) {
+function SettingsModal({ email, market, onMarketAction, onClose, onEmailChanged, onLogout }: Any) {
   const [settingsTab, setSettingsTab] = useState<"email" | "password">("email");
   const [newEmail, setNewEmail] = useState("");
   const [emailPassword, setEmailPassword] = useState("");
@@ -675,6 +735,25 @@ function SettingsModal({ email, onClose, onEmailChanged, onLogout }: Any) {
             </form>
 
           </>
+        )}
+
+        {market && (
+          <div className="mt-7 border-t border-[var(--border)] pt-6">
+            <p className="flex items-center gap-2 whitespace-nowrap text-sm font-bold font-display"><IconShoppingCart size={17} className="shrink-0 text-[var(--accent)]" />App de mercado <span className="font-semibold text-[var(--dim)]">(opcional)</span></p>
+            <p className="mt-1.5 text-sm leading-snug text-[var(--dim)]">{market.connected
+              ? `Conectado · ${market.listName}. O total entra sozinho nos gastos variáveis.`
+              : market.dismissed
+                ? "O convite está oculto. Você pode lançar “Mercado” manualmente em Contas → Variáveis, ou reativar a opção de conectar."
+                : "Sem conectar, lance “Mercado” manualmente em Contas → Variáveis. O card de conexão fica lá, se quiser usar."}</p>
+            {!market.connected && (
+              <button disabled={!!busy} onClick={() => run("market", async () => {
+                await onMarketAction(market.dismissed ? "undismiss" : "dismiss");
+                setSuccess(market.dismissed ? "Opção reativada em Contas → Variáveis." : "Convite oculto. Dá para reativar aqui quando quiser.");
+              })} className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[var(--surface-2)] py-2.5 text-sm font-semibold text-[var(--dim)] disabled:opacity-50 font-display">
+                <IconShoppingCart size={16} />{busy === "market" ? "Salvando…" : market.dismissed ? "Conectar app de mercado" : "Ocultar convite do app de mercado"}
+              </button>
+            )}
+          </div>
         )}
 
         <div className="mt-7 border-t border-[var(--border)] pt-6">

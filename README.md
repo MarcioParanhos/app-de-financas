@@ -81,3 +81,14 @@ Sem `RESEND_API_KEY`, o app não quebra: o pedido é aceito e a resposta continu
 - `src/lib/` — Prisma client e sessão (cookie assinado)
 - `prisma/` — schema e migrations
 - `public/` — manifest, service worker e ícones do PWA
+
+## Integração com o app de mercado
+
+Em **Contas → Variáveis**, cole o código gerado no app de mercado
+(menu → Conectar ao MyFinzy). O total da lista vira um gasto variável
+"Mercado" do mês, atualizado ao abrir o app ou no botão **Atualizar agora**,
+sem duplicar e sem tocar nos gastos manuais. É totalmente opcional: quem
+não quiser pode tocar em **Não tenho interesse** no card e ele some de vez
+para aquela conta (dá para reativar em **Configurações → App de mercado**),
+lançando "Mercado" manualmente como qualquer gasto variável. O código fica criptografado
+no banco. `LISTA_COMPRAS_URL` é opcional (o padrão é o endereço oficial).

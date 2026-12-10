@@ -68,6 +68,7 @@ export async function POST(req: Request) {
       case "updateExpense": {
         const exp = await prisma.expense.findFirst({ where: { id: str(data.id), userId } });
         if (!exp) throw new Error("Gasto não encontrado");
+        if (exp.source) throw new Error("Esse gasto vem do app de mercado e é atualizado sozinho.");
         const kind = data.kind === "variable" ? "variable" : "fixed";
         // Não toca em ExpensePayment: o estado pago de cada mês é preservado.
         await prisma.expense.update({ where: { id: exp.id }, data: { name: str(data.name) || "Gasto", amount: num(data.amount), category: str(data.category) || "Outros", kind, month: kind === "variable" ? (str(data.month) || exp.month) : null, dueDay: data.dueDay ? int(data.dueDay) : null } });
@@ -126,7 +127,7 @@ export async function DELETE(req: Request) {
   try {
     if (type === "income") await prisma.income.deleteMany({ where });
     else if (type === "card") await prisma.card.deleteMany({ where });
-    else if (type === "expense") await prisma.expense.deleteMany({ where });
+    else if (type === "expense") await prisma.expense.deleteMany({ where: { ...where, source: null } });
     else if (type === "goal") await prisma.goal.deleteMany({ where });
     else if (type === "investment") await prisma.investment.deleteMany({ where });
     else if (type === "installment") {
