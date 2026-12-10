@@ -796,7 +796,11 @@ function SettingsModal({ name, email, market, onMarketAction, onClose, onNameCha
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 lg:px-8">
-        <p className="mb-4 overflow-hidden whitespace-nowrap rounded-2xl bg-[var(--surface-2)] px-4 py-3 text-sm text-[var(--dim)]" style={fitLine(name ? `${name} · ${email}` : email, 14, 640, 10.5)} title={email}>Conta: <span className="font-semibold text-[var(--text)]">{name ? `${name} · ${email}` : email}</span></p>
+        <div className="mb-4 rounded-2xl bg-[var(--surface-2)] px-4 py-3" title={email}>
+          <p className="text-xs font-semibold text-[var(--dim)]">Conta</p>
+          {name ? <p className="mt-0.5 break-words font-bold leading-snug text-[var(--text)] font-display" style={fitLine(name, 15, 430, 11)}>{name}</p> : null}
+          <p className={`${name ? "mt-0.5 text-[var(--dim)]" : "mt-0.5 font-semibold text-[var(--text)]"} break-all leading-snug`} style={fitLine(email, name ? 13 : 14, 430, 10)}>{email}</p>
+        </div>
 
         <div role="tablist" aria-label="Configurações da conta" className="mb-5 grid grid-cols-4 rounded-2xl bg-[var(--surface-2)] p-1">
           {([["name", "Nome", IconUser], ["email", "E-mail", IconMail], ["password", "Senha", IconLock], ["privacy", "Privacidade", IconShieldCheck]] as const).map(([t, label, Icon]) => (
