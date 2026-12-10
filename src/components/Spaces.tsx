@@ -493,14 +493,6 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
               ))}
             </div>
           )}
-          <div className="mt-4 flex min-w-0 items-center justify-between gap-2 border-t border-[var(--border)] pt-3.5">
-            <span className="min-w-0 overflow-hidden whitespace-nowrap text-xs text-[var(--dim)]" style={fitLine(`Poupança: ${perPerson.map((pp: Any) => `${personName(pp.email, pp.isMe)} ${fmt(pp.total)}`).join(" · ")}`, 12, 360, 10)}>
-              Poupança: {perPerson.map((pp: Any) => `${personName(pp.email, pp.isMe)} ${fmt(pp.total)}`).join(" · ")}
-            </span>
-            <button onClick={() => open("contribution")} className="inline-flex min-h-[34px] shrink-0 items-center justify-center gap-0.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-2.5 text-[12px] font-semibold text-[var(--on-accent)] font-display">
-              <IconPlus size={13} />Guardar
-            </button>
-          </div>
         </div>
       </div>
       </>
@@ -644,68 +636,80 @@ function ItemCard({ item, busy, open, act, confirmDelete, spaceIsOwner }: Any) {
   const paid = (item.payments || []).reduce((sum: number, p: Any) => sum + p.amount, 0);
   const settled = value > 0 && paid >= value - 0.005;
   const st = STATUS[settled ? "pago" : item.status] || STATUS.pesquisando;
+  const pct = value ? Math.min(100, (paid / value) * 100) : 0;
   return (
-    <div className="min-w-0 max-w-full rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 lg:rounded-[28px] lg:p-6 lg:desktop-card">
+    <div className="min-w-0 max-w-full overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm sm:p-5 lg:rounded-[28px] lg:p-6 lg:desktop-card">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <p className="overflow-hidden whitespace-nowrap font-bold leading-tight font-display lg:text-lg" style={fitLine(item.name, 16, 300, 12)}>{item.name}</p>
-          <p className="mt-1 whitespace-nowrap text-sm text-[var(--dim)]" style={fitLine(`pretendem gastar ${fmt(item.targetAmount)}`, 13, 380, 11)}>
-            pretendem gastar <strong className="text-[var(--text)]">{fmt(item.targetAmount)}</strong>
+          <p className="break-words text-[17px] font-bold leading-tight font-display lg:text-lg">{item.name}</p>
+          <p className="mt-1 text-[12.5px] leading-snug text-[var(--dim)]">
+            Pretendem gastar <strong className="whitespace-nowrap font-display text-[13.5px] text-[var(--text)]">{fmt(item.targetAmount)}</strong>
           </p>
         </div>
-        <span className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold ${st.cls}`}>{st.label}</span>
-        <button aria-label={`Editar ${item.name}`}
-          onClick={() => open("item", { id: item.id, name: item.name, targetAmount: item.targetAmount, status: item.status })}
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[var(--dim)] active:bg-[var(--surface-2)]">
-          <IconPencil size={15} />
-        </button>
-        <button aria-label={`Excluir ${item.name}`} disabled={busy}
-          onClick={() => confirmDelete("Excluir item?", `“${item.name}” e os orçamentos dele sairão do espaço.`, "deleteItem", { id: item.id })}
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[var(--dim)] active:bg-[var(--surface-2)]">
-          <IconTrash size={15} />
-        </button>
+        <span className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold ${st.cls}`}>
+          <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />{st.label}
+        </span>
+        <div className="-mr-1 flex shrink-0">
+          <button aria-label={`Editar ${item.name}`}
+            onClick={() => open("item", { id: item.id, name: item.name, targetAmount: item.targetAmount, status: item.status })}
+            className="grid h-8 w-8 place-items-center rounded-full text-[var(--dim)] transition-colors active:bg-[var(--surface-2)]">
+            <IconPencil size={15} />
+          </button>
+          <button aria-label={`Excluir ${item.name}`} disabled={busy}
+            onClick={() => confirmDelete("Excluir item?", `“${item.name}” e os orçamentos dele sairão do espaço.`, "deleteItem", { id: item.id })}
+            className="grid h-8 w-8 place-items-center rounded-full text-[var(--dim)] transition-colors active:bg-[var(--surface-2)]">
+            <IconTrash size={15} />
+          </button>
+        </div>
       </div>
 
-      <div className="mt-3.5 space-y-2">
+      <p className="mt-4 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[var(--dim)]">
+        Orçamentos{item.quotes.length ? ` · ${item.quotes.length}` : ""}
+      </p>
+      <div className="mt-2 space-y-2">
         {item.quotes.length === 0 ? (
-          <p className="whitespace-nowrap text-xs text-[var(--dim)]">Nenhum orçamento ainda.</p>
+          <p className="rounded-2xl border border-dashed border-[var(--border)] px-3.5 py-3 text-center text-xs text-[var(--dim)]">Nenhum orçamento ainda.</p>
         ) : item.quotes.map((q: Any) => {
           const diff = q.amount - item.targetAmount;
+          const diffText = diff === 0 ? "no valor pretendido" : diff < 0 ? `${fmt(-diff)} abaixo do pretendido` : `${fmt(diff)} acima do pretendido`;
           return (
-            <div key={q.id} className={`flex min-w-0 items-center gap-1.5 rounded-2xl px-2.5 py-2.5 sm:gap-2 sm:px-3.5 ${q.chosen ? "bg-[var(--teal-soft)] ring-1 ring-[var(--teal)]/40" : "bg-[var(--surface-2)]"}`}>
-              <span className="min-w-0 flex-1">
-                <span className="block overflow-hidden whitespace-nowrap text-sm font-semibold leading-tight" style={fitLine(q.supplier, 14, 220, 11)}>{q.supplier}</span>
-                <span className={`block overflow-hidden whitespace-nowrap text-xs leading-tight ${diff <= 0 ? "text-[var(--teal)]" : "text-[var(--accent)]"}`} style={fitLine(diff === 0 ? "no valor pretendido" : diff < 0 ? `${fmt(-diff)} abaixo` : `${fmt(diff)} acima`, 12, 190, 9.5)}>
-                  {diff === 0 ? "no valor pretendido" : diff < 0 ? `${fmt(-diff)} abaixo` : `${fmt(diff)} acima`}
+            <div key={q.id} className={`min-w-0 rounded-2xl px-3.5 py-3 ${q.chosen ? "bg-[var(--teal-soft)] ring-1 ring-[var(--teal)]/50" : "bg-[var(--surface-2)]"}`}>
+              <div className="flex min-w-0 items-start gap-2">
+                <p className="min-w-0 flex-1 break-words text-[14.5px] font-semibold leading-snug">{q.supplier}</p>
+                <button aria-label={`Excluir orçamento de ${q.supplier}`} disabled={busy}
+                  onClick={() => confirmDelete("Excluir orçamento?", `O orçamento de “${q.supplier}” sairá deste item.`, "deleteQuote", { id: q.id })}
+                  className="-mr-1.5 -mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-[var(--dim)] transition-colors active:bg-[var(--surface)]">
+                  <IconTrash size={14} />
+                </button>
+              </div>
+              <div className="mt-2 flex min-w-0 items-center justify-between gap-2">
+                <span className="min-w-0">
+                  <span className="block whitespace-nowrap font-extrabold leading-tight font-display lg:text-[17px]" style={fitLine(fmt(q.amount), 15, 220, 12)}>{fmt(q.amount)}</span>
+                  <span className={`mt-0.5 block whitespace-nowrap text-[11px] leading-tight ${diff <= 0 ? "text-[var(--teal)]" : "text-[var(--accent)]"}`} style={fitLine(diffText, 11, 300, 9.5)}>{diffText}</span>
                 </span>
-              </span>
-              <span className="shrink-0 whitespace-nowrap font-bold font-display" style={fitLine(fmt(q.amount), 14, 200, 11)}>{fmt(q.amount)}</span>
-              <button disabled={busy} onClick={() => act("chooseQuote", { id: q.id }, true)}
-                className={`inline-flex min-h-[34px] shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full px-2 text-[11.5px] font-bold font-display sm:gap-1 sm:px-2.5 sm:text-xs ${q.chosen ? "bg-[var(--teal)] text-[#04211d]" : "bg-[var(--surface)] text-[var(--dim)]"}`}>
-                {q.chosen && <IconCheck size={13} stroke={3} />}{q.chosen ? "Escolhido" : "Escolher"}
-              </button>
-              <button aria-label={`Excluir orçamento de ${q.supplier}`} disabled={busy}
-                onClick={() => confirmDelete("Excluir orçamento?", `O orçamento de “${q.supplier}” sairá deste item.`, "deleteQuote", { id: q.id })}
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[var(--dim)] active:bg-[var(--surface)]">
-                <IconTrash size={14} />
-              </button>
+                <button disabled={busy} onClick={() => act("chooseQuote", { id: q.id }, true)}
+                  className={`inline-flex min-h-[36px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-xs font-bold font-display ${q.chosen ? "bg-[var(--teal)] text-[#04211d]" : "bg-[var(--surface)] text-[var(--dim)] ring-1 ring-[var(--border)]"}`}>
+                  {q.chosen && <IconCheck size={13} stroke={3} />}{q.chosen ? "Escolhido" : "Escolher"}
+                </button>
+              </div>
             </div>
           );
         })}
       </div>
+
       {/* Pagamentos parciais (entrada, parcelas) */}
       <div className="mt-4 border-t border-[var(--border)] pt-3.5">
-        <div className="flex items-center justify-between gap-2">
-          <p className="flex min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap text-xs font-bold font-display" style={fitLine(`Pagamentos · pago ${fmt(paid)} de ${fmt(value)}`, 12, 300, 10)}>
+        <div className="flex min-w-0 items-baseline justify-between gap-2">
+          <p className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-xs font-bold font-display">
             <IconReceipt size={15} className="shrink-0 text-[var(--teal)]" />
-            Pago {fmt(paid)} de {fmt(value)}
+            <span className="overflow-hidden" style={fitLine(`Pago ${fmt(paid)} de ${fmt(value)}`, 12, 320, 10)}>Pago {fmt(paid)} de {fmt(value)}</span>
           </p>
-          <span className={`shrink-0 whitespace-nowrap text-xs font-semibold ${settled ? "text-[var(--teal)]" : "text-[var(--accent)]"}`}>
-            {settled ? "quitado" : `falta ${fmt(Math.max(0, value - paid))}`}
+          <span className={`shrink-0 whitespace-nowrap text-xs font-bold font-display ${settled ? "text-[var(--teal)]" : "text-[var(--accent)]"}`}>
+            {settled ? "Quitado" : `Falta ${fmt(Math.max(0, value - paid))}`}
           </span>
         </div>
-        <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--accent-soft)]">
-          <div className="h-full rounded-full bg-[var(--teal)]" style={{ width: `${value ? Math.min(100, (paid / value) * 100) : 0}%` }} />
+        <div className="mt-2.5 h-2.5 overflow-hidden rounded-full bg-[var(--accent-soft)]">
+          <div className="h-full rounded-full bg-[var(--teal)] transition-all" style={{ width: `${pct}%` }} />
         </div>
         {(item.payments || []).length > 0 && (
           <div className="mt-2.5 space-y-1.5">
@@ -728,14 +732,14 @@ function ItemCard({ item, busy, open, act, confirmDelete, spaceIsOwner }: Any) {
         )}
       </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-2">
+      <div className="mt-3.5 grid grid-cols-2 gap-2">
         <button onClick={() => open("quote", { itemId: item.id, itemName: item.name })}
-          className="inline-flex min-h-[38px] min-w-0 items-center justify-center gap-0.5 whitespace-nowrap rounded-full bg-[var(--surface-2)] px-1.5 text-[11px] font-semibold font-display sm:gap-1 sm:px-3.5 sm:text-[12.5px]">
-          <IconPlus size={14} />Adicionar orçamento
+          className="inline-flex min-h-[42px] min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-2xl bg-[var(--surface-2)] px-2 text-[12px] font-semibold font-display sm:text-[12.5px]">
+          <IconPlus size={14} className="shrink-0" /><span className="overflow-hidden" style={fitLine("Adicionar orçamento", 12, 300, 10)}>Adicionar orçamento</span>
         </button>
         <button onClick={() => open("payment", { itemId: item.id, itemName: item.name })}
-          className="inline-flex min-h-[38px] min-w-0 items-center justify-center gap-0.5 whitespace-nowrap rounded-full bg-[var(--teal-soft)] px-1.5 text-[11px] font-semibold text-[var(--teal)] font-display sm:gap-1 sm:px-3.5 sm:text-[12.5px]">
-          <IconPlus size={14} />Registrar pagamento
+          className="inline-flex min-h-[42px] min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-2xl bg-[var(--teal-soft)] px-2 text-[12px] font-semibold text-[var(--teal)] font-display sm:text-[12.5px]">
+          <IconPlus size={14} className="shrink-0" /><span className="overflow-hidden" style={fitLine("Registrar pagamento", 12, 300, 10)}>Registrar pagamento</span>
         </button>
       </div>
     </div>
