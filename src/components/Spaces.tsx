@@ -642,8 +642,8 @@ function ItemCard({ item, busy, open, act, confirmDelete, spaceIsOwner }: Any) {
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <p className="break-words text-[17px] font-bold leading-tight font-display lg:text-lg">{item.name}</p>
-          <p className="mt-1 text-[12.5px] leading-snug text-[var(--dim)]">
-            Pretendem gastar <strong className="whitespace-nowrap font-display text-[13.5px] text-[var(--text)]">{fmt(item.targetAmount)}</strong>
+          <p className="mt-1 overflow-hidden whitespace-nowrap leading-snug text-[var(--dim)]" style={fitLine(`Pretendem gastar ${fmt(item.targetAmount)}`, 12.5, 330, 10.5)}>
+            Pretendem gastar <strong className="font-display text-[var(--text)]">{fmt(item.targetAmount)}</strong>
           </p>
         </div>
         <span className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold ${st.cls}`}>
@@ -733,13 +733,13 @@ function ItemCard({ item, busy, open, act, confirmDelete, spaceIsOwner }: Any) {
       </div>
 
       <div className="mt-3.5 grid grid-cols-2 gap-2">
-        <button onClick={() => open("quote", { itemId: item.id, itemName: item.name })}
-          className="inline-flex min-h-[42px] min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-2xl bg-[var(--surface-2)] px-2 text-[12px] font-semibold font-display sm:text-[12.5px]">
-          <IconPlus size={14} className="shrink-0" /><span className="overflow-hidden" style={fitLine("Adicionar orçamento", 12, 300, 10)}>Adicionar orçamento</span>
+        <button aria-label="Adicionar orçamento" onClick={() => open("quote", { itemId: item.id, itemName: item.name })}
+          className="inline-flex min-h-[42px] min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-2xl bg-[var(--surface-2)] px-2 text-[13px] font-semibold font-display">
+          <IconPlus size={14} className="shrink-0" />Orçamento
         </button>
-        <button onClick={() => open("payment", { itemId: item.id, itemName: item.name })}
-          className="inline-flex min-h-[42px] min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-2xl bg-[var(--teal-soft)] px-2 text-[12px] font-semibold text-[var(--teal)] font-display sm:text-[12.5px]">
-          <IconPlus size={14} className="shrink-0" /><span className="overflow-hidden" style={fitLine("Registrar pagamento", 12, 300, 10)}>Registrar pagamento</span>
+        <button aria-label="Registrar pagamento" onClick={() => open("payment", { itemId: item.id, itemName: item.name })}
+          className="inline-flex min-h-[42px] min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-2xl bg-[var(--teal-soft)] px-2 text-[13px] font-semibold text-[var(--teal)] font-display">
+          <IconPlus size={14} className="shrink-0" />Pagamento
         </button>
       </div>
     </div>
