@@ -1,10 +1,25 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { currentUserId } from "@/lib/auth";
+import { isAdminUser } from "@/lib/admin";
+import { ensureAdminBootstrap } from "@/lib/admin-bootstrap";
+import { isPremium } from "@/lib/plan";
 export const dynamic = "force-dynamic";
 export async function GET() {
+  await ensureAdminBootstrap();
   const id = currentUserId();
   if (!id) return NextResponse.json({ user: null });
-  const user = await prisma.user.findUnique({ where: { id }, select: { email: true } });
+  const found = await prisma.user.findUnique({
+    where: { id },
+    select: { email: true, isAdmin: true, plan: true, premiumUntil: true },
+  });
+  if (!found) return NextResponse.json({ user: null });
+  const user = {
+    email: found.email,
+    isAdmin: isAdminUser(found),
+    plan: found.plan,
+    premium: isPremium(found),
+    premiumUntil: found.premiumUntil,
+  };
   return NextResponse.json({ user });
 }

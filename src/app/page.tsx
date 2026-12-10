@@ -1,7 +1,8 @@
 "use client";
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import Spaces from "@/components/Spaces";
-import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown, IconFileTypePdf, IconAlertTriangle, IconChevronLeft, IconChevronRight, IconPencil, IconDots, IconSettings, IconMail, IconLock, IconEye, IconEyeOff, IconArrowRight, IconShieldCheck, IconShoppingCart, IconRefresh, IconLink, IconUnlink, IconUsers } from "@tabler/icons-react";
+import Admin from "@/components/Admin";
+import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown, IconFileTypePdf, IconAlertTriangle, IconChevronLeft, IconChevronRight, IconPencil, IconDots, IconSettings, IconMail, IconLock, IconEye, IconEyeOff, IconArrowRight, IconShieldCheck, IconShoppingCart, IconRefresh, IconLink, IconUnlink, IconUsers, IconShieldCheck as IconAdmin } from "@tabler/icons-react";
 
 type Any = any;
 const CATEGORIES = ["Contas da casa", "Mercado", "Transporte", "Saúde", "Lazer", "Educação", "Assinaturas", "Outros"];
@@ -191,6 +192,7 @@ export default function Page() {
         </nav>
         <div className="mt-auto space-y-1.5 border-t border-[var(--border)] pt-5">
           <button className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-[15px] font-semibold text-[var(--dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] font-display" onClick={() => { const d = !dark; setDark(d); document.documentElement.classList.toggle("dark", d); localStorage.setItem("financas-theme", d ? "dark" : "light"); }}>{dark ? <IconSun size={20} className="shrink-0" /> : <IconMoon size={20} className="shrink-0" />}{dark ? "Tema claro" : "Tema escuro"}</button>
+          {user.isAdmin && <button onClick={() => setTab("admin")} aria-current={tab === "admin" ? "page" : undefined} className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-[15px] font-semibold font-display ${tab === "admin" ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "text-[var(--dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"}`}><IconAdmin size={20} className="shrink-0" />Administração</button>}
           <button className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-[15px] font-semibold text-[var(--dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] font-display" onClick={() => setSettingsOpen(true)}><IconSettings size={20} className="shrink-0" />Configurações</button>
           <p className="px-4 pt-4 text-[10px] leading-none text-[var(--dim)]/70">Developer by Marcio Paranhos</p>
         </div>
@@ -199,6 +201,7 @@ export default function Page() {
         <div className="flex min-w-0 items-center gap-2.5"><Logo size={38} /><div className="min-w-0"><h1 className="truncate text-lg font-bold font-display">MyFinzy</h1><p className="truncate text-xs text-[var(--dim)]">{user.email}</p></div></div>
         <div className="flex shrink-0 gap-2">
           <button aria-label="Alternar tema" className="grid h-10 w-10 place-items-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--dim)]" onClick={() => { const d = !dark; setDark(d); document.documentElement.classList.toggle("dark", d); localStorage.setItem("financas-theme", d ? "dark" : "light"); }}>{dark ? <IconSun size={18} /> : <IconMoon size={18} />}</button>
+          {user.isAdmin && <button aria-label="Administração" title="Administração" className={`grid h-10 w-10 place-items-center rounded-full border border-[var(--border)] ${tab === "admin" ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "bg-[var(--surface)] text-[var(--dim)]"}`} onClick={() => setTab(tab === "admin" ? "balanco" : "admin")}><IconAdmin size={18} /></button>}
           <button aria-label="Configurações" title="Configurações" className="grid h-10 w-10 place-items-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--dim)]" onClick={() => setSettingsOpen(true)}><IconSettings size={18} /></button>
         </div>
       </header>
@@ -207,11 +210,11 @@ export default function Page() {
       <div className="hidden lg:flex lg:h-[72px] lg:items-center lg:pr-[468px]">
         <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--accent)]">MyFinzy · <span className="capitalize">{monthLabel(month)}</span></p>
-          <h1 className="mt-1 truncate text-[28px] font-extrabold leading-none tracking-tight font-display">{{ balanco: "Balanço", contas: "Contas", cartoes: "Cartões", metas: "Metas", investir: "Investir", receitas: "Receitas", espacos: "Espaços" }[tab]}</h1>
-          <p className="mt-1.5 truncate text-sm text-[var(--dim)]">{{ balanco: "Acompanhe sua sobra, pagamentos e próximos vencimentos.", contas: "Contas fixas e gastos variáveis do dia a dia, separados em abas.", cartoes: "Faturas, parcelamentos e vencimentos dos seus cartões.", metas: "Acompanhe o progresso dos seus objetivos.", investir: "Aportes mensais e saldo das suas reservas.", receitas: "Salário e rendas extras que entram no mês.", espacos: "Planejamento em grupo, separado das suas finanças pessoais." }[tab]}</p>
+          <h1 className="mt-1 truncate text-[28px] font-extrabold leading-none tracking-tight font-display">{{ balanco: "Balanço", contas: "Contas", cartoes: "Cartões", metas: "Metas", investir: "Investir", receitas: "Receitas", espacos: "Espaços", admin: "Administração" }[tab]}</h1>
+          <p className="mt-1.5 truncate text-sm text-[var(--dim)]">{{ balanco: "Acompanhe sua sobra, pagamentos e próximos vencimentos.", contas: "Contas fixas e gastos variáveis do dia a dia, separados em abas.", cartoes: "Faturas, parcelamentos e vencimentos dos seus cartões.", metas: "Acompanhe o progresso dos seus objetivos.", investir: "Aportes mensais e saldo das suas reservas.", receitas: "Salário e rendas extras que entram no mês.", espacos: "Planejamento em grupo, separado das suas finanças pessoais.", admin: "Usuários e planos, sem mostrar as finanças de ninguém." }[tab]}</p>
         </div>
       </div>
-      {tab !== "espacos" && <div className="sticky top-3 z-40 mb-5 flex items-center justify-between gap-2 rounded-3xl border border-[var(--border)] bg-[var(--surface)]/95 p-2 shadow-sm backdrop-blur lg:top-6 lg:-mt-[72px] lg:mb-8 lg:ml-auto lg:w-[440px] lg:rounded-2xl lg:p-2.5 lg:shadow-[0_16px_36px_-28px_rgba(0,0,0,0.55)]">
+      {tab !== "espacos" && tab !== "admin" && <div className="sticky top-3 z-40 mb-5 flex items-center justify-between gap-2 rounded-3xl border border-[var(--border)] bg-[var(--surface)]/95 p-2 shadow-sm backdrop-blur lg:top-6 lg:-mt-[72px] lg:mb-8 lg:ml-auto lg:w-[440px] lg:rounded-2xl lg:p-2.5 lg:shadow-[0_16px_36px_-28px_rgba(0,0,0,0.55)]">
         <button aria-label="Mês anterior" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)]" onClick={() => setMonth(addMonths(month, -1))}><IconChevronLeft size={20} /></button>
         <div className="min-w-0 flex-1 text-center"><div className="truncate font-bold capitalize font-display">{monthLabel(month)}</div><div className="h-4 text-xs font-medium text-[var(--teal)]">{month === monthKey() ? "mês atual" : ""}</div></div>
         <button aria-label="Próximo mês" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)]" onClick={() => setMonth(addMonths(month, 1))}><IconChevronRight size={20} /></button>
@@ -469,6 +472,7 @@ export default function Page() {
         </section>}
 
         {tab === "espacos" && <Spaces askConfirm={askConfirm} />}
+        {tab === "admin" && user.isAdmin && <Admin />}
       </>}
 
       <footer className="mt-auto pt-8 text-center text-[10px] leading-none text-[var(--dim)]/70 lg:hidden">Developer by Marcio Paranhos</footer>

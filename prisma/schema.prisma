@@ -28,6 +28,19 @@ model User {
   // em Contas → Variáveis não vê mais o convite (pode reativar nas
   // Configurações). Lançar "Mercado" manualmente segue normal.
   marketCardDismissed Boolean @default(false)
+  // Administração e plano (base para o Premium futuro).
+  // isAdmin: acesso à área de administração (também vale o e-mail
+  // estar em ADMIN_EMAILS). plan: "free" | "premium".
+  // premiumUntil null com plan premium = sem vencimento.
+  // premiumSource: "manual" (concedido pelo admin) | "payment"
+  // (gateway, futuro) | "trial" (teste grátis, futuro).
+  isAdmin          Boolean   @default(false)
+  plan             String    @default("free")
+  premiumSince     DateTime?
+  premiumUntil     DateTime?
+  premiumSource    String?
+  premiumGrantedBy String?
+  premiumGrantedAt DateTime?
   // Espaços compartilhados (casal, família, amigos): área separada,
   // sem nenhuma relação com as finanças pessoais acima.
   ownedSpaces       SharedSpace[]       @relation("SpaceOwner")

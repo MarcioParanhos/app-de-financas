@@ -63,6 +63,41 @@ O link "Esqueci minha senha" envia um e-mail com link válido por 45 minutos (us
 
 Sem `RESEND_API_KEY`, o app não quebra: o pedido é aceito e a resposta continua genérica, mas nenhum e-mail é enviado.
 
+## Administração e plano Premium (base)
+
+Quem é administrador vê uma área separada (**Administração** no menu do
+computador, ícone de escudo no celular) só com dados de administração:
+lista de usuários, cadastro, plano Free/Premium, origem do Premium
+(manual/pagamento/teste), início, vencimento e status. As finanças de
+ninguém aparecem ali. O admin pode tornar um usuário Premium
+manualmente (30 dias, 90 dias, 1 ano ou sem vencimento) e voltar para
+Free; quem concedeu e quando fica registrado. Ainda não há gateway de
+pagamento: quando ele entrar, grava os mesmos campos do usuário e a
+origem passa a ser "Pagamento".
+
+### Como virar admin (usuário admin padrão, sem senha no código)
+
+Na Vercel, em **Settings → Environment Variables**, adicione:
+
+| Variável | Valor |
+| --- | --- |
+| `ADMIN_EMAIL` | seu e-mail de administrador |
+| `ADMIN_INITIAL_PASSWORD` | uma senha forte (mínimo 8 caracteres), só para criar a conta |
+
+Depois faça um redeploy e abra o app (ou tente entrar):
+
+- Se a conta do `ADMIN_EMAIL` **ainda não existir**, ela é criada como
+  admin com essa senha inicial (guardada só como hash) e Premium sem
+  vencimento. Entre com esse e-mail e senha.
+- Se a conta **já existir**, ela é apenas promovida a admin — a senha
+  atual nunca é alterada.
+
+Depois do primeiro acesso, **apague `ADMIN_INITIAL_PASSWORD`** da
+Vercel (mantenha `ADMIN_EMAIL`). Administradores adicionais podem ser
+listados em `ADMIN_EMAILS` (e-mails separados por vírgula). Usuário
+comum não vê nem acessa a área: o servidor confere o admin em toda
+leitura e ação.
+
 ## Variáveis de ambiente
 
 | Variável | Descrição |
@@ -72,6 +107,9 @@ Sem `RESEND_API_KEY`, o app não quebra: o pedido é aceito e a resposta continu
 | `SESSION_SECRET` | Segredo usado para assinar o cookie de sessão |
 | `RESEND_API_KEY` | Chave da API do Resend para enviar o e-mail de recuperação de senha (sem ela, o e-mail não sai) |
 | `EMAIL_FROM` | Remetente do e-mail de recuperação, ex.: `MyFinzy <nao-responda@seudominio.com>` (domínio verificado no Resend) |
+| `ADMIN_EMAIL` | E-mail do administrador padrão (cria/promove a conta admin) |
+| `ADMIN_INITIAL_PASSWORD` | Senha inicial do admin, só para criar a conta; apague após o 1º acesso |
+| `ADMIN_EMAILS` | Administradores adicionais, separados por vírgula (opcional) |
 | `APP_URL` | URL pública do app para montar o link de recuperação (opcional) |
 
 ## Estrutura
