@@ -707,17 +707,17 @@ function Auth({ onDone, installBanner }: Any) {
   };
 
   const titles = {
-    login: ["Bem-vindo de volta", "Cartões, contas, metas e investimentos num só lugar."],
-    register: ["Criar sua conta", "Cartões, contas, metas e investimentos num só lugar."],
-    forgot: ["Esqueci minha senha", "Informe o e-mail da conta e enviamos um link para criar uma nova senha."],
+    login: ["Bem-vindo de volta", "Cartões, contas e metas num só lugar."],
+    register: ["Criar sua conta", "Cartões, contas e metas num só lugar."],
+    forgot: ["Esqueci minha senha", "Enviamos um link para criar nova senha."],
     reset: ["Criar nova senha", "Escolha uma nova senha para a sua conta."],
   } as const;
 
   const benefits = [
-    "Balanço do mês: quanto entra, quanto sai e quanto sobra",
-    "Contas fixas e gastos do dia a dia, separados",
-    "Cartões, parcelamentos, metas e investimentos",
-    "PDF completo do mês para baixar e guardar",
+    "Balanço: quanto entra, sai e sobra",
+    "Fixas e variáveis, separadas em abas",
+    "Cartões, metas e investimentos",
+    "PDF completo do mês para guardar",
   ];
   const fieldClass = "min-h-[52px] !rounded-2xl !py-3 pl-11 pr-4 shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)] transition-shadow placeholder:text-[var(--dim)] focus:shadow-[0_0_0_4px_var(--accent-soft)]";
 
@@ -736,13 +736,13 @@ function Auth({ onDone, installBanner }: Any) {
           <h2 className="max-w-[380px] text-[34px] font-extrabold leading-[1.15] tracking-tight font-display">Suas finanças do mês, <span className="bg-[linear-gradient(90deg,#ff7a1a,#ffb25e)] bg-clip-text text-transparent">sem complicação.</span></h2>
           <ul className="mt-7 space-y-3.5">
             {benefits.map(b => (
-              <li key={b} className="flex items-start gap-3 text-[15px] leading-snug text-white/85">
-                <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#2dd4bf]/20 text-[#2dd4bf]"><IconCheck size={13} stroke={3} /></span>{b}
+              <li key={b} className="flex items-center gap-3 whitespace-nowrap text-[15px] leading-snug text-white/85">
+                <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#2dd4bf]/20 text-[#2dd4bf]"><IconCheck size={13} stroke={3} /></span>{b}
               </li>
             ))}
           </ul>
         </div>
-        <p className="relative flex items-center gap-2 text-[13px] text-white/60"><IconShieldCheck size={16} className="shrink-0 text-[#2dd4bf]" />Sua conta é só sua, sem conectar no banco.</p>
+        <p className="relative flex items-center gap-2 whitespace-nowrap text-[13px] text-white/60"><IconShieldCheck size={16} className="shrink-0 text-[#2dd4bf]" />Sua conta é só sua, sem conectar no banco.</p>
       </aside>
     <form className="w-full p-6 sm:p-8 lg:p-10" onSubmit={async e => {
       e.preventDefault(); setBusy(true); setError(""); setSuccess("");
@@ -764,7 +764,7 @@ function Auth({ onDone, installBanner }: Any) {
         <span className="text-2xl font-extrabold tracking-tight font-display">MyFinzy</span>
       </div>
       <h1 className="mt-5 text-[28px] font-extrabold leading-tight tracking-tight font-display lg:mt-0 lg:text-[32px]">{titles[mode][0]}</h1>
-      <p className="mb-6 mt-1.5 text-sm leading-relaxed text-[var(--dim)]">{titles[mode][1]}</p>
+      <p className="mb-6 mt-1.5 whitespace-nowrap text-[13px] leading-relaxed text-[var(--dim)] sm:text-sm">{titles[mode][1]}</p>
       {installBanner}
       {(mode === "login" || mode === "register") && (
         <div className="mb-6 grid grid-cols-2 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] p-1">
@@ -773,7 +773,7 @@ function Auth({ onDone, installBanner }: Any) {
       )}
       <div className="space-y-4">
         {mode !== "reset" && <div><label>E-mail</label><div className="relative"><IconMail size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--dim)]" /><input required type="email" autoComplete="email" placeholder="voce@email.com" className={fieldClass} value={email} onChange={e => setEmail(e.target.value)} /></div></div>}
-        {mode !== "forgot" && <div><label>{mode === "reset" ? "Nova senha (pelo menos 6 caracteres)" : "Senha"}</label><div className="relative"><IconLock size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--dim)]" /><input required type={showPassword ? "text" : "password"} autoComplete={mode === "login" ? "current-password" : "new-password"} placeholder="Sua senha" className={`${fieldClass} pr-12`} value={password} onChange={e => setPassword(e.target.value)} /><button type="button" aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"} onClick={() => setShowPassword(!showPassword)} className="absolute right-1.5 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-xl text-[var(--dim)] hover:text-[var(--text)]">{showPassword ? <IconEyeOff size={19} /> : <IconEye size={19} />}</button></div></div>}
+        {mode !== "forgot" && <div><label>{mode === "reset" ? "Nova senha (mín. 6 caracteres)" : "Senha"}</label><div className="relative"><IconLock size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--dim)]" /><input required type={showPassword ? "text" : "password"} autoComplete={mode === "login" ? "current-password" : "new-password"} placeholder="Sua senha" className={`${fieldClass} pr-12`} value={password} onChange={e => setPassword(e.target.value)} /><button type="button" aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"} onClick={() => setShowPassword(!showPassword)} className="absolute right-1.5 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-xl text-[var(--dim)] hover:text-[var(--text)]">{showPassword ? <IconEyeOff size={19} /> : <IconEye size={19} />}</button></div></div>}
         {mode === "reset" && <div><label>Confirmar nova senha</label><div className="relative"><IconLock size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--dim)]" /><input required type={showPassword ? "text" : "password"} autoComplete="new-password" placeholder="Repita a nova senha" className={fieldClass} value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} /></div></div>}
         {error && <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2 text-sm text-[var(--danger)]">{error}</p>}
         {success && <p role="status" className="flex items-start gap-2 rounded-xl bg-[var(--teal-soft)] px-3 py-2 text-sm font-semibold leading-snug text-[var(--teal)]"><IconCheck size={16} className="mt-0.5 shrink-0" />{success}</p>}
