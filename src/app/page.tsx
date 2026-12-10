@@ -2,7 +2,8 @@
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import Spaces from "@/components/Spaces";
 import Admin from "@/components/Admin";
-import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown, IconFileTypePdf, IconAlertTriangle, IconChevronLeft, IconChevronRight, IconPencil, IconDots, IconSettings, IconMail, IconLock, IconEye, IconEyeOff, IconArrowRight, IconShieldCheck, IconShoppingCart, IconRefresh, IconLink, IconUnlink, IconUsers, IconUser, IconShieldCheck as IconAdmin } from "@tabler/icons-react";
+import { NO_DOCUMENTS_OR_BANK_DATA_SHORT } from "@/lib/legal";
+import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown, IconFileTypePdf, IconAlertTriangle, IconChevronLeft, IconChevronRight, IconPencil, IconDots, IconSettings, IconMail, IconLock, IconEye, IconEyeOff, IconArrowRight, IconShieldCheck, IconShoppingCart, IconRefresh, IconLink, IconUnlink, IconUsers, IconUser, IconShieldCheck as IconAdmin, IconFileExport, IconFileText } from "@tabler/icons-react";
 
 type Any = any;
 const CATEGORIES = ["Contas da casa", "Mercado", "Transporte", "Saúde", "Lazer", "Educação", "Assinaturas", "Outros"];
@@ -579,6 +580,7 @@ export default function Page() {
           onNameChanged={(name: string) => setUser({ ...user, name })}
           onEmailChanged={(email: string) => setUser({ ...user, email })}
           onLogout={async () => { await api("/api/auth/logout"); setSettingsOpen(false); setUser(null); setData(null); }}
+          onAccountDeleted={() => { setSettingsOpen(false); setUser(null); setData(null); }}
         />
       )}
     </main>
@@ -742,8 +744,11 @@ function Row({ title, sub, subDesktop, value, paid, danger, tone, onToggle, onEd
   </div>;
 }
 
-function SettingsModal({ name, email, market, onMarketAction, onClose, onNameChanged, onEmailChanged, onLogout }: Any) {
-  const [settingsTab, setSettingsTab] = useState<"name" | "email" | "password">(name ? "email" : "name");
+function SettingsModal({ name, email, market, onMarketAction, onClose, onNameChanged, onEmailChanged, onLogout, onAccountDeleted }: Any) {
+  const [settingsTab, setSettingsTab] = useState<"name" | "email" | "password" | "privacy">(name ? "email" : "name");
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deleteConfirm, setDeleteConfirm] = useState("");
   const [displayNameValue, setDisplayNameValue] = useState(name || "");
   const [newEmail, setNewEmail] = useState("");
   const [emailPassword, setEmailPassword] = useState("");
@@ -758,7 +763,7 @@ function SettingsModal({ name, email, market, onMarketAction, onClose, onNameCha
     setBusy(kind); setError(""); setSuccess("");
     try { await fn(); } catch (e: Any) { setError(e.message); } finally { setBusy(""); }
   };
-  const switchTab = (t: "name" | "email" | "password") => { setSettingsTab(t); setError(""); setSuccess(""); };
+  const switchTab = (t: "name" | "email" | "password" | "privacy") => { setSettingsTab(t); setError(""); setSuccess(""); };
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/55 p-4" onClick={onClose}>
@@ -770,9 +775,9 @@ function SettingsModal({ name, email, market, onMarketAction, onClose, onNameCha
 
         <p className="mb-4 overflow-hidden whitespace-nowrap rounded-2xl bg-[var(--surface-2)] px-4 py-3 text-sm text-[var(--dim)]" style={fitLine(name ? `${name} · ${email}` : email, 14, 640, 10.5)} title={email}>Conta: <span className="font-semibold text-[var(--text)]">{name ? `${name} · ${email}` : email}</span></p>
 
-        <div role="tablist" aria-label="Configurações da conta" className="mb-5 grid grid-cols-3 rounded-2xl bg-[var(--surface-2)] p-1">
-          {([["name", "Nome", IconUser], ["email", "E-mail", IconMail], ["password", "Senha", IconLock]] as const).map(([t, label, Icon]) => (
-            <button type="button" role="tab" aria-selected={settingsTab === t} key={t} onClick={() => switchTab(t)} className={`flex min-h-[40px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2 text-sm font-semibold font-display ${settingsTab === t ? "bg-[var(--surface)] shadow-sm" : "text-[var(--dim)]"}`}><Icon size={16} className="shrink-0" />{label}</button>
+        <div role="tablist" aria-label="Configurações da conta" className="mb-5 grid grid-cols-4 rounded-2xl bg-[var(--surface-2)] p-1">
+          {([["name", "Nome", IconUser], ["email", "E-mail", IconMail], ["password", "Senha", IconLock], ["privacy", "Privacidade", IconShieldCheck]] as const).map(([t, label, Icon]) => (
+            <button type="button" role="tab" aria-selected={settingsTab === t} key={t} onClick={() => switchTab(t)} className={`flex min-h-[40px] items-center justify-center gap-1 whitespace-nowrap rounded-xl px-1 py-2 text-[12px] font-semibold font-display sm:gap-1.5 sm:px-2 sm:text-sm ${settingsTab === t ? "bg-[var(--surface)] shadow-sm" : "text-[var(--dim)]"}`}><Icon size={15} className="hidden shrink-0 min-[420px]:block" />{label}</button>
           ))}
         </div>
 
@@ -797,7 +802,7 @@ function SettingsModal({ name, email, market, onMarketAction, onClose, onNameCha
             <div><label>Senha atual</label><input required type="password" autoComplete="current-password" value={emailPassword} onChange={e => setEmailPassword(e.target.value)} /></div>
             <button disabled={!!busy} className="min-h-[44px] w-full rounded-xl bg-[var(--accent)] py-2.5 text-sm font-semibold text-[var(--on-accent)] disabled:opacity-50 font-display">{busy === "email" ? "Salvando…" : "Salvar novo e-mail"}</button>
           </form>
-        ) : (
+        ) : settingsTab === "password" ? (
           <>
             <form className="space-y-4" onSubmit={e => { e.preventDefault();
               if (newPassword !== confirmPassword) { setSuccess(""); setError("A confirmação não bate com a nova senha."); return; }
@@ -813,6 +818,52 @@ function SettingsModal({ name, email, market, onMarketAction, onClose, onNameCha
             </form>
 
           </>
+        ) : (
+          <div className="space-y-4">
+            <p className="text-sm leading-snug text-[var(--dim)]">Seus dados são só seus. Aqui você lê as regras, baixa uma cópia de tudo ou exclui sua conta.</p>
+            <div className="grid grid-cols-2 gap-2.5">
+              <a href="/privacidade" target="_blank" rel="noreferrer" className="flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[var(--surface-2)] px-2 py-2.5 text-[13px] font-semibold text-[var(--text)] font-display"><IconShieldCheck size={16} className="shrink-0 text-[var(--accent)]" />Privacidade</a>
+              <a href="/termos" target="_blank" rel="noreferrer" className="flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[var(--surface-2)] px-2 py-2.5 text-[13px] font-semibold text-[var(--text)] font-display"><IconFileText size={16} className="shrink-0 text-[var(--accent)]" />Termos de Uso</a>
+            </div>
+            <div className="rounded-2xl bg-[var(--surface-2)] px-4 py-4">
+              <p className="flex items-center gap-2 whitespace-nowrap text-sm font-bold font-display"><IconFileExport size={17} className="shrink-0 text-[var(--teal)]" />Exportar meus dados</p>
+              <p className="mt-1.5 text-sm leading-snug text-[var(--dim)]">Baixa um arquivo JSON com seu perfil, receitas, despesas, cartões, metas, investimentos e espaços. Sem senha e sem dados de outras pessoas.</p>
+              <button disabled={!!busy} onClick={() => run("export", async () => {
+                const r = await fetch("/api/account/export");
+                if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || "Não foi possível exportar agora."); }
+                const blob = await r.blob();
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url; a.download = `myfinzy-meus-dados-${new Date().toISOString().slice(0, 10)}.json`;
+                document.body.appendChild(a); a.click(); a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 4000);
+                setSuccess("Arquivo com seus dados baixado.");
+              })} className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[var(--teal-soft)] py-2.5 text-sm font-semibold text-[var(--teal)] disabled:opacity-50 font-display">
+                <IconDownload size={16} />{busy === "export" ? "Preparando…" : "Baixar meus dados (JSON)"}
+              </button>
+            </div>
+            <div className="rounded-2xl border border-red-500/30 bg-red-500/5 px-4 py-4">
+              <p className="flex items-center gap-2 whitespace-nowrap text-sm font-bold text-[var(--danger)] font-display"><IconAlertTriangle size={17} className="shrink-0" />Excluir minha conta</p>
+              <p className="mt-1.5 text-sm leading-snug text-[var(--dim)]">Apaga sua conta e seus dados pessoais para sempre. Não tem volta. Espaço compartilhado seu com outras pessoas passa para o participante mais antigo; nos espaços dos outros, seus aportes e pagamentos são removidos.</p>
+              {!deleteOpen ? (
+                <button disabled={!!busy} onClick={() => { setDeleteOpen(true); setError(""); setSuccess(""); }} className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-red-500/10 py-2.5 text-sm font-semibold text-[var(--danger)] disabled:opacity-50 font-display">
+                  <IconTrash size={16} />Excluir minha conta
+                </button>
+              ) : (
+                <form className="mt-3 space-y-3" onSubmit={e => { e.preventDefault(); run("delete", async () => {
+                  await api("/api/account/delete", { currentPassword: deletePassword, confirmation: deleteConfirm });
+                  onAccountDeleted();
+                }); }}>
+                  <div><label>Senha atual</label><input required type="password" autoComplete="current-password" value={deletePassword} onChange={e => setDeletePassword(e.target.value)} /></div>
+                  <div><label>Digite EXCLUIR para confirmar</label><input required type="text" autoComplete="off" placeholder="EXCLUIR" value={deleteConfirm} onChange={e => setDeleteConfirm(e.target.value)} /></div>
+                  <button disabled={!!busy || deleteConfirm.trim().toUpperCase() !== "EXCLUIR"} className="flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[var(--danger)] py-2.5 text-sm font-bold text-white disabled:opacity-40 font-display">
+                    <IconTrash size={16} />{busy === "delete" ? "Excluindo…" : "Excluir para sempre"}
+                  </button>
+                  <button type="button" disabled={!!busy} onClick={() => { setDeleteOpen(false); setDeletePassword(""); setDeleteConfirm(""); }} className="min-h-[40px] w-full whitespace-nowrap rounded-xl py-2 text-sm font-semibold text-[var(--dim)] disabled:opacity-50 font-display">Cancelar</button>
+                </form>
+              )}
+            </div>
+          </div>
         )}
 
         {market && (
@@ -850,6 +901,7 @@ function Auth({ onDone, installBanner }: Any) {
   const [confirmPassword, setConfirmPassword] = useState(""); const [resetToken, setResetToken] = useState("");
   const [error, setError] = useState(""); const [success, setSuccess] = useState(""); const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   // Link de recuperação (?resetToken=...) abre direto a tela de nova senha.
   useEffect(() => {
@@ -912,7 +964,8 @@ function Auth({ onDone, installBanner }: Any) {
           await api("/api/auth/reset-password", { token: resetToken, newPassword: password });
           backToLogin(); setSuccess("Senha redefinida. Entre com a nova senha.");
         } else {
-          const j = await api(`/api/auth/${mode}`, mode === "register" ? { name, email, password } : { email, password }); onDone({ name: j.name, email: j.email });
+          if (mode === "register" && !acceptedTerms) { setError("Para criar a conta, aceite os Termos de Uso e a Política de Privacidade."); return; }
+          const j = await api(`/api/auth/${mode}`, mode === "register" ? { name, email, password, acceptedTerms } : { email, password }); onDone({ name: j.name, email: j.email });
         }
       } catch (err: Any) { setError(err.message); } finally { setBusy(false); }
     }}>
@@ -933,6 +986,18 @@ function Auth({ onDone, installBanner }: Any) {
         {mode !== "reset" && <div><label>E-mail</label><div className="relative"><IconMail size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--dim)]" /><input required type="email" autoComplete="email" placeholder="voce@email.com" className={fieldClass} value={email} onChange={e => setEmail(e.target.value)} /></div></div>}
         {mode !== "forgot" && <div><label>{mode === "reset" ? "Nova senha (mín. 6 caracteres)" : "Senha"}</label><div className="relative"><IconLock size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--dim)]" /><input required type={showPassword ? "text" : "password"} autoComplete={mode === "login" ? "current-password" : "new-password"} placeholder="Sua senha" className={`${fieldClass} pr-12`} value={password} onChange={e => setPassword(e.target.value)} /><button type="button" aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"} onClick={() => setShowPassword(!showPassword)} className="absolute right-1.5 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-xl text-[var(--dim)] hover:text-[var(--text)]">{showPassword ? <IconEyeOff size={19} /> : <IconEye size={19} />}</button></div></div>}
         {mode === "reset" && <div><label>Confirmar nova senha</label><div className="relative"><IconLock size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--dim)]" /><input required type={showPassword ? "text" : "password"} autoComplete="new-password" placeholder="Repita a nova senha" className={fieldClass} value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} /></div></div>}
+        {mode === "register" && (
+          <label className="!mb-0 flex cursor-pointer items-start gap-3 rounded-2xl bg-[var(--surface-2)] px-4 py-3.5 !text-[13px] leading-snug text-[var(--dim)]">
+            <input required type="checkbox" checked={acceptedTerms} onChange={e => setAcceptedTerms(e.target.checked)} className="!mt-0.5 h-5 w-5 shrink-0 !rounded-md !p-0 accent-[#e85d04]" />
+            <span>Li e aceito os <a href="/termos" target="_blank" rel="noreferrer" className="font-semibold text-[var(--accent)] underline-offset-2 hover:underline">Termos de Uso</a> e a <a href="/privacidade" target="_blank" rel="noreferrer" className="font-semibold text-[var(--accent)] underline-offset-2 hover:underline">Política de Privacidade</a>.</span>
+          </label>
+        )}
+        {mode === "register" && (
+          <p className="flex items-start gap-2 rounded-2xl bg-[var(--teal-soft)] px-4 py-3 text-[13px] font-semibold leading-snug text-[var(--teal)]">
+            <IconShieldCheck size={17} className="mt-px shrink-0" />
+            <span>{NO_DOCUMENTS_OR_BANK_DATA_SHORT}</span>
+          </p>
+        )}
         {error && <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2 text-sm text-[var(--danger)]">{error}</p>}
         {success && <p role="status" className="flex items-start gap-2 rounded-xl bg-[var(--teal-soft)] px-3 py-2 text-sm font-semibold leading-snug text-[var(--teal)]"><IconCheck size={16} className="mt-0.5 shrink-0" />{success}</p>}
         <button disabled={busy} className="flex min-h-[52px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-[linear-gradient(135deg,#ff7a1a,#e85d04)] py-3 text-[15px] font-bold text-white shadow-[0_14px_28px_-12px_rgba(255,122,26,0.9)] transition hover:brightness-105 disabled:opacity-50 font-display">
@@ -946,7 +1011,11 @@ function Auth({ onDone, installBanner }: Any) {
           <p className="text-center"><button type="button" onClick={backToLogin} className="min-h-[40px] px-2 text-sm font-medium text-[var(--dim)] underline-offset-4 hover:text-[var(--accent)] hover:underline">Voltar para entrar</button></p>
         )}
       </div>
-      <p className="mt-7 text-center text-[11px] text-[var(--dim)]">Developer by Marcio Paranhos</p>
+      <p className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-[12px] font-semibold">
+        <a href="/privacidade" target="_blank" rel="noreferrer" className="inline-flex min-h-[36px] items-center text-[var(--dim)] underline-offset-4 hover:text-[var(--accent)] hover:underline">Política de Privacidade</a>
+        <a href="/termos" target="_blank" rel="noreferrer" className="inline-flex min-h-[36px] items-center text-[var(--dim)] underline-offset-4 hover:text-[var(--accent)] hover:underline">Termos de Uso</a>
+      </p>
+      <p className="mt-2 text-center text-[11px] text-[var(--dim)]">Developer by Marcio Paranhos</p>
     </form>
     </div>
   </main>;

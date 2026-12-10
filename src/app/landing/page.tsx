@@ -12,6 +12,7 @@ import {
   IconListCheck,
   IconLock,
   IconReceipt,
+  IconShieldCheck,
   IconShoppingCart,
   IconSparkles,
   IconTarget,
@@ -363,8 +364,8 @@ const DIFFERENTIALS = [
   },
   {
     icon: IconLock,
-    title: "Sem conectar no seu banco",
-    text: "Você informa os valores que quiser. Nada é puxado da sua conta bancária e seus dados ficam só na sua conta do app.",
+    title: "Sem CPF, identidade ou dados bancários",
+    text: "O MyFinzy nunca pede CPF, RG, dados bancários, número de cartão ou senha do banco. Você só digita os valores que quiser acompanhar.",
   },
   {
     icon: IconSparkles,
@@ -376,7 +377,7 @@ const DIFFERENTIALS = [
 const FAQS = [
   {
     q: "Preciso conectar minha conta do banco?",
-    a: "Não. Você informa os valores que quiser acompanhar — contas, faturas, metas e investimentos. Nada é puxado da sua conta bancária.",
+    a: "Não. O MyFinzy nunca pede CPF, RG ou outro documento de identidade, dados bancários, número de cartão, senha do banco ou acesso à sua conta. Você só digita os valores que quiser acompanhar — contas, faturas, metas e investimentos.",
   },
   {
     q: "Funciona no celular?",
@@ -910,6 +911,89 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* Privacidade e LGPD */}
+      <section id="privacidade-lgpd" className="mx-auto w-full max-w-7xl px-5 pt-20">
+        <div
+          className="relative overflow-hidden rounded-[2rem] border p-6 shadow-[0_28px_55px_-38px_rgba(13,148,136,0.65)] sm:p-9 lg:p-11"
+          style={{
+            background:
+              "radial-gradient(620px 360px at 100% 0%, color-mix(in srgb, var(--teal) 18%, transparent), transparent 62%), var(--surface)",
+            borderColor: "var(--border)",
+          }}
+        >
+          <div className="relative grid items-center gap-9 lg:grid-cols-[0.92fr_1.08fr] lg:gap-12">
+            <div>
+              <p
+                className="inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-extrabold uppercase tracking-[0.16em]"
+                style={{ background: "var(--teal-soft)", color: "var(--teal)" }}
+              >
+                <IconShieldCheck size={16} /> Privacidade e LGPD
+              </p>
+              <h2 className="font-display mt-5 text-3xl font-extrabold leading-tight sm:text-4xl">
+                Seus dados, sob seu controle
+              </h2>
+              <p className="mt-4 max-w-xl text-base leading-relaxed sm:text-lg" style={{ color: "var(--dim)" }}>
+                O MyFinzy foi feito para organizar os valores que você informa, sem pedir documentos
+                pessoais nem acesso ao seu banco.
+              </p>
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                <a
+                  href="/privacidade"
+                  className="font-display inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-extrabold text-white transition hover:-translate-y-0.5"
+                  style={{ background: "var(--teal)" }}
+                >
+                  <IconShieldCheck size={17} /> Política de Privacidade
+                </a>
+                <a
+                  href="/termos"
+                  className="font-display inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border px-5 py-3 text-sm font-extrabold transition hover:-translate-y-0.5"
+                  style={{ borderColor: "var(--border)", color: "var(--text)", background: "var(--bg)" }}
+                >
+                  Termos de Uso <IconArrowRight size={16} />
+                </a>
+              </div>
+            </div>
+
+            <ul className="grid gap-3.5 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+              {[
+                {
+                  icon: IconLock,
+                  title: "Sem documentos ou banco",
+                  text: "Não pedimos CPF, identidade, dados bancários, número de cartão ou senha do banco.",
+                },
+                {
+                  icon: IconWallet,
+                  title: "Só valores digitados",
+                  text: "Contas, faturas, metas e investimentos são apenas os valores que você escolhe informar.",
+                },
+                {
+                  icon: IconUserCheck,
+                  title: "Conta só sua",
+                  text: "Cada conta enxerga somente os próprios dados; espaços mostram apenas o que é do grupo.",
+                },
+              ].map(({ icon: Icon, title, text }) => (
+                <li
+                  key={title}
+                  className="rounded-3xl border p-5"
+                  style={{ background: "var(--bg)", borderColor: "var(--border)" }}
+                >
+                  <span
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-2xl"
+                    style={{ background: "var(--teal-soft)", color: "var(--teal)" }}
+                  >
+                    <Icon size={21} />
+                  </span>
+                  <h3 className="font-display mt-4 text-base font-extrabold leading-snug">{title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed" style={{ color: "var(--dim)" }}>
+                    {text}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
       {/* Dúvidas frequentes */}
       <section id="duvidas" className="mx-auto w-full max-w-4xl px-5 py-20">
         <SectionHeading eyebrow="Dúvidas frequentes" title="Perguntas de quem está chegando" />
@@ -976,7 +1060,11 @@ export default function LandingPage() {
         <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed">
           Suas contas, cartões, metas, investimentos e espaços compartilhados num só lugar, sem complicação.
         </p>
-        <p className="mt-5 text-xs">Developer by Marcio Paranhos</p>
+        <p className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-sm font-semibold">
+          <a href="/privacidade" className="inline-flex min-h-[40px] items-center underline-offset-4 hover:underline" style={{ color: "var(--accent)" }}>Política de Privacidade</a>
+          <a href="/termos" className="inline-flex min-h-[40px] items-center underline-offset-4 hover:underline" style={{ color: "var(--accent)" }}>Termos de Uso</a>
+        </p>
+        <p className="mt-3 text-xs">Developer by Marcio Paranhos</p>
       </footer>
     </main>
   );

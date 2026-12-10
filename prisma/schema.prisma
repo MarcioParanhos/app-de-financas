@@ -20,6 +20,10 @@ model User {
   email        String       @unique
   passwordHash String
   createdAt    DateTime     @default(now())
+  // Aceite dos Termos/Privacidade no cadastro (LGPD): quando aceitou e
+  // qual versão dos textos. Null nas contas criadas antes disso.
+  termsAcceptedAt DateTime?
+  termsVersion    String?
   incomes      Income[]
   cards        Card[]
   expenses     Expense[]
