@@ -4,6 +4,7 @@ import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, Icon
 
 type Any = any;
 const CATEGORIES = ["Contas da casa", "Mercado", "Transporte", "Saúde", "Lazer", "Educação", "Assinaturas", "Outros"];
+const CARD_COLORS = ["#0f766e", "#e85d04", "#eab308", "#7c3aed", "#2563eb", "#db2777", "#16a34a", "#27272a"];
 const fmt = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const monthKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 const addMonths = (m: string, n: number) => { const [y, mo] = m.split("-").map(Number); const d = new Date(y, mo - 1 + n, 1); return monthKey(d); };
@@ -257,24 +258,61 @@ export default function Page() {
         {tab === "cartoes" && <section className="space-y-4 lg:space-y-6">
           <SectionHeader title="Meus cartões" action={<AddBtn label="Novo cartão" onClick={() => open("card", { color: "#0f766e", dueDay: 10 })} />} />
           <div className="space-y-4 empty:hidden lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0 xl:grid-cols-3">
-          {calc.cardRows.map((r: Any) => (
-            <div key={r.card.id} className="relative overflow-hidden rounded-3xl p-5 shadow-lg lg:rounded-[28px] lg:p-7 lg:shadow-[0_24px_44px_-28px_rgba(0,0,0,0.65)] lg:transition-transform lg:hover:-translate-y-1" style={{ background: `linear-gradient(130deg, ${r.card.color || "#f97316"}, color-mix(in srgb, ${r.card.color || "#f97316"} 55%, black))`, color: readableOn(r.card.color) }}>
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl" style={{ background: r.card.color || "#0f766e", color: readableOn(r.card.color) }}><IconCreditCard size={20} /></span>
-                  <div className="min-w-0"><div className="truncate font-bold font-display">{r.card.name}</div><div className="truncate text-sm opacity-80">{r.card.bank}{r.card.limit ? ` · limite ${fmt(r.card.limit)}` : ""}</div></div>
+          {calc.cardRows.map((r: Any) => {
+            const color = r.card.color || "#0f766e";
+            const fg = readableOn(color);
+            const limitPct = r.card.limit ? Math.min(100, Math.round((r.total / r.card.limit) * 100)) : null;
+            return (
+            <article key={r.card.id} className="overflow-hidden rounded-[28px] border border-[var(--border)] bg-[var(--surface)] shadow-[0_20px_40px_-28px_rgba(0,0,0,0.55)] lg:rounded-[30px] lg:shadow-[0_28px_50px_-30px_rgba(0,0,0,0.65)] lg:transition-transform lg:hover:-translate-y-1">
+              {/* Frente do cartão, com cara de cartão de crédito de verdade */}
+              <div className="relative overflow-hidden p-5 pb-5 lg:p-6" style={{ background: `linear-gradient(125deg, color-mix(in srgb, ${color} 72%, white) 0%, ${color} 42%, color-mix(in srgb, ${color} 52%, black) 100%)`, color: fg }}>
+                <div aria-hidden className="pointer-events-none absolute -right-14 -top-20 h-52 w-52 rounded-full bg-white/15 blur-2xl" />
+                <div aria-hidden className="pointer-events-none absolute -bottom-24 -left-10 h-52 w-52 rounded-full bg-black/20 blur-2xl" />
+                <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.14) 45%, transparent 60%)" }} />
+                <div className="relative">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="overflow-hidden whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.18em] opacity-75" style={fitLine(r.card.bank || "Cartão de crédito", 11, 300, 8)}>{r.card.bank || "Cartão de crédito"}</p>
+                      <h3 className="mt-1 overflow-hidden whitespace-nowrap font-extrabold leading-tight tracking-tight font-display" style={fitLine(r.card.name, 21, 430, 12)}>{r.card.name}</h3>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <ContactlessMark />
+                      <RowMenu title={r.card.name} onCard
+                        onEdit={() => open("card", { id: r.card.id, name: r.card.name, bank: r.card.bank || "", color, limit: r.card.limit ?? "", dueDay: r.card.dueDay, closingDay: r.card.closingDay ?? "" })}
+                        onDelete={() => del("card", r.card.id)} />
+                    </div>
+                  </div>
+                  <div className="mt-5 flex items-end justify-between gap-3">
+                    <CardChip />
+                    <span className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold font-display ${r.paid ? "bg-[#0d9488] text-white" : "bg-black/25 text-white"}`}>{r.paid ? "Fatura paga ✓" : "Em aberto"}</span>
+                  </div>
+                  <p className="mt-4 overflow-hidden whitespace-nowrap text-[12px] font-semibold uppercase tracking-[0.14em] opacity-75" style={fitLine(`Fatura de ${monthLabel(month)}`, 12, 360, 9)}>Fatura de {monthLabel(month)}</p>
+                  <p className="overflow-hidden whitespace-nowrap font-extrabold leading-tight tracking-tight font-display" style={fitLine(fmt(r.total), 34, 520, 18)}>{fmt(r.total)}</p>
+                  <div className="mt-4 flex items-end justify-between gap-3 border-t border-white/25 pt-3 text-[12px] font-semibold">
+                    <span className="min-w-0 overflow-hidden whitespace-nowrap opacity-90" style={fitLine(`Vence dia ${r.card.dueDay}${r.card.closingDay ? ` · fecha dia ${r.card.closingDay}` : ""}`, 12, 340, 9)}>Vence dia {r.card.dueDay}{r.card.closingDay ? ` · fecha dia ${r.card.closingDay}` : ""}</span>
+                    {r.card.limit ? <span className="shrink-0 whitespace-nowrap opacity-90">Limite {fmt(r.card.limit)}</span> : null}
+                  </div>
+                  {limitPct !== null && <>
+                    <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-black/25"><div className="h-full rounded-full bg-white/90" style={{ width: `${Math.max(limitPct, r.total > 0 ? 3 : 0)}%` }} /></div>
+                    <p className="mt-1.5 whitespace-nowrap text-[11px] font-semibold opacity-80">{limitPct}% do limite usado · {fmt(Math.max(0, r.card.limit - r.total))} disponível</p>
+                  </>}
                 </div>
-                <button aria-label="Excluir cartão" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-black/15 opacity-90" onClick={() => del("card", r.card.id)}><IconTrash size={18} /></button></div>
-              <div className="mt-3 truncate whitespace-nowrap text-sm opacity-85">Fatura de {monthLabel(month)} · vence dia {r.card.dueDay}</div>
-              <div className="whitespace-nowrap font-extrabold font-display" style={fit(fmt(r.total), 30)}>{fmt(r.total)}</div>
-              {r.parcels.map((p: Any) => <div key={p.id} className="mt-1 flex items-center justify-between gap-2 text-sm opacity-90"><span className="min-w-0 truncate">{p.name} · parcela {p.idx + 1} de {p.count}</span><span className="flex shrink-0 items-center gap-2">{fmt(p.value)}<button aria-label="Excluir parcelamento" className="text-[var(--dim)]" onClick={() => del("installment", p.id)}><IconTrash size={15} /></button></span></div>)}
-              <div className="mt-4 grid grid-cols-3 gap-1.5">
-                <button className="min-w-0 whitespace-nowrap min-h-[44px] rounded-xl bg-[var(--surface)] px-1 py-2.5 text-[12px] lg:min-h-[48px] lg:rounded-2xl lg:text-[13px] text-[var(--text)] font-semibold tracking-tight  font-display" onClick={() => open("bill", { cardId: r.card.id, month, amount: r.bill?.amount ?? "" })}>Informar fatura</button>
-                <button className="min-w-0 whitespace-nowrap min-h-[44px] rounded-xl bg-[var(--surface)] px-1 py-2.5 text-[12px] lg:min-h-[48px] lg:rounded-2xl lg:text-[13px] text-[var(--text)] font-semibold tracking-tight  font-display" onClick={() => open("installment", { cardId: r.card.id, startMonth: month, count: 10 })}>Parcelamento</button>
-                <button className="min-w-0 min-h-[44px] whitespace-nowrap rounded-xl px-1 py-2.5 text-[12px] font-semibold tracking-tight font-display lg:min-h-[48px] lg:rounded-2xl lg:text-[13px]" style={r.paid ? { background: "#0d9488", color: "#ffffff" } : { background: r.card.color || "#0f766e", color: readableOn(r.card.color) }} onClick={() => post("toggleBillPaid", { cardId: r.card.id, month })}>{r.paid ? "Paga ✓" : "Marcar paga"}</button>
               </div>
-            </div>
-          ))}
+              {/* Parcelas e ações, fora da frente do cartão */}
+              <div className="p-4 lg:p-5">
+                {r.parcels.length > 0 && <div className="mb-3 space-y-1.5">
+                  {r.parcels.map((p: Any) => <div key={p.id} className="flex items-center justify-between gap-2 rounded-xl bg-[var(--surface-2)] px-3 py-2 text-sm">
+                    <span className="min-w-0 overflow-hidden whitespace-nowrap" style={fitLine(`${p.name} · parcela ${p.idx + 1} de ${p.count}`, 13.5, 330, 10)}>{p.name} <span className="text-[var(--dim)]">· parcela {p.idx + 1} de {p.count}</span></span>
+                    <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap font-semibold font-display">{fmt(p.value)}<button aria-label={`Excluir parcelamento ${p.name}`} className="grid h-7 w-7 place-items-center rounded-lg text-[var(--dim)]" onClick={() => del("installment", p.id)}><IconTrash size={15} /></button></span>
+                  </div>)}
+                </div>}
+                <div className="grid grid-cols-3 gap-1.5 lg:gap-2">
+                  <button className="min-h-[44px] min-w-0 whitespace-nowrap rounded-xl bg-[var(--surface-2)] px-1 py-2.5 text-[12px] font-semibold tracking-tight text-[var(--text)] font-display lg:min-h-[48px] lg:rounded-2xl lg:text-[13px]" onClick={() => open("bill", { cardId: r.card.id, month, amount: r.bill?.amount ?? "" })}>Informar fatura</button>
+                  <button className="min-h-[44px] min-w-0 whitespace-nowrap rounded-xl bg-[var(--surface-2)] px-1 py-2.5 text-[12px] font-semibold tracking-tight text-[var(--text)] font-display lg:min-h-[48px] lg:rounded-2xl lg:text-[13px]" onClick={() => open("installment", { cardId: r.card.id, startMonth: month, count: 10 })}>Parcelamento</button>
+                  <button className={`min-h-[44px] min-w-0 whitespace-nowrap rounded-xl px-1 py-2.5 text-[12px] font-semibold tracking-tight font-display lg:min-h-[48px] lg:rounded-2xl lg:text-[13px] ${r.paid ? "bg-[var(--teal)] text-[#04211d]" : "bg-[var(--accent)] text-[var(--on-accent)]"}`} onClick={() => post("toggleBillPaid", { cardId: r.card.id, month })}>{r.paid ? "Paga ✓" : "Marcar paga"}</button>
+                </div>
+              </div>
+            </article>); })}
           </div>
           {data.cards.length === 0 && <Empty text="Cadastre seu primeiro cartão, ex.: BB ou Itaú." />}
         </section>}
@@ -369,16 +407,49 @@ export default function Page() {
       {modal && (
         <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/55 p-4" onClick={() => setModal(null)}>
           <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-5 pt-5 lg:max-w-xl lg:rounded-[28px] lg:px-8 lg:pt-8 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl" onClick={e => e.stopPropagation()}>
-            <div className="mb-5 flex items-center justify-between gap-3"><h2 className="min-w-0 truncate text-lg font-bold font-display">{form.id && modal === "income" ? "Editar receita" : form.id && modal === "expense" ? "Editar gasto" : ({ income: "Nova receita", card: "Novo cartão", bill: "Informar fatura", installment: "Nova compra parcelada", expense: form.kind === "variable" ? "Novo gasto variável" : "Nova conta fixa", goal: "Nova meta", investment: "Novo investimento", adjustGoal: "Guardar / retirar", adjustInvestment: "Aporte / resgate" } as Any)[modal]}</h2>
+            <div className="mb-5 flex items-center justify-between gap-3"><h2 className="min-w-0 truncate text-lg font-bold font-display">{form.id && modal === "income" ? "Editar receita" : form.id && modal === "expense" ? "Editar gasto" : form.id && modal === "card" ? "Editar cartão" : ({ income: "Nova receita", card: "Novo cartão", bill: "Informar fatura", installment: "Nova compra parcelada", expense: form.kind === "variable" ? "Novo gasto variável" : "Nova conta fixa", goal: "Nova meta", investment: "Novo investimento", adjustGoal: "Guardar / retirar", adjustInvestment: "Aporte / resgate" } as Any)[modal]}</h2>
               <button aria-label="Fechar" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)]" onClick={() => setModal(null)}><IconX size={19} /></button></div>
             <form className="space-y-4" onSubmit={e => { e.preventDefault();
               if (modal === "income") post(form.id ? "updateIncome" : "income", { ...form, recurring: form.recurring !== "nao" });
               else if (modal === "expense") { setContasKind(form.kind === "variable" ? "variable" : "fixed"); post(form.id ? "updateExpense" : "expense", { ...form, month: form.month || month, dueDay: form.kind === "variable" ? "" : form.dueDay }); }
+              else if (modal === "card") post(form.id ? "updateCard" : "card", form);
               else if (modal === "adjustGoal" || modal === "adjustInvestment") post(modal, form);
               else post(modal, form);
             }}>
               {modal === "income" && <><div><label>Nome</label><input required placeholder="Salário, renda extra…" {...F("name")} /></div><div><label>Valor (R$)</label><input required type="number" step="0.01" min="0" {...F("amount")} /></div><div><label>Dia que cai</label><input type="number" min="1" max="31" {...F("day")} /></div><div><label>Repete todo mês?</label><Segmented value={form.recurring ?? "sim"} onChange={(v: string) => set("recurring", v)} options={[["sim", "Sim"], ["nao", "Não, só neste mês"]]} /></div></>}
-              {modal === "card" && <><div><label>Nome do cartão</label><input required placeholder="Ourocard, Click…" {...F("name")} /></div><div><label>Banco</label><input placeholder="Banco do Brasil, Itaú, Nubank…" {...F("bank")} /></div><div className="grid grid-cols-2 gap-2"><div><label>Vencimento (dia)</label><input type="number" min="1" max="31" {...F("dueDay")} /></div><div><label>Fechamento (dia)</label><input type="number" min="1" max="31" {...F("closingDay")} /></div></div><div><label>Limite (R$, opcional)</label><input type="number" step="0.01" min="0" {...F("limit")} /></div><div><label>Cor</label><input type="color" className="h-11 p-1" {...F("color")} /></div></>}
+              {modal === "card" && <>{(() => { const color = form.color || "#0f766e"; const fg = readableOn(color); return (
+                <div className="relative overflow-hidden rounded-3xl p-5 shadow-lg" style={{ background: `linear-gradient(125deg, color-mix(in srgb, ${color} 72%, white) 0%, ${color} 42%, color-mix(in srgb, ${color} 52%, black) 100%)`, color: fg }}>
+                  <div aria-hidden className="pointer-events-none absolute -right-12 -top-16 h-40 w-40 rounded-full bg-white/15 blur-2xl" />
+                  <div className="relative">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="overflow-hidden whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.18em] opacity-75" style={fitLine(form.bank || "Banco", 10, 280, 8)}>{form.bank || "Banco"}</p>
+                        <p className="mt-1 overflow-hidden whitespace-nowrap font-extrabold leading-tight font-display" style={fitLine(form.name || "Nome do cartão", 19, 400, 11)}>{form.name || "Nome do cartão"}</p>
+                      </div>
+                      <ContactlessMark />
+                    </div>
+                    <div className="mt-4"><CardChip /></div>
+                    <p className="mt-3 overflow-hidden whitespace-nowrap text-[12px] font-semibold opacity-90" style={fitLine(`Vence dia ${form.dueDay || 10}${form.closingDay ? ` · fecha dia ${form.closingDay}` : ""}${form.limit ? ` · limite ${fmt(Number(form.limit) || 0)}` : ""}`, 12, 430, 9)}>Vence dia {form.dueDay || 10}{form.closingDay ? ` · fecha dia ${form.closingDay}` : ""}{form.limit ? ` · limite ${fmt(Number(form.limit) || 0)}` : ""}</p>
+                  </div>
+                </div>); })()}
+                <div><label>Nome do cartão</label><input required placeholder="Ourocard, Click…" {...F("name")} /></div>
+                <div><label>Banco</label><input placeholder="Banco do Brasil, Itaú, Nubank…" {...F("bank")} /></div>
+                <div className="grid grid-cols-2 gap-2"><div><label>Vencimento (dia)</label><input type="number" min="1" max="31" {...F("dueDay")} /></div><div><label>Fechamento (dia)</label><input type="number" min="1" max="31" {...F("closingDay")} /></div></div>
+                <div><label>Limite (R$, opcional)</label><input type="number" step="0.01" min="0" {...F("limit")} /></div>
+                <div><label>Cor do cartão</label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {CARD_COLORS.map(c => (
+                      <button type="button" key={c} aria-label={`Cor ${c}`} aria-pressed={(form.color || "#0f766e") === c} onClick={() => set("color", c)}
+                        className={`grid h-10 w-10 shrink-0 place-items-center rounded-full shadow-sm ${(form.color || "#0f766e") === c ? "ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--surface)]" : ""}`} style={{ background: `linear-gradient(130deg, ${c}, color-mix(in srgb, ${c} 55%, black))`, color: readableOn(c) }}>
+                        {(form.color || "#0f766e") === c && <IconCheck size={17} stroke={3} />}
+                      </button>
+                    ))}
+                    <label className="relative grid h-10 w-10 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-full border border-dashed border-[var(--border)] text-[var(--dim)]" title="Outra cor">
+                      <IconPlus size={17} />
+                      <input type="color" aria-label="Outra cor" className="absolute inset-0 cursor-pointer opacity-0" {...F("color")} />
+                    </label>
+                  </div>
+                </div></>}
               {modal === "bill" && <><p className="text-sm text-[var(--dim)]">Valor da fatura fora das parcelas cadastradas (as parcelas entram sozinhas).</p><div><label>Valor (R$)</label><input required type="number" step="0.01" min="0" {...F("amount")} /></div></>}
               {modal === "installment" && <><div><label>O que você parcelou</label><input required placeholder="Geladeira, celular…" {...F("name")} /></div><div><label>Valor total (R$)</label><input required type="number" step="0.01" min="0" {...F("total")} /></div><div className="grid grid-cols-2 gap-2"><div><label>Nº de parcelas</label><input required type="number" min="1" max="60" {...F("count")} /></div><div><label>Primeira parcela</label><input required type="month" {...F("startMonth")} /></div></div></>}
               {modal === "expense" && <><div><label>Nome</label><input required placeholder={form.kind === "variable" ? "Pão, carne, mercado…" : "Aluguel, energia, internet…"} {...F("name")} /></div><div><label>Valor (R$)</label><input required type="number" step="0.01" min="0" {...F("amount")} /></div>{form.id && <div><label>Tipo</label><Segmented value={form.kind ?? "fixed"} onChange={(v: string) => set("kind", v)} options={[["fixed", "Fixo (todo mês)"], ["variable", "Variável (este mês)"]]} /></div>}{form.kind !== "variable" && <div><label>Vencimento (dia)</label><input type="number" min="1" max="31" {...F("dueDay")} /></div>}<div><label>Categoria</label><CustomSelect value={form.category ?? (form.kind === "variable" ? "Mercado" : "Contas da casa")} onChange={(v: string) => set("category", v)} options={CATEGORIES} /></div>{form.kind === "variable" && <p className="text-sm leading-snug text-[var(--dim)]">Gasto já feito neste mês: entra no Balanço junto com as contas fixas, sem vencimento e sem marcar como pago.</p>}</>}
@@ -403,6 +474,23 @@ export default function Page() {
   );
 }
 
+function CardChip() {
+  const gid = `chip-g-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  return (
+    <svg width="44" height="34" viewBox="0 0 44 34" aria-hidden className="shrink-0 drop-shadow-sm">
+      <defs><linearGradient id={gid} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f6d365" /><stop offset="0.55" stopColor="#d9a441" /><stop offset="1" stopColor="#b97e1e" /></linearGradient></defs>
+      <rect x="1" y="1" width="42" height="32" rx="7" fill={`url(#${gid})`} stroke="rgba(0,0,0,0.25)" />
+      <path d="M1 12h14M1 22h14M29 12h14M29 22h14M15 12v10h14V12" fill="none" stroke="rgba(90,55,0,0.55)" strokeWidth="1.6" />
+    </svg>
+  );
+}
+function ContactlessMark() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden className="shrink-0 opacity-90">
+      <path d="M6 9a4.5 4.5 0 0 1 0 6M9.5 6.5a8 8 0 0 1 0 11M13 4a11.5 11.5 0 0 1 0 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
 function Logo({ size = 40 }: { size?: number }) {
   const gradientId = `myfinzy-g-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return (
@@ -482,17 +570,17 @@ function Card({ title, action, children }: Any) { return <div className="rounded
 function SectionHeader({ title, subtitle, action }: Any) { return <div className="px-1 lg:col-span-full lg:px-0"><div className="flex min-h-[40px] flex-wrap items-center justify-between gap-x-2 gap-y-1"><h2 className="whitespace-nowrap text-[15px] font-bold leading-tight font-display sm:text-base lg:text-[22px] lg:tracking-tight">{title}</h2>{action}</div>{subtitle && <p className="mt-1 whitespace-nowrap leading-snug text-[var(--dim)]" style={{ fontSize: subtitle.length > 44 ? 11 : 12 }}>{subtitle}</p>}</div>; }
 function Empty({ text }: Any) { return <p className="rounded-2xl border border-dashed border-[var(--border)] px-4 py-5 text-center text-sm leading-snug text-[var(--dim)] lg:rounded-3xl lg:bg-[var(--surface)]/60 lg:px-6 lg:py-10 lg:text-[15px]">{text}</p>; }
 function AddBtn({ label, onClick }: Any) { return <button onClick={onClick} className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[var(--accent)] px-3 text-[12.5px] font-semibold text-[var(--on-accent)] font-display lg:min-h-[44px] lg:rounded-2xl lg:px-5 lg:text-sm lg:shadow-[0_12px_24px_-14px_var(--accent)] lg:transition-transform lg:hover:-translate-y-0.5"><IconPlus size={14} />{label}</button>; }
-function RowMenu({ title, onEdit, onDelete }: Any) {
+function RowMenu({ title, onEdit, onDelete, onCard }: Any) {
   const [open, setOpen] = useState(false);
   const [up, setUp] = useState(false);
   if (!onEdit && !onDelete) return null;
   return <div className="relative shrink-0">
     <button type="button" aria-label={`Opções de ${title}`} aria-haspopup="menu" aria-expanded={open}
       onClick={e => { setUp(e.currentTarget.getBoundingClientRect().bottom > window.innerHeight - 190); setOpen(!open); }}
-      className="grid h-9 w-8 place-items-center rounded-full text-[var(--dim)] active:bg-[var(--surface-2)]"><IconDots size={18} /></button>
+      className={onCard ? "grid h-9 w-9 place-items-center rounded-full bg-black/25 text-white active:bg-black/40" : "grid h-9 w-8 place-items-center rounded-full text-[var(--dim)] active:bg-[var(--surface-2)]"}><IconDots size={18} /></button>
     {open && <>
       <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
-      <div role="menu" className={`absolute right-0 z-40 w-44 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1.5 shadow-2xl ${up ? "bottom-full mb-1" : "top-full mt-1"}`}>
+      <div role="menu" className={`absolute right-0 z-40 w-44 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1.5 text-[var(--text)] shadow-2xl ${up ? "bottom-full mb-1" : "top-full mt-1"}`}>
         {onEdit && <button type="button" role="menuitem" onClick={() => { setOpen(false); onEdit(); }} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[15px] active:bg-[var(--surface-2)]"><IconPencil size={16} className="shrink-0 text-[var(--dim)]" />Editar</button>}
         {onDelete && <button type="button" role="menuitem" onClick={() => { setOpen(false); onDelete(); }} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[15px] text-[var(--danger)] active:bg-[var(--surface-2)]"><IconTrash size={16} className="shrink-0" />Excluir</button>}
       </div>

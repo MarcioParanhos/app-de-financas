@@ -5,6 +5,16 @@ import { currentUserId } from "@/lib/auth";
 const num = (v: any) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const int = (v: any, d = 1) => { const n = parseInt(String(v), 10); return Number.isFinite(n) ? n : d; };
 const str = (v: any) => String(v ?? "").trim();
+const day = (v: any, d = 10) => Math.min(31, Math.max(1, int(v, d)));
+const color = (v: any) => (/^#[0-9a-f]{6}$/i.test(str(v)) ? str(v) : "#0f766e");
+const cardData = (data: any) => ({
+  name: str(data.name) || "Cartão",
+  bank: str(data.bank),
+  color: color(data.color),
+  limit: data.limit ? Math.max(0, num(data.limit)) : null,
+  dueDay: day(data.dueDay),
+  closingDay: data.closingDay ? day(data.closingDay) : null,
+});
 
 async function ownCard(userId: string, cardId: string) {
   const c = await prisma.card.findFirst({ where: { id: cardId, userId } });
@@ -22,8 +32,14 @@ export async function POST(req: Request) {
         await prisma.income.create({ data: { userId, name: str(data.name) || "Receita", amount: num(data.amount), day: int(data.day), recurring: data.recurring !== false, month: data.recurring === false ? str(data.month) : null } });
         break;
       case "card":
-        await prisma.card.create({ data: { userId, name: str(data.name) || "Cartão", bank: str(data.bank), color: str(data.color) || "#0f766e", limit: data.limit ? num(data.limit) : null, dueDay: int(data.dueDay, 10), closingDay: data.closingDay ? int(data.closingDay) : null } });
+        await prisma.card.create({ data: { userId, ...cardData(data) } });
         break;
+      case "updateCard": {
+        // Só edita cartão do próprio usuário; faturas e parcelamentos ficam intactos.
+        const card = await ownCard(userId, str(data.id));
+        await prisma.card.update({ where: { id: card.id }, data: cardData(data) });
+        break;
+      }
       case "bill": {
         await ownCard(userId, str(data.cardId));
         await prisma.bill.upsert({ where: { cardId_month: { cardId: str(data.cardId), month: str(data.month) } }, create: { cardId: str(data.cardId), month: str(data.month), amount: num(data.amount) }, update: { amount: num(data.amount) } });
