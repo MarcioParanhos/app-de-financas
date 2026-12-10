@@ -23,6 +23,13 @@ const fitMoney = (v: string, base = 15, desktop = 21) => {
   const mobile = Math.max(9, Math.min(base, 132 / Math.max(1, v.length)));
   return { fontSize: `clamp(${mobile}px, ${(mobile / 3.6).toFixed(2)}vw, ${desktop}px)` };
 };
+// Linha inteira do card de item: encolhe pelo comprimento total no
+// celular (ex.: "Pago R$ 1.500,00 de R$ 12.000,00" + "Falta ...") e
+// volta ao tamanho normal no desktop.
+const fitRow = (v: string, base: number, budget: number, min = 9) => {
+  const mobile = Math.max(min, Math.min(base, budget / Math.max(1, v.length)));
+  return { fontSize: `clamp(${mobile}px, ${(mobile / 3.6).toFixed(2)}vw, ${base}px)` };
+};
 const personName = (email: string, isMe: boolean) =>
   isMe ? "Você" : (email.split("@")[0] || email);
 const dateLabel = (iso: string) =>
@@ -644,14 +651,14 @@ function ItemCard({ item, busy, open, act, confirmDelete, spaceIsOwner }: Any) {
   const settled = value > 0 && paid >= value - 0.005;
   const st = STATUS[settled ? "pago" : item.status] || STATUS.pesquisando;
   const pct = value ? Math.min(100, (paid / value) * 100) : 0;
+  const payLine = `Pago ${fmt(paid)} de ${fmt(value)}`;
+  const faltaText = settled ? "Quitado" : `Falta ${fmt(Math.max(0, value - paid))}`;
+  const payFit = fitRow(payLine + faltaText, 12, 470, 9);
   return (
     <div className="min-w-0 max-w-full overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm sm:p-5 lg:rounded-[28px] lg:p-6 lg:desktop-card">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <p className="break-words text-[17px] font-bold leading-tight font-display lg:text-lg">{item.name}</p>
-          <p className="mt-1 overflow-hidden whitespace-nowrap leading-snug text-[var(--dim)]" style={fitLine(`Pretendem gastar ${fmt(item.targetAmount)}`, 12.5, 330, 10.5)}>
-            Pretendem gastar <strong className="font-display text-[var(--text)]">{fmt(item.targetAmount)}</strong>
-          </p>
         </div>
         <span className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold ${st.cls}`}>
           <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />{st.label}
@@ -669,6 +676,10 @@ function ItemCard({ item, busy, open, act, confirmDelete, spaceIsOwner }: Any) {
           </button>
         </div>
       </div>
+      {/* Largura total do card: na coluna do título o valor cortava */}
+      <p className="mt-1 overflow-hidden whitespace-nowrap leading-snug text-[var(--dim)]" style={fitRow(`Pretendem gastar ${fmt(item.targetAmount)}`, 12.5, 330, 10)}>
+        Pretendem gastar <strong className="font-display text-[var(--text)]">{fmt(item.targetAmount)}</strong>
+      </p>
 
       <p className="mt-4 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[var(--dim)]">
         Orçamentos{item.quotes.length ? ` · ${item.quotes.length}` : ""}
@@ -691,8 +702,8 @@ function ItemCard({ item, busy, open, act, confirmDelete, spaceIsOwner }: Any) {
               </div>
               <div className="mt-2 flex min-w-0 items-center justify-between gap-2">
                 <span className="min-w-0">
-                  <span className="block whitespace-nowrap font-extrabold leading-tight font-display lg:text-[17px]" style={fitLine(fmt(q.amount), 15, 220, 12)}>{fmt(q.amount)}</span>
-                  <span className={`mt-0.5 block whitespace-nowrap text-[11px] leading-tight ${diff <= 0 ? "text-[var(--teal)]" : "text-[var(--accent)]"}`} style={fitLine(diffText, 11, 300, 9.5)}>{diffText}</span>
+                  <span className="block whitespace-nowrap font-extrabold leading-tight font-display" style={fitRow(fmt(q.amount), 15, 220, 12)}>{fmt(q.amount)}</span>
+                  <span className={`mt-0.5 block whitespace-nowrap leading-tight ${diff <= 0 ? "text-[var(--teal)]" : "text-[var(--accent)]"}`} style={fitRow(diffText, 11, 300, 9.5)}>{diffText}</span>
                 </span>
                 <button disabled={busy} onClick={() => act("chooseQuote", { id: q.id }, true)}
                   className={`inline-flex min-h-[36px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-xs font-bold font-display ${q.chosen ? "bg-[var(--teal)] text-[#04211d]" : "bg-[var(--surface)] text-[var(--dim)] ring-1 ring-[var(--border)]"}`}>
@@ -707,12 +718,12 @@ function ItemCard({ item, busy, open, act, confirmDelete, spaceIsOwner }: Any) {
       {/* Pagamentos parciais (entrada, parcelas) */}
       <div className="mt-4 border-t border-[var(--border)] pt-3.5">
         <div className="flex min-w-0 items-baseline justify-between gap-2">
-          <p className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-xs font-bold font-display">
+          <p className="flex min-w-0 items-center gap-1.5 whitespace-nowrap font-bold font-display" style={payFit}>
             <IconReceipt size={15} className="shrink-0 text-[var(--teal)]" />
-            <span className="overflow-hidden" style={fitLine(`Pago ${fmt(paid)} de ${fmt(value)}`, 12, 320, 10)}>Pago {fmt(paid)} de {fmt(value)}</span>
+            <span className="overflow-hidden">{payLine}</span>
           </p>
-          <span className={`shrink-0 whitespace-nowrap text-xs font-bold font-display ${settled ? "text-[var(--teal)]" : "text-[var(--accent)]"}`}>
-            {settled ? "Quitado" : `Falta ${fmt(Math.max(0, value - paid))}`}
+          <span className={`shrink-0 whitespace-nowrap font-bold font-display ${settled ? "text-[var(--teal)]" : "text-[var(--accent)]"}`} style={payFit}>
+            {faltaText}
           </span>
         </div>
         <div className="mt-2.5 h-2.5 overflow-hidden rounded-full bg-[var(--accent-soft)]">
@@ -722,10 +733,10 @@ function ItemCard({ item, busy, open, act, confirmDelete, spaceIsOwner }: Any) {
           <div className="mt-2.5 space-y-1.5">
             {item.payments.map((pay: Any) => (
               <div key={pay.id} className="flex items-center gap-2 rounded-xl bg-[var(--surface-2)] px-3 py-2">
-                <span className="min-w-0 flex-1 overflow-hidden whitespace-nowrap text-xs leading-tight text-[var(--dim)]" style={fitLine(`${dateLabel(pay.createdAt)} · ${personName(pay.email, pay.isMe)}${pay.note ? ` · ${pay.note}` : ""}`, 12, 380, 10)}>
+                <span className="min-w-0 flex-1 overflow-hidden whitespace-nowrap leading-tight text-[var(--dim)]" style={fitRow(`${dateLabel(pay.createdAt)} · ${personName(pay.email, pay.isMe)}${pay.note ? ` · ${pay.note}` : ""}`, 12, 320, 9.5)}>
                   {dateLabel(pay.createdAt)} · {personName(pay.email, pay.isMe)}{pay.note ? ` · ${pay.note}` : ""}
                 </span>
-                <span className="shrink-0 whitespace-nowrap text-xs font-bold text-[var(--teal)] font-display">{fmt(pay.amount)}</span>
+                <span className="shrink-0 whitespace-nowrap font-bold text-[var(--teal)] font-display" style={fitRow(fmt(pay.amount), 12, 170, 10)}>{fmt(pay.amount)}</span>
                 {(pay.isMe || spaceIsOwner) && (
                   <button aria-label="Excluir pagamento" disabled={busy}
                     onClick={() => confirmDelete("Excluir pagamento?", `${fmt(pay.amount)} sairá dos pagamentos de “${item.name}”.`, "deleteItemPayment", { id: pay.id })}
