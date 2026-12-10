@@ -337,18 +337,16 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
 
   return (
     <>
-      <div className="flex items-center gap-2 px-1 lg:px-0">
+      <div className="flex items-start gap-2 px-1 lg:px-0">
         <button onClick={onBack} aria-label="Voltar para meus espaços" className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--dim)]">
           <IconChevronLeft size={19} />
         </button>
-        <div className="min-w-0 flex-1">
-          <h2 className="overflow-hidden whitespace-nowrap font-bold leading-tight font-display lg:text-[22px]" style={fitLine(space.name, 17, 520, 12)}>{space.name}</h2>
-          <p className="mt-0.5 whitespace-nowrap text-xs text-[var(--dim)]">
-            {space.members.length} {space.members.length === 1 ? "participante" : "participantes"} · fora do Balanço
-          </p>
+        <div className="min-w-0 flex-1 pt-0.5">
+          <h2 className="break-words text-[19px] font-bold leading-tight font-display lg:text-[22px]">{space.name}</h2>
+          <p className="mt-0.5 whitespace-nowrap text-xs text-[var(--dim)]">Fora do Balanço</p>
         </div>
-        <button onClick={() => open("members")} className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--surface-2)] px-3 text-[12.5px] font-semibold font-display lg:min-h-[44px] lg:rounded-2xl lg:px-5 lg:text-sm">
-          <IconUsers size={15} />Participantes
+        <button onClick={() => open("members")} aria-label={`Participantes (${space.members.length})`} title="Participantes" className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-[13px] font-semibold font-display lg:h-11 lg:px-4 lg:text-sm">
+          <IconUsers size={16} />{space.members.length}
         </button>
       </div>
 
