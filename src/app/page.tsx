@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import Spaces from "@/components/Spaces";
 import Admin from "@/components/Admin";
-import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown, IconFileTypePdf, IconAlertTriangle, IconChevronLeft, IconChevronRight, IconPencil, IconDots, IconSettings, IconMail, IconLock, IconEye, IconEyeOff, IconArrowRight, IconShieldCheck, IconShoppingCart, IconRefresh, IconLink, IconUnlink, IconUsers, IconShieldCheck as IconAdmin } from "@tabler/icons-react";
+import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown, IconFileTypePdf, IconAlertTriangle, IconChevronLeft, IconChevronRight, IconPencil, IconDots, IconSettings, IconMail, IconLock, IconEye, IconEyeOff, IconArrowRight, IconShieldCheck, IconShoppingCart, IconRefresh, IconLink, IconUnlink, IconUsers, IconUser, IconShieldCheck as IconAdmin } from "@tabler/icons-react";
 
 type Any = any;
 const CATEGORIES = ["Contas da casa", "Mercado", "Transporte", "Saúde", "Lazer", "Educação", "Assinaturas", "Outros"];
@@ -44,6 +44,7 @@ export default function Page() {
   const [installHelp, setInstallHelp] = useState("");
   const [pdfBusy, setPdfBusy] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [namePromptDismissed, setNamePromptDismissed] = useState(false);
   const [contasKind, setContasKind] = useState<"fixed" | "variable">("fixed");
   const [market, setMarket] = useState<Any>(null);
   const [marketCode, setMarketCode] = useState("");
@@ -183,7 +184,7 @@ export default function Page() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-4 pb-32 pt-5 sm:px-6 lg:mx-0 lg:ml-[264px] lg:w-[calc(100%-264px)] lg:max-w-none lg:px-10 lg:pb-10 lg:pt-8 lg:desktop-shell 2xl:px-14">
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[264px] flex-col border-r border-[var(--border)] bg-[var(--surface)] px-5 py-7 shadow-[24px_0_48px_-40px_rgba(0,0,0,0.55)] lg:flex">
-        <div className="flex min-w-0 items-center gap-3 px-1"><Logo size={44} /><div className="min-w-0"><div className="truncate text-xl font-bold font-display">MyFinzy</div><div className="truncate text-xs text-[var(--dim)]">{user.email}</div></div></div>
+        <div className="flex min-w-0 items-center gap-3 px-1"><Logo size={44} /><div className="min-w-0"><div className="truncate text-xl font-bold font-display">MyFinzy</div><div className="overflow-hidden whitespace-nowrap text-xs text-[var(--dim)]" style={fitLine(user.name || user.email, 12, 300, 9.5)} title={user.email}>{user.name || user.email}</div></div></div>
         <p className="mt-9 px-4 text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--dim)]/80">Menu principal</p>
         <nav aria-label="Seções do MyFinzy" className="mt-3 space-y-1.5">
           {tabs.map(([key, label, Icon]) => (
@@ -198,7 +199,7 @@ export default function Page() {
         </div>
       </aside>
       <header className="mb-5 flex items-center justify-between gap-3 lg:hidden">
-        <div className="flex min-w-0 items-center gap-2.5"><Logo size={38} /><div className="min-w-0"><h1 className="truncate text-lg font-bold font-display">MyFinzy</h1><p className="truncate text-xs text-[var(--dim)]">{user.email}</p></div></div>
+        <div className="flex min-w-0 items-center gap-2.5"><Logo size={38} /><div className="min-w-0"><h1 className="truncate text-lg font-bold font-display">MyFinzy</h1><p className="overflow-hidden whitespace-nowrap text-xs text-[var(--dim)]" style={fitLine(user.name || user.email, 12, 300, 9.5)} title={user.email}>{user.name || user.email}</p></div></div>
         <div className="flex shrink-0 gap-2">
           <button aria-label="Alternar tema" className="grid h-10 w-10 place-items-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--dim)]" onClick={() => { const d = !dark; setDark(d); document.documentElement.classList.toggle("dark", d); localStorage.setItem("financas-theme", d ? "dark" : "light"); }}>{dark ? <IconSun size={18} /> : <IconMoon size={18} />}</button>
           {user.isAdmin && <button aria-label="Administração" title="Administração" className={`grid h-10 w-10 place-items-center rounded-full border border-[var(--border)] ${tab === "admin" ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "bg-[var(--surface)] text-[var(--dim)]"}`} onClick={() => setTab(tab === "admin" ? "balanco" : "admin")}><IconAdmin size={18} /></button>}
@@ -207,6 +208,17 @@ export default function Page() {
       </header>
 
       {installBanner}
+      {!user.name && !namePromptDismissed && (
+        <div className="mb-4 flex items-center gap-3 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 lg:max-w-xl">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]"><IconUser size={19} /></span>
+          <div className="min-w-0 flex-1">
+            <p className="overflow-hidden whitespace-nowrap text-sm font-bold font-display" style={fitLine("Como você quer ser chamado?", 14, 420, 11)}>Como você quer ser chamado?</p>
+            <p className="mt-0.5 text-xs leading-snug text-[var(--dim)]">Adicione seu nome para aparecer nos Espaços em vez do e-mail.</p>
+          </div>
+          <button onClick={() => setSettingsOpen(true)} className="inline-flex min-h-[40px] shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-[var(--accent)] px-3.5 text-[13px] font-semibold text-[var(--on-accent)] font-display">Adicionar nome</button>
+          <button aria-label="Agora não" title="Agora não" onClick={() => setNamePromptDismissed(true)} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[var(--dim)] hover:bg-[var(--surface-2)]"><IconX size={16} /></button>
+        </div>
+      )}
       <div className="hidden lg:flex lg:h-[72px] lg:items-center lg:pr-[468px]">
         <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--accent)]">MyFinzy · <span className="capitalize">{monthLabel(month)}</span></p>
@@ -559,10 +571,12 @@ export default function Page() {
 
       {settingsOpen && (
         <SettingsModal
+          name={user.name}
           email={user.email}
           market={market}
           onMarketAction={async (action: string) => { setMarket(await api("/api/integration/market", { action })); }}
           onClose={() => setSettingsOpen(false)}
+          onNameChanged={(name: string) => setUser({ ...user, name })}
           onEmailChanged={(email: string) => setUser({ ...user, email })}
           onLogout={async () => { await api("/api/auth/logout"); setSettingsOpen(false); setUser(null); setData(null); }}
         />
@@ -728,8 +742,9 @@ function Row({ title, sub, subDesktop, value, paid, danger, tone, onToggle, onEd
   </div>;
 }
 
-function SettingsModal({ email, market, onMarketAction, onClose, onEmailChanged, onLogout }: Any) {
-  const [settingsTab, setSettingsTab] = useState<"email" | "password">("email");
+function SettingsModal({ name, email, market, onMarketAction, onClose, onNameChanged, onEmailChanged, onLogout }: Any) {
+  const [settingsTab, setSettingsTab] = useState<"name" | "email" | "password">(name ? "email" : "name");
+  const [displayNameValue, setDisplayNameValue] = useState(name || "");
   const [newEmail, setNewEmail] = useState("");
   const [emailPassword, setEmailPassword] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
@@ -743,7 +758,7 @@ function SettingsModal({ email, market, onMarketAction, onClose, onEmailChanged,
     setBusy(kind); setError(""); setSuccess("");
     try { await fn(); } catch (e: Any) { setError(e.message); } finally { setBusy(""); }
   };
-  const switchTab = (t: "email" | "password") => { setSettingsTab(t); setError(""); setSuccess(""); };
+  const switchTab = (t: "name" | "email" | "password") => { setSettingsTab(t); setError(""); setSuccess(""); };
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/55 p-4" onClick={onClose}>
@@ -753,10 +768,10 @@ function SettingsModal({ email, market, onMarketAction, onClose, onEmailChanged,
           <button aria-label="Fechar" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)]" onClick={onClose}><IconX size={19} /></button>
         </div>
 
-        <p className="mb-4 truncate rounded-2xl bg-[var(--surface-2)] px-4 py-3 text-sm text-[var(--dim)]">Conta: <span className="font-semibold text-[var(--text)]">{email}</span></p>
+        <p className="mb-4 overflow-hidden whitespace-nowrap rounded-2xl bg-[var(--surface-2)] px-4 py-3 text-sm text-[var(--dim)]" style={fitLine(name ? `${name} · ${email}` : email, 14, 640, 10.5)} title={email}>Conta: <span className="font-semibold text-[var(--text)]">{name ? `${name} · ${email}` : email}</span></p>
 
-        <div role="tablist" aria-label="Configurações da conta" className="mb-5 grid grid-cols-2 rounded-2xl bg-[var(--surface-2)] p-1">
-          {([["email", "Mudar e-mail", IconMail], ["password", "Mudar senha", IconLock]] as const).map(([t, label, Icon]) => (
+        <div role="tablist" aria-label="Configurações da conta" className="mb-5 grid grid-cols-3 rounded-2xl bg-[var(--surface-2)] p-1">
+          {([["name", "Nome", IconUser], ["email", "E-mail", IconMail], ["password", "Senha", IconLock]] as const).map(([t, label, Icon]) => (
             <button type="button" role="tab" aria-selected={settingsTab === t} key={t} onClick={() => switchTab(t)} className={`flex min-h-[40px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2 text-sm font-semibold font-display ${settingsTab === t ? "bg-[var(--surface)] shadow-sm" : "text-[var(--dim)]"}`}><Icon size={16} className="shrink-0" />{label}</button>
           ))}
         </div>
@@ -764,7 +779,16 @@ function SettingsModal({ email, market, onMarketAction, onClose, onEmailChanged,
         {error && <p role="alert" className="mb-4 rounded-2xl bg-red-500/10 px-4 py-3 text-sm leading-snug text-[var(--danger)]">{error}</p>}
         {success && <p role="status" className="mb-4 flex items-center gap-2 rounded-2xl bg-[var(--teal-soft)] px-4 py-3 text-sm font-semibold leading-snug text-[var(--teal)]"><IconCheck size={16} className="shrink-0" />{success}</p>}
 
-        {settingsTab === "email" ? (
+        {settingsTab === "name" ? (
+          <form className="space-y-4" onSubmit={e => { e.preventDefault(); run("name", async () => {
+            const j = await api("/api/auth/settings", { action: "changeName", name: displayNameValue });
+            onNameChanged(j.name); setDisplayNameValue(j.name); setSuccess("Nome atualizado.");
+          }); }}>
+            <div><label>Seu nome</label><input required type="text" autoComplete="name" maxLength={60} placeholder="Como você quer ser chamado" value={displayNameValue} onChange={e => setDisplayNameValue(e.target.value)} /></div>
+            <p className="text-xs leading-snug text-[var(--dim)]">É esse nome que aparece nos Espaços compartilhados e na Administração, em vez do seu e-mail.</p>
+            <button disabled={!!busy} className="min-h-[44px] w-full rounded-xl bg-[var(--accent)] py-2.5 text-sm font-semibold text-[var(--on-accent)] disabled:opacity-50 font-display">{busy === "name" ? "Salvando…" : "Salvar nome"}</button>
+          </form>
+        ) : settingsTab === "email" ? (
           <form className="space-y-4" onSubmit={e => { e.preventDefault(); run("email", async () => {
             const j = await api("/api/auth/settings", { action: "changeEmail", email: newEmail, currentPassword: emailPassword });
             onEmailChanged(j.email); setNewEmail(""); setEmailPassword(""); setSuccess("E-mail atualizado.");
@@ -822,7 +846,7 @@ function SettingsModal({ email, market, onMarketAction, onClose, onEmailChanged,
 
 function Auth({ onDone, installBanner }: Any) {
   const [mode, setMode] = useState<"login" | "register" | "forgot" | "reset">("login");
-  const [email, setEmail] = useState(""); const [password, setPassword] = useState("");
+  const [name, setName] = useState(""); const [email, setEmail] = useState(""); const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState(""); const [resetToken, setResetToken] = useState("");
   const [error, setError] = useState(""); const [success, setSuccess] = useState(""); const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -888,7 +912,7 @@ function Auth({ onDone, installBanner }: Any) {
           await api("/api/auth/reset-password", { token: resetToken, newPassword: password });
           backToLogin(); setSuccess("Senha redefinida. Entre com a nova senha.");
         } else {
-          const j = await api(`/api/auth/${mode}`, { email, password }); onDone({ email: j.email });
+          const j = await api(`/api/auth/${mode}`, mode === "register" ? { name, email, password } : { email, password }); onDone({ name: j.name, email: j.email });
         }
       } catch (err: Any) { setError(err.message); } finally { setBusy(false); }
     }}>
@@ -905,6 +929,7 @@ function Auth({ onDone, installBanner }: Any) {
         </div>
       )}
       <div className="space-y-4">
+        {mode === "register" && <div><label>Seu nome</label><div className="relative"><IconUser size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--dim)]" /><input required type="text" autoComplete="name" maxLength={60} placeholder="Como você quer ser chamado" className={fieldClass} value={name} onChange={e => setName(e.target.value)} /></div></div>}
         {mode !== "reset" && <div><label>E-mail</label><div className="relative"><IconMail size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--dim)]" /><input required type="email" autoComplete="email" placeholder="voce@email.com" className={fieldClass} value={email} onChange={e => setEmail(e.target.value)} /></div></div>}
         {mode !== "forgot" && <div><label>{mode === "reset" ? "Nova senha (mín. 6 caracteres)" : "Senha"}</label><div className="relative"><IconLock size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--dim)]" /><input required type={showPassword ? "text" : "password"} autoComplete={mode === "login" ? "current-password" : "new-password"} placeholder="Sua senha" className={`${fieldClass} pr-12`} value={password} onChange={e => setPassword(e.target.value)} /><button type="button" aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"} onClick={() => setShowPassword(!showPassword)} className="absolute right-1.5 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-xl text-[var(--dim)] hover:text-[var(--text)]">{showPassword ? <IconEyeOff size={19} /> : <IconEye size={19} />}</button></div></div>}
         {mode === "reset" && <div><label>Confirmar nova senha</label><div className="relative"><IconLock size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--dim)]" /><input required type={showPassword ? "text" : "password"} autoComplete="new-password" placeholder="Repita a nova senha" className={fieldClass} value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} /></div></div>}

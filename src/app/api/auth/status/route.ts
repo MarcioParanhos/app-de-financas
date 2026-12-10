@@ -11,10 +11,11 @@ export async function GET() {
   if (!id) return NextResponse.json({ user: null });
   const found = await prisma.user.findUnique({
     where: { id },
-    select: { email: true, isAdmin: true, plan: true, premiumUntil: true },
+    select: { name: true, email: true, isAdmin: true, plan: true, premiumUntil: true },
   });
   if (!found) return NextResponse.json({ user: null });
   const user = {
+    name: found.name,
     email: found.email,
     isAdmin: isAdminUser(found),
     plan: found.plan,

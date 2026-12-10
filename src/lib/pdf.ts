@@ -177,7 +177,7 @@ export async function downloadMonthPdf({ user, month, calc, goals }: Any) {
   doc.setFontSize(11);
   doc.text(`Relatório completo · ${monthLabel(month)}`, M + 25, 24.5);
   doc.setFontSize(9);
-  doc.text(user?.email || "", W - M, 14, { align: "right" });
+  doc.text(user?.name || user?.email || "", W - M, 14, { align: "right" });
   doc.text(`Gerado em ${new Date().toLocaleDateString("pt-BR")}`, W - M, 20, { align: "right" });
   y = 40;
 

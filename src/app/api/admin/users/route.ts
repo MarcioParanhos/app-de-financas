@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 // leitura/ação exige admin, checado no servidor.
 
 const SELECT = {
-  id: true, email: true, createdAt: true, isAdmin: true,
+  id: true, name: true, email: true, createdAt: true, isAdmin: true,
   plan: true, premiumSince: true, premiumUntil: true,
   premiumSource: true, premiumGrantedBy: true, premiumGrantedAt: true,
 } as const;

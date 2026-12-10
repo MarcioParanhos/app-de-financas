@@ -5,6 +5,7 @@ import {
   IconSearch, IconShieldCheck, IconUser, IconUsers, IconX,
 } from "@tabler/icons-react";
 import { PREMIUM_SOURCE_LABEL } from "@/lib/plan";
+import { displayName } from "@/lib/user-name";
 
 type Any = any;
 
@@ -46,16 +47,16 @@ const avatarStyle = (email: string) => {
   for (const ch of email.toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return { background: AVATAR_GRADIENTS[h % AVATAR_GRADIENTS.length] };
 };
-const initial = (email: string) => (email.trim()[0] || "?").toUpperCase();
+const initial = (label: string) => (label.trim()[0] || "?").toUpperCase();
 
-function Avatar({ email, size = 44 }: { email: string; size?: number }) {
+function Avatar({ email, name, size = 44 }: { email: string; name?: string | null; size?: number }) {
   return (
     <span
       aria-hidden
       className="grid shrink-0 place-items-center rounded-2xl font-extrabold text-white shadow-sm font-display"
       style={{ ...avatarStyle(email), width: size, height: size, fontSize: size * 0.42 }}
     >
-      {initial(email)}
+      {initial(displayName({ name, email }))}
     </span>
   );
 }
@@ -126,7 +127,8 @@ export default function Admin() {
   const visible = useMemo(() => (users || []).filter(u => {
     if (filter === "premium" && !u.premium) return false;
     if (filter === "free" && u.premium) return false;
-    return u.email.toLowerCase().includes(search.trim().toLowerCase());
+    const q = search.trim().toLowerCase();
+    return u.email.toLowerCase().includes(q) || (u.name || "").toLowerCase().includes(q);
   }), [users, filter, search]);
 
   const detail = (users || []).find(u => u.id === detailId) || null;
@@ -197,8 +199,8 @@ export default function Admin() {
           <div className="relative min-w-0 flex-1">
             <IconSearch size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--dim)]" />
             <input
-              aria-label="Buscar usuário pelo e-mail"
-              placeholder="Buscar pelo e-mail…"
+              aria-label="Buscar usuário por nome ou e-mail"
+              placeholder="Buscar por nome ou e-mail…"
               value={search}
               onChange={e => setSearch(e.target.value)}
               className="!rounded-full !pl-11 !pr-11"
@@ -246,9 +248,10 @@ export default function Admin() {
         <div className="mt-3 space-y-2">
           {visible.map(u => (
             <div key={u.id} className="flex items-center gap-3 rounded-[20px] border border-transparent bg-[var(--surface-2)]/45 px-3 py-3 transition hover:border-[var(--border)] hover:bg-[var(--surface-2)]/80 sm:px-4">
-              <Avatar email={u.email} />
+              <Avatar email={u.email} name={u.name} />
               <div className="min-w-0 flex-1">
-                <p className="overflow-hidden whitespace-nowrap font-bold leading-tight font-display" style={fitEmail(u.email)} title={u.email}>{u.email}</p>
+                <p className="overflow-hidden whitespace-nowrap font-bold leading-tight font-display" style={fitEmail(displayName(u))} title={u.name ? `${u.name} · ${u.email}` : u.email}>{displayName(u)}</p>
+                {u.name && <p className="mt-0.5 overflow-hidden whitespace-nowrap text-xs leading-tight text-[var(--dim)]" style={fitEmail(u.email, 12)} title={u.email}>{u.email}</p>}
                 <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--dim)]">
                   <PlanBadge user={u} />
                   {u.isAdmin && <AdminBadge />}
@@ -260,7 +263,7 @@ export default function Admin() {
               </div>
               <button
                 onClick={() => setDetailId(u.id)}
-                aria-label={`Detalhar ${u.email}`}
+                aria-label={`Detalhar ${displayName(u)}`}
                 className="inline-flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center gap-0.5 whitespace-nowrap rounded-full bg-[var(--surface)] px-2.5 text-[13px] font-semibold ring-1 ring-inset ring-[var(--border)] transition hover:text-[var(--accent)] hover:ring-[var(--accent)]/50 font-display sm:px-3.5"
               >
                 <span className="hidden sm:inline">Detalhar</span><IconChevronRight size={16} className="text-[var(--dim)]" />
@@ -274,9 +277,9 @@ export default function Admin() {
         <div className="fixed inset-0 z-[70] grid place-items-center bg-black/55 p-4 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-label="Detalhe do usuário" onClick={() => setDetailId(null)}>
           <div className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-[28px] bg-[var(--surface)] p-5 shadow-2xl sm:p-6" onClick={e => e.stopPropagation()}>
             <div className="flex items-start gap-3.5">
-              <Avatar email={detail.email} size={52} />
+              <Avatar email={detail.email} name={detail.name} size={52} />
               <div className="min-w-0 flex-1">
-                <h3 className="text-lg font-extrabold leading-tight tracking-tight font-display">Detalhe do usuário</h3>
+                <h3 className="overflow-hidden whitespace-nowrap text-lg font-extrabold leading-tight tracking-tight font-display" style={fitEmail(displayName(detail), 18)} title={displayName(detail)}>{displayName(detail)}</h3>
                 <p className="mt-0.5 overflow-hidden whitespace-nowrap text-sm text-[var(--dim)]" style={fitEmail(detail.email, 14)} title={detail.email}>{detail.email}</p>
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
                   <PlanBadge user={detail} full />
@@ -323,7 +326,7 @@ export default function Admin() {
               <h3 className="flex min-w-0 items-center gap-2 text-lg font-extrabold tracking-tight font-display"><IconCrown size={20} className="shrink-0 text-[var(--accent)]" />Tornar Premium</h3>
               <button aria-label="Fechar" onClick={() => setGrantFor(null)} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)] transition hover:text-[var(--text)]"><IconX size={17} /></button>
             </div>
-            <p className="mt-2 break-all text-sm leading-snug text-[var(--dim)]">{grantFor.email} vira Premium manualmente, sem pagar. Por quanto tempo?</p>
+            <p className="mt-2 break-all text-sm leading-snug text-[var(--dim)]">{displayName(grantFor)} ({grantFor.email}) vira Premium manualmente, sem pagar. Por quanto tempo?</p>
             <div className="mt-4 grid grid-cols-2 gap-2">
               {DURATIONS.map(([value, label]) => (
                 <button key={value} onClick={() => setDuration(value)} aria-pressed={duration === value} className={`min-h-[46px] whitespace-nowrap rounded-2xl px-3 text-sm font-semibold transition font-display ${duration === value ? "text-white shadow-sm" : "bg-[var(--surface-2)] text-[var(--dim)] hover:text-[var(--text)]"}`} style={duration === value ? { background: "linear-gradient(135deg,#ff7a1a,#e85d04)" } : undefined}>{label}</button>
@@ -340,7 +343,7 @@ export default function Admin() {
         <div className="fixed inset-0 z-[80] grid place-items-center bg-black/55 p-4 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-label="Voltar para Free">
           <div className="w-full max-w-md rounded-[28px] bg-[var(--surface)] p-5 shadow-2xl sm:p-6">
             <h3 className="flex items-center gap-2 text-lg font-extrabold tracking-tight font-display"><IconUsers size={20} className="shrink-0 text-[var(--danger)]" />Voltar para Free?</h3>
-            <p className="mt-2 break-all text-sm leading-snug text-[var(--dim)]">{confirmRevoke.email} perde o Premium agora. Os dados da conta não são apagados.</p>
+            <p className="mt-2 break-all text-sm leading-snug text-[var(--dim)]">{displayName(confirmRevoke)} ({confirmRevoke.email}) perde o Premium agora. Os dados da conta não são apagados.</p>
             <div className="mt-5 grid grid-cols-2 gap-2">
               <button onClick={() => setConfirmRevoke(null)} className="min-h-[48px] whitespace-nowrap rounded-2xl bg-[var(--surface-2)] text-sm font-semibold text-[var(--dim)] transition hover:text-[var(--text)] font-display">Cancelar</button>
               <button disabled={busy} onClick={() => act({ action: "revokePremium", userId: confirmRevoke.id })} className="min-h-[48px] whitespace-nowrap rounded-2xl bg-red-500/15 text-sm font-bold text-[var(--danger)] transition hover:bg-red-500/20 disabled:opacity-50 font-display">{busy ? "Voltando…" : "Voltar para Free"}</button>

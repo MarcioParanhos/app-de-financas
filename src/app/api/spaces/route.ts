@@ -57,25 +57,25 @@ function newInviteCode() {
 
 const spaceInclude = {
   members: {
-    include: { user: { select: { id: true, email: true } } },
+    include: { user: { select: { id: true, name: true, email: true } } },
     orderBy: { joinedAt: "asc" as const },
   },
   items: {
     include: {
       quotes: { orderBy: { amount: "asc" as const } },
       payments: {
-        include: { user: { select: { id: true, email: true } } },
+        include: { user: { select: { id: true, name: true, email: true } } },
         orderBy: { createdAt: "desc" as const },
       },
     },
     orderBy: { createdAt: "asc" as const },
   },
   tasks: {
-    include: { assignee: { select: { id: true, email: true } } },
+    include: { assignee: { select: { id: true, name: true, email: true } } },
     orderBy: [{ done: "asc" as const }, { createdAt: "asc" as const }],
   },
   contributions: {
-    include: { user: { select: { id: true, email: true } } },
+    include: { user: { select: { id: true, name: true, email: true } } },
     orderBy: { createdAt: "desc" as const },
   },
 };
@@ -104,6 +104,7 @@ function serialize(space: any, userId: string) {
     members: space.members.map((m: any) => ({
       id: m.id,
       userId: m.userId,
+      name: m.user.name,
       email: m.user.email,
       isOwner: m.userId === space.ownerId,
       isMe: m.userId === userId,
@@ -113,6 +114,7 @@ function serialize(space: any, userId: string) {
       payments: i.payments.map((p: any) => ({
         id: p.id,
         userId: p.userId,
+        name: p.user.name,
         email: p.user.email,
         isMe: p.userId === userId,
         amount: p.amount,
@@ -124,6 +126,7 @@ function serialize(space: any, userId: string) {
       id: t.id,
       title: t.title,
       assigneeId: t.assigneeId,
+      assigneeName: t.assignee?.name || null,
       assigneeEmail: t.assignee?.email || null,
       assigneeIsMe: t.assigneeId === userId,
       dueDate: t.dueDate,
@@ -133,6 +136,7 @@ function serialize(space: any, userId: string) {
     contributions: space.contributions.map((c: any) => ({
       id: c.id,
       userId: c.userId,
+      name: c.user.name,
       email: c.user.email,
       isMe: c.userId === userId,
       amount: c.amount,

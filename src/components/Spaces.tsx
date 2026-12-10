@@ -6,6 +6,7 @@ import {
   IconReceipt, IconRefresh, IconTarget, IconTrash, IconUnlink,
   IconUserPlus, IconUsers, IconX,
 } from "@tabler/icons-react";
+import { displayName } from "@/lib/user-name";
 
 // Espaços compartilhados (casal, família, amigos): área separada das
 // finanças pessoais — nada aqui entra no Balanço. Só os membros veem
@@ -30,8 +31,9 @@ const fitRow = (v: string, base: number, budget: number, min = 9) => {
   const mobile = Math.max(min, Math.min(base, budget / Math.max(1, v.length)));
   return { fontSize: `clamp(${mobile}px, ${(mobile / 3.6).toFixed(2)}vw, ${base}px)` };
 };
-const personName = (email: string, isMe: boolean) =>
-  isMe ? "Você" : (email.split("@")[0] || email);
+// Nome cadastrado; sem nome (contas antigas), a parte do e-mail.
+const personName = (person: { name?: string | null; email?: string | null }, isMe: boolean) =>
+  isMe ? "Você" : displayName(person);
 const dateLabel = (iso: string) =>
   new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
 const fullDate = (iso: string) =>
@@ -252,8 +254,8 @@ export default function Spaces({ askConfirm }: Any) {
                           <button type="button" key={m.userId} aria-pressed={form.assigneeId === m.userId}
                             onClick={() => setForm({ ...form, assigneeId: m.userId })}
                             className={`min-h-[38px] max-w-full overflow-hidden whitespace-nowrap rounded-full px-3.5 text-[12.5px] font-semibold font-display ${form.assigneeId === m.userId ? "bg-[var(--accent)] text-[var(--on-accent)]" : "bg-[var(--surface-2)] text-[var(--dim)]"}`}
-                            style={fitLine(personName(m.email, m.isMe), 12.5, 260, 10)}>
-                            {personName(m.email, m.isMe)}
+                            style={fitLine(personName(m, m.isMe), 12.5, 260, 10)}>
+                            {personName(m, m.isMe)}
                           </button>
                         ))}
                       </div>
@@ -550,8 +552,8 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
                   <span aria-hidden className="h-6 w-6 shrink-0 rounded-full border-2 border-[var(--dim)]/50" />
                   <span className="min-w-0 flex-1">
                     <span className="block overflow-hidden whitespace-nowrap text-sm font-semibold leading-tight" style={fitRow(task.title, 14, 450, 9.5)}>{task.title}</span>
-                    <span className="block overflow-hidden whitespace-nowrap text-xs leading-tight text-[var(--dim)]" style={fitRow(`${task.assigneeEmail ? personName(task.assigneeEmail, task.assigneeIsMe) : "sem responsável"}${task.dueDate ? ` · prazo ${fullDate(task.dueDate)}` : ""}`, 12, 450, 8.5)}>
-                      {task.assigneeEmail ? personName(task.assigneeEmail, task.assigneeIsMe) : "sem responsável"}{task.dueDate ? ` · prazo ${fullDate(task.dueDate)}` : ""}
+                    <span className="block overflow-hidden whitespace-nowrap text-xs leading-tight text-[var(--dim)]" style={fitRow(`${task.assigneeEmail ? personName({ name: task.assigneeName, email: task.assigneeEmail }, task.assigneeIsMe) : "sem responsável"}${task.dueDate ? ` · prazo ${fullDate(task.dueDate)}` : ""}`, 12, 450, 8.5)}>
+                      {task.assigneeEmail ? personName({ name: task.assigneeName, email: task.assigneeEmail }, task.assigneeIsMe) : "sem responsável"}{task.dueDate ? ` · prazo ${fullDate(task.dueDate)}` : ""}
                     </span>
                   </span>
                 </div>
@@ -577,7 +579,7 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
           <div className="flex flex-wrap gap-2">
             {perPerson.map((p: Any) => (
               <span key={p.userId} className="inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--teal-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--teal)]">
-                <span className="overflow-hidden" style={fitRow(personName(p.email, p.isMe), 12, 320, 9)}>{personName(p.email, p.isMe)}</span>
+                <span className="overflow-hidden" style={fitRow(personName(p, p.isMe), 12, 320, 9)}>{personName(p, p.isMe)}</span>
                 · {fmt(p.total)}
               </span>
             ))}
@@ -590,10 +592,10 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
             ) : space.contributions.map((c: Any) => (
               <div key={c.id} className="flex items-center gap-2.5 rounded-2xl bg-[var(--surface-2)] px-3.5 py-2.5">
                 <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--teal-soft)] font-bold text-[var(--teal)] font-display">
-                  {personName(c.email, c.isMe).charAt(0).toUpperCase()}
+                  {personName(c, c.isMe).charAt(0).toUpperCase()}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block overflow-hidden whitespace-nowrap text-sm font-semibold leading-tight" style={fitRow(personName(c.email, c.isMe), 14, 340, 9.5)}>{personName(c.email, c.isMe)}</span>
+                  <span className="block overflow-hidden whitespace-nowrap text-sm font-semibold leading-tight" style={fitRow(personName(c, c.isMe), 14, 340, 9.5)}>{personName(c, c.isMe)}</span>
                   <span className="block overflow-hidden whitespace-nowrap text-xs leading-tight text-[var(--dim)]" style={fitRow(`${dateLabel(c.createdAt)}${c.note ? ` · ${c.note}` : ""}`, 12, 340, 8.5)}>
                     {dateLabel(c.createdAt)}{c.note ? ` · ${c.note}` : ""}
                   </span>
@@ -601,7 +603,7 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
                 <span className="shrink-0 whitespace-nowrap font-bold text-[var(--teal)] font-display" style={fitRow(fmt(c.amount), 14, 175, 10.5)}>{fmt(c.amount)}</span>
                 {(c.isMe || space.isOwner) && (
                   <SpaceMenu title="aporte" deleteDisabled={busy}
-                    onDelete={() => confirmDelete("Excluir aporte?", `${fmt(c.amount)} de ${personName(c.email, c.isMe)} sairá da poupança do espaço.`, "deleteContribution", { id: c.id })} />
+                    onDelete={() => confirmDelete("Excluir aporte?", `${fmt(c.amount)} de ${personName(c, c.isMe)} sairá da poupança do espaço.`, "deleteContribution", { id: c.id })} />
                 )}
               </div>
             ))}
@@ -633,7 +635,7 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
             ) : space.tasks.map((task: Any) => {
               const overdue = !task.done && task.dueDate && new Date(task.dueDate).getTime() < Date.now() - 86400000;
               const sub = [
-                task.assigneeEmail ? personName(task.assigneeEmail, task.assigneeIsMe) : "sem responsável",
+                task.assigneeEmail ? personName({ name: task.assigneeName, email: task.assigneeEmail }, task.assigneeIsMe) : "sem responsável",
                 task.dueDate ? `prazo ${fullDate(task.dueDate)}` : null,
               ].filter(Boolean).join(" · ");
               return (
@@ -768,8 +770,8 @@ function ItemCard({ item, busy, open, act, confirmDelete, spaceIsOwner }: Any) {
           <div className="mt-2.5 space-y-1.5">
             {item.payments.map((pay: Any) => (
               <div key={pay.id} className="flex items-center gap-2 rounded-xl bg-[var(--surface-2)] px-3 py-2">
-                <span className="min-w-0 flex-1 overflow-hidden whitespace-nowrap leading-tight text-[var(--dim)]" style={fitRow(`${dateLabel(pay.createdAt)} · ${personName(pay.email, pay.isMe)}${pay.note ? ` · ${pay.note}` : ""}`, 12, 320, 9.5)}>
-                  {dateLabel(pay.createdAt)} · {personName(pay.email, pay.isMe)}{pay.note ? ` · ${pay.note}` : ""}
+                <span className="min-w-0 flex-1 overflow-hidden whitespace-nowrap leading-tight text-[var(--dim)]" style={fitRow(`${dateLabel(pay.createdAt)} · ${personName(pay, pay.isMe)}${pay.note ? ` · ${pay.note}` : ""}`, 12, 320, 9.5)}>
+                  {dateLabel(pay.createdAt)} · {personName(pay, pay.isMe)}{pay.note ? ` · ${pay.note}` : ""}
                 </span>
                 <span className="shrink-0 whitespace-nowrap font-bold text-[var(--teal)] font-display" style={fitRow(fmt(pay.amount), 12, 170, 10)}>{fmt(pay.amount)}</span>
                 {(pay.isMe || spaceIsOwner) && (
@@ -842,11 +844,11 @@ function MembersBody({ space, busy, copied, onCopy, act, open, askConfirm, close
           {space.members.map((m: Any) => (
             <div key={m.id} className="flex items-center gap-2.5 rounded-2xl bg-[var(--surface-2)] px-3.5 py-2.5">
               <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--accent-soft)] font-bold text-[var(--accent)] font-display">
-                {personName(m.email, m.isMe).charAt(0).toUpperCase()}
+                {personName(m, m.isMe).charAt(0).toUpperCase()}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1.5 overflow-hidden whitespace-nowrap text-sm font-semibold leading-tight" style={fitLine(personName(m.email, m.isMe), 14, 320, 11)}>
-                  {personName(m.email, m.isMe)}
+                <span className="flex items-center gap-1.5 overflow-hidden whitespace-nowrap text-sm font-semibold leading-tight" style={fitLine(personName(m, m.isMe), 14, 320, 11)}>
+                  {personName(m, m.isMe)}
                   {m.isOwner && <IconCrown size={14} className="shrink-0 text-[var(--accent)]" />}
                 </span>
                 <span className="block overflow-hidden whitespace-nowrap text-xs leading-tight text-[var(--dim)]" style={fitLine(m.email, 12, 380, 10)}>{m.email}</span>
@@ -855,7 +857,7 @@ function MembersBody({ space, busy, copied, onCopy, act, open, askConfirm, close
                 <button disabled={busy}
                   onClick={() => askConfirm({
                     title: "Remover participante?",
-                    message: `${personName(m.email, false)} não verá mais os itens deste espaço.`,
+                    message: `${personName(m, false)} não verá mais os itens deste espaço.`,
                     confirmLabel: "Remover", danger: true,
                     onConfirm: () => act("removeMember", { spaceId: space.id, userId: m.userId }, true),
                   })}

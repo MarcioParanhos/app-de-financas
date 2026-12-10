@@ -2,11 +2,13 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { currentUserId } from "@/lib/auth";
+import { validateName } from "@/lib/user-name";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// Configurações da conta do usuário logado: mudar e-mail e mudar senha.
-// Toda ação exige sessão válida e a senha atual; só a própria conta é alterada.
+// Configurações da conta do usuário logado: nome, e-mail e senha.
+// Mudar e-mail/senha exige a senha atual; o nome de exibição, não.
+// Só a própria conta (sessão) é alterada.
 // Quem esqueceu a senha usa a recuperação por e-mail (forgot-password).
 export async function POST(req: Request) {
   const userId = currentUserId();
@@ -18,6 +20,14 @@ export async function POST(req: Request) {
 
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) return NextResponse.json({ error: "Conta não encontrada." }, { status: 404 });
+
+  if (action === "changeName") {
+    const checked = validateName(body.name);
+    if ("error" in checked) return NextResponse.json({ error: checked.error }, { status: 400 });
+    const updated = await prisma.user.update({ where: { id: userId }, data: { name: checked.name }, select: { name: true } });
+    return NextResponse.json({ ok: true, name: updated.name });
+  }
+
   if (!(await bcrypt.compare(currentPassword, user.passwordHash))) {
     return NextResponse.json({ error: "Senha atual incorreta." }, { status: 401 });
   }

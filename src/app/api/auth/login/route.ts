@@ -10,5 +10,5 @@ export async function POST(req: Request) {
   const user = await prisma.user.findUnique({ where: { email: e } });
   if (!user || !(await bcrypt.compare(String(password || ""), user.passwordHash))) return NextResponse.json({ error: "E-mail ou senha incorretos." }, { status: 401 });
   setSession(user.id);
-  return NextResponse.json({ ok: true, email: e });
+  return NextResponse.json({ ok: true, name: user.name, email: e });
 }
