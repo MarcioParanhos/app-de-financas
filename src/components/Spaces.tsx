@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   IconCalendarEvent, IconCashBanknoteHeart, IconCheck, IconChevronLeft,
-  IconCopy, IconCrown, IconDoorExit, IconListCheck, IconPencil, IconPlus,
+  IconCopy, IconCrown, IconDoorExit, IconLayoutDashboard, IconClipboardList, IconListCheck, IconPencil, IconPlus,
   IconReceipt, IconRefresh, IconTarget, IconTrash, IconUnlink,
   IconUserPlus, IconUsers, IconX,
 } from "@tabler/icons-react";
@@ -115,7 +115,7 @@ export default function Spaces({ askConfirm }: Any) {
   if (spaces === null) return <p className="py-10 text-center text-sm text-[var(--dim)]">Carregando espaços…</p>;
 
   return (
-    <section className="space-y-4 lg:space-y-6">
+    <section className="min-w-0 max-w-full space-y-4 lg:space-y-6">
       {error && !modal && (
         <p role="alert" className="rounded-2xl border border-[var(--danger)]/30 bg-red-500/10 px-4 py-3 text-sm leading-snug text-[var(--danger)]">{error}</p>
       )}
@@ -329,7 +329,21 @@ function submitModal(modal: string, form: Any, space: Any, act: Any) {
 }
 
 function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm }: Any) {
+  const [tab, setTab] = useState("resumo");
+  useEffect(() => { setTab("resumo"); }, [space.id]);
   const t = spaceTotals(space);
+  const pendingTasks = space.tasks.filter((x: Any) => !x.done)
+    .slice().sort((a: Any, b: Any) => (a.dueDate || "9999").localeCompare(b.dueDate || "9999")).slice(0, 3);
+  const decidedItems = space.items.filter((i: Any) => i.status !== "pesquisando" || i.quotes.some((q: Any) => q.chosen));
+  const highlightItems = (decidedItems.length ? decidedItems : space.items).slice(0, 3);
+  const quotesCount = space.items.reduce((n: number, i: Any) => n + i.quotes.length, 0);
+  const paidTotal = space.items.reduce((n: number, i: Any) => n + (i.payments || []).reduce((m: number, pay: Any) => m + pay.amount, 0), 0);
+  const TABS = [
+    ["resumo", "Resumo", IconLayoutDashboard],
+    ["itens", "Itens", IconClipboardList],
+    ["poupanca", "Poupança", IconCashBanknoteHeart],
+    ["tarefas", "Tarefas", IconListCheck],
+  ] as const;
   const perPerson = space.members.map((m: Any) => ({
     ...m,
     total: space.contributions.filter((c: Any) => c.userId === m.userId).reduce((s: number, c: Any) => s + c.amount, 0),
@@ -350,7 +364,18 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
         </button>
       </div>
 
-      <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 lg:rounded-[28px] lg:p-7 lg:desktop-card">
+      <div role="tablist" aria-label="Seções do espaço" className="grid min-w-0 grid-cols-4 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1 lg:rounded-3xl lg:p-1.5">
+        {TABS.map(([key, label, Icon]) => (
+          <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
+            className={`flex min-h-[46px] min-w-0 flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-xl px-1 text-[11.5px] font-semibold font-display transition-colors sm:text-[12.5px] lg:min-h-[48px] lg:flex-row lg:gap-2 lg:rounded-2xl lg:text-sm ${tab === key ? "bg-[var(--accent)] text-[var(--on-accent)] shadow-sm" : "text-[var(--dim)] active:bg-[var(--surface-2)]"}`}>
+            <Icon size={17} className="shrink-0" />{label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "resumo" && (
+      <>
+      <div className="min-w-0 max-w-full rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 lg:rounded-[28px] lg:p-7 lg:desktop-card">
         <div className="grid grid-cols-3 gap-2 text-center lg:gap-4">
           {[["Pretendido", t.planned, ""], ["Guardado", t.saved, "text-[var(--teal)]"], ["Falta", t.missing, "text-[var(--accent)]"]].map(([label, v, cls]: Any) => (
             <div key={label} className="min-w-0 overflow-hidden rounded-2xl bg-[var(--surface-2)] px-2 py-3 lg:rounded-3xl lg:px-6 lg:py-5">
@@ -398,15 +423,97 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
         })()}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2 lg:items-start lg:gap-6">
-        <div className="space-y-4 lg:space-y-6">
-        {/* Poupança do espaço */}
-        <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 lg:rounded-[28px] lg:p-7 lg:desktop-card">
-          <div className="mb-3 flex min-h-[40px] flex-wrap items-center justify-between gap-x-2 gap-y-1">
-            <h3 className="flex items-center gap-2 whitespace-nowrap text-[15px] font-bold font-display lg:text-xl">
+      <div className="grid min-w-0 grid-cols-3 gap-2 lg:gap-4">
+        {[
+          [`${decidedItems.length} de ${space.items.length}`, "itens decididos"],
+          [`${space.tasks.filter((x: Any) => x.done).length} de ${space.tasks.length}`, "tarefas feitas"],
+          [fmt(paidTotal), "já pago nos itens"],
+        ].map(([v, label]) => (
+          <div key={label} className="min-w-0 overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-2 py-3.5 text-center lg:rounded-[28px] lg:p-5 lg:desktop-card">
+            <div className="whitespace-nowrap font-extrabold font-display lg:text-lg" style={fitLine(v, 14, 220, 11)}>{v}</div>
+            <div className="mt-0.5 whitespace-nowrap text-[10.5px] text-[var(--dim)] lg:text-xs">{label}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2 lg:items-start lg:gap-6">
+        <div className="min-w-0 max-w-full rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 lg:rounded-[28px] lg:p-6 lg:desktop-card">
+          <div className="mb-3 flex min-w-0 items-center justify-between gap-2">
+            <h3 className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[14px] font-bold font-display sm:text-[15px] lg:text-lg">
+              <IconClipboardList size={19} className="shrink-0 text-[var(--accent)]" />Itens em destaque
+            </h3>
+            <button onClick={() => setTab("itens")} className="shrink-0 whitespace-nowrap rounded-full bg-[var(--surface-2)] px-3 py-1.5 text-[11.5px] font-semibold text-[var(--dim)] font-display">Ver itens</button>
+          </div>
+          {highlightItems.length === 0 ? (
+            <p className="text-sm leading-snug text-[var(--dim)]">Nenhum item ainda. Adicione buffet, espaço e o que mais forem planejar.</p>
+          ) : (
+            <div className="space-y-2">
+              {highlightItems.map((i: Any) => {
+                const chosen = i.quotes.find((q: Any) => q.chosen);
+                const st = STATUS[i.status] || STATUS.pesquisando;
+                return (
+                  <div key={i.id} className="flex min-w-0 items-center gap-2 rounded-2xl bg-[var(--surface-2)] px-3 py-2.5">
+                    <span className="min-w-0 flex-1">
+                      <span className="block overflow-hidden whitespace-nowrap text-sm font-semibold leading-tight" style={fitLine(i.name, 14, 260, 11)}>{i.name}</span>
+                      <span className="block overflow-hidden whitespace-nowrap text-xs leading-tight text-[var(--dim)]" style={fitLine(chosen ? `orçamento escolhido · ${chosen.supplier}` : `${i.quotes.length} ${i.quotes.length === 1 ? "orçamento" : "orçamentos"}`, 12, 260, 10)}>
+                        {chosen ? `orçamento escolhido · ${chosen.supplier}` : `${i.quotes.length} ${i.quotes.length === 1 ? "orçamento" : "orçamentos"}`}
+                      </span>
+                    </span>
+                    <span className="shrink-0 whitespace-nowrap text-sm font-bold font-display" style={fitLine(fmt(chosen ? chosen.amount : i.targetAmount), 13, 180, 11)}>{fmt(chosen ? chosen.amount : i.targetAmount)}</span>
+                    <span className={`shrink-0 whitespace-nowrap rounded-full px-2 py-1 text-[10.5px] font-bold ${st.cls}`}>{st.label}</span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          <p className="mt-3 whitespace-nowrap text-xs text-[var(--dim)]">{quotesCount} {quotesCount === 1 ? "orçamento recebido" : "orçamentos recebidos"} no espaço</p>
+        </div>
+
+        <div className="min-w-0 max-w-full rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 lg:rounded-[28px] lg:p-6 lg:desktop-card">
+          <div className="mb-3 flex min-w-0 items-center justify-between gap-2">
+            <h3 className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[14px] font-bold font-display sm:text-[15px] lg:text-lg">
+              <IconListCheck size={19} className="shrink-0 text-[var(--accent)]" />Próximas tarefas
+            </h3>
+            <button onClick={() => setTab("tarefas")} className="shrink-0 whitespace-nowrap rounded-full bg-[var(--surface-2)] px-3 py-1.5 text-[11.5px] font-semibold text-[var(--dim)] font-display">Ver tarefas</button>
+          </div>
+          {pendingTasks.length === 0 ? (
+            <p className="text-sm leading-snug text-[var(--dim)]">{space.tasks.length ? "Tudo feito por aqui. 🎉" : "Nenhuma tarefa ainda. Ex.: “Pedir orçamento do buffet”."}</p>
+          ) : (
+            <div className="space-y-2">
+              {pendingTasks.map((task: Any) => (
+                <div key={task.id} className="flex min-w-0 items-center gap-2.5 rounded-2xl bg-[var(--surface-2)] px-3 py-2.5">
+                  <span aria-hidden className="h-6 w-6 shrink-0 rounded-full border-2 border-[var(--dim)]/50" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block overflow-hidden whitespace-nowrap text-sm font-semibold leading-tight" style={fitLine(task.title, 14, 300, 11)}>{task.title}</span>
+                    <span className="block overflow-hidden whitespace-nowrap text-xs leading-tight text-[var(--dim)]" style={fitLine(`${task.assigneeEmail ? personName(task.assigneeEmail, task.assigneeIsMe) : "sem responsável"}${task.dueDate ? ` · prazo ${fullDate(task.dueDate)}` : ""}`, 12, 300, 10)}>
+                      {task.assigneeEmail ? personName(task.assigneeEmail, task.assigneeIsMe) : "sem responsável"}{task.dueDate ? ` · prazo ${fullDate(task.dueDate)}` : ""}
+                    </span>
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="mt-4 flex min-w-0 items-center justify-between gap-2 border-t border-[var(--border)] pt-3.5">
+            <span className="min-w-0 overflow-hidden whitespace-nowrap text-xs text-[var(--dim)]" style={fitLine(`Poupança: ${perPerson.map((pp: Any) => `${personName(pp.email, pp.isMe)} ${fmt(pp.total)}`).join(" · ")}`, 12, 360, 10)}>
+              Poupança: {perPerson.map((pp: Any) => `${personName(pp.email, pp.isMe)} ${fmt(pp.total)}`).join(" · ")}
+            </span>
+            <button onClick={() => open("contribution")} className="inline-flex min-h-[34px] shrink-0 items-center justify-center gap-0.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-2.5 text-[12px] font-semibold text-[var(--on-accent)] font-display">
+              <IconPlus size={13} />Guardar
+            </button>
+          </div>
+        </div>
+      </div>
+      </>
+      )}
+
+      {tab === "poupanca" && (
+        /* Poupança do espaço */
+        <div className="min-w-0 max-w-full rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 lg:rounded-[28px] lg:p-7 lg:desktop-card">
+          <div className="mb-3 flex min-h-[40px] min-w-0 items-center justify-between gap-2">
+            <h3 className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[14px] font-bold font-display sm:gap-2 sm:text-[15px] lg:text-xl">
               <IconCashBanknoteHeart size={20} className="shrink-0 text-[var(--teal)]" />Poupança do espaço
             </h3>
-            <button onClick={() => open("contribution")} className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[var(--accent)] px-3 text-[12.5px] font-semibold text-[var(--on-accent)] font-display lg:min-h-[44px] lg:rounded-2xl lg:px-5 lg:text-sm">
+            <button onClick={() => open("contribution")} className="inline-flex min-h-[36px] shrink-0 items-center justify-center gap-0.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-2.5 text-[12px] font-semibold text-[var(--on-accent)] font-display sm:gap-1 sm:px-3 sm:text-[12.5px] lg:min-h-[44px] lg:rounded-2xl lg:px-5 lg:text-sm">
               <IconPlus size={14} />Guardar
             </button>
           </div>
@@ -423,14 +530,14 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
               <p className="rounded-2xl border border-dashed border-[var(--border)] px-4 py-4 text-center text-sm leading-snug text-[var(--dim)]">
                 Ninguém guardou ainda. Registrem aqui o que forem juntando.
               </p>
-            ) : space.contributions.slice(0, 8).map((c: Any) => (
+            ) : space.contributions.map((c: Any) => (
               <div key={c.id} className="flex items-center gap-2.5 rounded-2xl bg-[var(--surface-2)] px-3.5 py-2.5">
                 <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--teal-soft)] font-bold text-[var(--teal)] font-display">
                   {personName(c.email, c.isMe).charAt(0).toUpperCase()}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block overflow-hidden whitespace-nowrap text-sm font-semibold leading-tight" style={fitLine(personName(c.email, c.isMe), 14, 300, 11)}>{personName(c.email, c.isMe)}</span>
-                  <span className="block overflow-hidden whitespace-nowrap text-xs leading-tight text-[var(--dim)]" style={fitLine(`${dateLabel(c.createdAt)}${c.note ? ` · ${c.note}` : ""}`, 12, 340, 10)}>
+                  <span className="block overflow-hidden whitespace-nowrap text-sm font-semibold leading-tight" style={fitLine(personName(c.email, c.isMe), 14, 240, 11)}>{personName(c.email, c.isMe)}</span>
+                  <span className="block overflow-hidden whitespace-nowrap text-xs leading-tight text-[var(--dim)]" style={fitLine(`${dateLabel(c.createdAt)}${c.note ? ` · ${c.note}` : ""}`, 12, 260, 10)}>
                     {dateLabel(c.createdAt)}{c.note ? ` · ${c.note}` : ""}
                   </span>
                 </span>
@@ -446,11 +553,13 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
             ))}
           </div>
         </div>
+      )}
 
-        {/* Tarefas do planejamento */}
-        <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 lg:rounded-[28px] lg:p-7 lg:desktop-card">
-          <div className="mb-3 flex min-h-[40px] flex-wrap items-center justify-between gap-x-2 gap-y-1">
-            <h3 className="flex items-center gap-2 whitespace-nowrap text-[15px] font-bold font-display lg:text-xl">
+      {tab === "tarefas" && (
+        /* Tarefas do planejamento */
+        <div className="min-w-0 max-w-full rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 lg:rounded-[28px] lg:p-7 lg:desktop-card">
+          <div className="mb-3 flex min-h-[40px] min-w-0 items-center justify-between gap-2">
+            <h3 className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[14px] font-bold font-display sm:gap-2 sm:text-[15px] lg:text-xl">
               <IconListCheck size={20} className="shrink-0 text-[var(--accent)]" />Tarefas
               {space.tasks.length > 0 && (
                 <span className="whitespace-nowrap text-xs font-semibold text-[var(--dim)]">
@@ -458,7 +567,7 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
                 </span>
               )}
             </h3>
-            <button onClick={() => open("task", { assigneeId: "", dueDate: "" })} className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[var(--accent)] px-3 text-[12.5px] font-semibold text-[var(--on-accent)] font-display lg:min-h-[44px] lg:rounded-2xl lg:px-5 lg:text-sm">
+            <button onClick={() => open("task", { assigneeId: "", dueDate: "" })} className="inline-flex min-h-[36px] shrink-0 items-center justify-center gap-0.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-2.5 text-[12px] font-semibold text-[var(--on-accent)] font-display sm:gap-1 sm:px-3 sm:text-[12.5px] lg:min-h-[44px] lg:rounded-2xl lg:px-5 lg:text-sm">
               <IconPlus size={14} />Nova tarefa
             </button>
           </div>
@@ -481,8 +590,8 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
                     <IconCheck size={15} stroke={3} />
                   </button>
                   <span className="min-w-0 flex-1">
-                    <span className={`block overflow-hidden whitespace-nowrap text-sm font-semibold leading-tight ${task.done ? "text-[var(--dim)] line-through" : ""}`} style={fitLine(task.title, 14, 380, 11)}>{task.title}</span>
-                    <span className={`block overflow-hidden whitespace-nowrap text-xs leading-tight ${overdue ? "font-semibold text-[var(--danger)]" : "text-[var(--dim)]"}`} style={fitLine(overdue ? `${sub} · atrasada` : sub, 12, 380, 10)}>
+                    <span className={`block overflow-hidden whitespace-nowrap text-sm font-semibold leading-tight ${task.done ? "text-[var(--dim)] line-through" : ""}`} style={fitLine(task.title, 14, 270, 11)}>{task.title}</span>
+                    <span className={`block overflow-hidden whitespace-nowrap text-xs leading-tight ${overdue ? "font-semibold text-[var(--danger)]" : "text-[var(--dim)]"}`} style={fitLine(overdue ? `${sub} · atrasada` : sub, 12, 270, 10)}>
                       {sub}{overdue ? " · atrasada" : ""}
                     </span>
                   </span>
@@ -501,13 +610,14 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
             })}
           </div>
         </div>
-        </div>
+      )}
 
-        {/* Itens do planejamento */}
-        <div className="space-y-3 lg:space-y-4">
-          <div className="flex min-h-[40px] flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 lg:px-0">
-            <h3 className="whitespace-nowrap text-[15px] font-bold font-display lg:text-xl">Itens do planejamento</h3>
-            <button onClick={() => open("item", { status: "pesquisando" })} className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[var(--accent)] px-3 text-[12.5px] font-semibold text-[var(--on-accent)] font-display lg:min-h-[44px] lg:rounded-2xl lg:px-5 lg:text-sm">
+      {tab === "itens" && (
+        /* Itens do planejamento */
+        <div className="min-w-0 space-y-3 lg:space-y-4">
+          <div className="flex min-h-[40px] min-w-0 items-center justify-between gap-2 px-1 lg:px-0">
+            <h3 className="min-w-0 whitespace-nowrap text-[14px] font-bold font-display sm:text-[15px] lg:text-xl">Itens do planejamento</h3>
+            <button onClick={() => open("item", { status: "pesquisando" })} className="inline-flex min-h-[36px] shrink-0 items-center justify-center gap-0.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-2.5 text-[12px] font-semibold text-[var(--on-accent)] font-display sm:gap-1 sm:px-3 sm:text-[12.5px] lg:min-h-[44px] lg:rounded-2xl lg:px-5 lg:text-sm">
               <IconPlus size={14} />Novo item
             </button>
           </div>
@@ -515,11 +625,15 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
             <p className="rounded-2xl border border-dashed border-[var(--border)] px-4 py-5 text-center text-sm leading-snug text-[var(--dim)] lg:rounded-3xl lg:bg-[var(--surface)]/60 lg:py-8">
               Adicione itens como buffet e espaço, com o valor que pretendem gastar.
             </p>
-          ) : space.items.map((item: Any) => (
-            <ItemCard key={item.id} item={item} busy={busy} open={open} act={act} confirmDelete={confirmDelete} spaceIsOwner={space.isOwner} />
-          ))}
+          ) : (
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-2 lg:items-start lg:gap-4">
+              {space.items.map((item: Any) => (
+                <ItemCard key={item.id} item={item} busy={busy} open={open} act={act} confirmDelete={confirmDelete} spaceIsOwner={space.isOwner} />
+              ))}
+            </div>
+          )}
         </div>
-      </div>
+      )}
     </>
   );
 }
@@ -531,10 +645,10 @@ function ItemCard({ item, busy, open, act, confirmDelete, spaceIsOwner }: Any) {
   const settled = value > 0 && paid >= value - 0.005;
   const st = STATUS[settled ? "pago" : item.status] || STATUS.pesquisando;
   return (
-    <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 lg:rounded-[28px] lg:p-6 lg:desktop-card">
+    <div className="min-w-0 max-w-full rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 lg:rounded-[28px] lg:p-6 lg:desktop-card">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <p className="overflow-hidden whitespace-nowrap font-bold leading-tight font-display lg:text-lg" style={fitLine(item.name, 16, 420, 12)}>{item.name}</p>
+          <p className="overflow-hidden whitespace-nowrap font-bold leading-tight font-display lg:text-lg" style={fitLine(item.name, 16, 300, 12)}>{item.name}</p>
           <p className="mt-1 whitespace-nowrap text-sm text-[var(--dim)]" style={fitLine(`pretendem gastar ${fmt(item.targetAmount)}`, 13, 380, 11)}>
             pretendem gastar <strong className="text-[var(--text)]">{fmt(item.targetAmount)}</strong>
           </p>
@@ -558,16 +672,16 @@ function ItemCard({ item, busy, open, act, confirmDelete, spaceIsOwner }: Any) {
         ) : item.quotes.map((q: Any) => {
           const diff = q.amount - item.targetAmount;
           return (
-            <div key={q.id} className={`flex items-center gap-2 rounded-2xl px-3.5 py-2.5 ${q.chosen ? "bg-[var(--teal-soft)] ring-1 ring-[var(--teal)]/40" : "bg-[var(--surface-2)]"}`}>
+            <div key={q.id} className={`flex min-w-0 items-center gap-1.5 rounded-2xl px-2.5 py-2.5 sm:gap-2 sm:px-3.5 ${q.chosen ? "bg-[var(--teal-soft)] ring-1 ring-[var(--teal)]/40" : "bg-[var(--surface-2)]"}`}>
               <span className="min-w-0 flex-1">
-                <span className="block overflow-hidden whitespace-nowrap text-sm font-semibold leading-tight" style={fitLine(q.supplier, 14, 320, 11)}>{q.supplier}</span>
-                <span className={`block overflow-hidden whitespace-nowrap text-xs leading-tight ${diff <= 0 ? "text-[var(--teal)]" : "text-[var(--accent)]"}`} style={fitLine(diff === 0 ? "no valor pretendido" : diff < 0 ? `${fmt(-diff)} abaixo do pretendido` : `${fmt(diff)} acima do pretendido`, 12, 300, 9.5)}>
-                  {diff === 0 ? "no valor pretendido" : diff < 0 ? `${fmt(-diff)} abaixo do pretendido` : `${fmt(diff)} acima do pretendido`}
+                <span className="block overflow-hidden whitespace-nowrap text-sm font-semibold leading-tight" style={fitLine(q.supplier, 14, 220, 11)}>{q.supplier}</span>
+                <span className={`block overflow-hidden whitespace-nowrap text-xs leading-tight ${diff <= 0 ? "text-[var(--teal)]" : "text-[var(--accent)]"}`} style={fitLine(diff === 0 ? "no valor pretendido" : diff < 0 ? `${fmt(-diff)} abaixo` : `${fmt(diff)} acima`, 12, 190, 9.5)}>
+                  {diff === 0 ? "no valor pretendido" : diff < 0 ? `${fmt(-diff)} abaixo` : `${fmt(diff)} acima`}
                 </span>
               </span>
               <span className="shrink-0 whitespace-nowrap font-bold font-display" style={fitLine(fmt(q.amount), 14, 200, 11)}>{fmt(q.amount)}</span>
               <button disabled={busy} onClick={() => act("chooseQuote", { id: q.id }, true)}
-                className={`inline-flex min-h-[34px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-xs font-bold font-display ${q.chosen ? "bg-[var(--teal)] text-[#04211d]" : "bg-[var(--surface)] text-[var(--dim)]"}`}>
+                className={`inline-flex min-h-[34px] shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full px-2 text-[11.5px] font-bold font-display sm:gap-1 sm:px-2.5 sm:text-xs ${q.chosen ? "bg-[var(--teal)] text-[#04211d]" : "bg-[var(--surface)] text-[var(--dim)]"}`}>
                 {q.chosen && <IconCheck size={13} stroke={3} />}{q.chosen ? "Escolhido" : "Escolher"}
               </button>
               <button aria-label={`Excluir orçamento de ${q.supplier}`} disabled={busy}
@@ -582,7 +696,7 @@ function ItemCard({ item, busy, open, act, confirmDelete, spaceIsOwner }: Any) {
       {/* Pagamentos parciais (entrada, parcelas) */}
       <div className="mt-4 border-t border-[var(--border)] pt-3.5">
         <div className="flex items-center justify-between gap-2">
-          <p className="flex min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap text-xs font-bold font-display" style={fitLine(`Pagamentos · pago ${fmt(paid)} de ${fmt(value)}`, 12, 420, 10)}>
+          <p className="flex min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap text-xs font-bold font-display" style={fitLine(`Pagamentos · pago ${fmt(paid)} de ${fmt(value)}`, 12, 300, 10)}>
             <IconReceipt size={15} className="shrink-0 text-[var(--teal)]" />
             Pago {fmt(paid)} de {fmt(value)}
           </p>
@@ -614,13 +728,13 @@ function ItemCard({ item, busy, open, act, confirmDelete, spaceIsOwner }: Any) {
         )}
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-3 grid grid-cols-2 gap-2">
         <button onClick={() => open("quote", { itemId: item.id, itemName: item.name })}
-          className="inline-flex min-h-[38px] items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[var(--surface-2)] px-3.5 text-[12.5px] font-semibold font-display">
+          className="inline-flex min-h-[38px] min-w-0 items-center justify-center gap-0.5 whitespace-nowrap rounded-full bg-[var(--surface-2)] px-1.5 text-[11px] font-semibold font-display sm:gap-1 sm:px-3.5 sm:text-[12.5px]">
           <IconPlus size={14} />Adicionar orçamento
         </button>
         <button onClick={() => open("payment", { itemId: item.id, itemName: item.name })}
-          className="inline-flex min-h-[38px] items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[var(--teal-soft)] px-3.5 text-[12.5px] font-semibold text-[var(--teal)] font-display">
+          className="inline-flex min-h-[38px] min-w-0 items-center justify-center gap-0.5 whitespace-nowrap rounded-full bg-[var(--teal-soft)] px-1.5 text-[11px] font-semibold text-[var(--teal)] font-display sm:gap-1 sm:px-3.5 sm:text-[12.5px]">
           <IconPlus size={14} />Registrar pagamento
         </button>
       </div>
