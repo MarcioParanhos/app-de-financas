@@ -47,6 +47,7 @@ export default function Page() {
   const [marketCode, setMarketCode] = useState("");
   const [marketBusy, setMarketBusy] = useState(false);
   const [marketMsg, setMarketMsg] = useState("");
+  const [confirmState, setConfirmState] = useState<Any>(null);
 
   useEffect(() => {
     const saved = localStorage.getItem("financas-theme");
@@ -93,7 +94,18 @@ export default function Page() {
 
   const act = async (fn: () => Promise<Any>) => { try { setError(""); await fn(); setModal(null); setForm({}); await load(); } catch (e: Any) { setError(e.message); } };
   const post = (type: string, d: Any) => act(() => api("/api/items", { type, data: d }));
-  const del = (type: string, id: string) => { if (confirm("Excluir este item?")) act(() => api("/api/items", { type, id }, "DELETE")); };
+  // Confirmação no modal próprio do app (nada de confirm() do navegador).
+  const askConfirm = (opts: Any) => setConfirmState(opts);
+  const del = (type: string, id: string, name?: string) => {
+    const titles: Any = { expense: "Excluir gasto?", income: "Excluir receita?", card: "Excluir cartão?", installment: "Excluir parcelamento?", goal: "Excluir meta?", investment: "Excluir investimento?" };
+    askConfirm({
+      title: titles[type] || "Excluir este item?",
+      message: name ? `\u201c${name}\u201d será excluído e essa ação não pode ser desfeita.` : "Essa ação não pode ser desfeita.",
+      confirmLabel: "Excluir",
+      danger: true,
+      onConfirm: () => act(() => api("/api/items", { type, id }, "DELETE")),
+    });
+  };
 
   const calc = useMemo(() => {
     if (!data) return null;
@@ -269,12 +281,12 @@ export default function Page() {
               <div className="flex items-center gap-2 lg:gap-3">
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] lg:h-9 lg:w-9"><IconShoppingCart size={16} /></span>
                 <div className="min-w-0 flex-1">
-                  <p className="overflow-hidden whitespace-nowrap text-[13px] font-bold leading-tight font-display lg:text-sm" style={fitLine("App de mercado conectado", 13, 185, 10)}>App de mercado conectado</p>
+                  <p className="overflow-hidden whitespace-nowrap text-[13px] font-bold leading-tight font-display lg:text-sm" style={fitLine("Mercado Conectado", 13, 185, 10)}>Mercado Conectado</p>
                   <p className="mt-0.5 overflow-hidden whitespace-nowrap text-[11px] leading-tight text-[var(--dim)]" style={fitLine(market.lastSyncedAt ? `Atualizado ${new Date(market.lastSyncedAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : "Ainda não sincronizou", 11, 200, 9)}>{market.lastSyncedAt ? `Atualizado ${new Date(market.lastSyncedAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : "Ainda não sincronizou"}</p>
                 </div>
                 <span className="shrink-0 whitespace-nowrap font-bold text-[var(--teal)] font-display" style={fit(fmt(market.lastTotal ?? 0), 14)}>{fmt(market.lastTotal ?? 0)}</span>
                 <button type="button" disabled={marketBusy} aria-label="Atualizar agora" title="Atualizar agora" onClick={() => marketAct("sync")} className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)] transition-colors hover:text-[var(--text)] disabled:opacity-50 lg:h-9 lg:w-9"><IconRefresh size={15} className={marketBusy ? "animate-spin" : ""} /></button>
-                <RowMenu title="App de mercado" onDisconnect={() => { if (confirm("Desconectar o app de mercado? O lançamento deste mês continua.")) marketAct("disconnect"); }} />
+                <RowMenu title="App de mercado" onDisconnect={() => askConfirm({ title: "Desconectar o mercado?", message: "O lançamento deste mês continua nos gastos variáveis.", confirmLabel: "Desconectar", danger: true, onConfirm: () => marketAct("disconnect") })} />
               </div>
               {marketMsg && <p className="mt-2.5 rounded-xl bg-[var(--teal-soft)] px-3 py-2 text-xs leading-snug text-[var(--teal)]">{marketMsg}</p>}
             </div>
@@ -299,10 +311,10 @@ export default function Page() {
           ))}
           <div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0 2xl:grid-cols-3">
             {list.map((e: Any) => contasKind === "fixed"
-              ? <Row key={e.id} title={e.name} sub={`${e.category}${e.dueDay ? ` · dia ${e.dueDay}` : ""}`} value={fmt(e.amount)} paid={e.paid} onToggle={() => post("toggleExpensePaid", { expenseId: e.id, month })} onEdit={() => open("expense", { id: e.id, name: e.name, amount: e.amount, kind: e.kind, category: e.category, dueDay: e.dueDay ?? "", month: e.month || month })} onDelete={() => del("expense", e.id)} />
+              ? <Row key={e.id} title={e.name} sub={`${e.category}${e.dueDay ? ` · dia ${e.dueDay}` : ""}`} value={fmt(e.amount)} paid={e.paid} onToggle={() => post("toggleExpensePaid", { expenseId: e.id, month })} onEdit={() => open("expense", { id: e.id, name: e.name, amount: e.amount, kind: e.kind, category: e.category, dueDay: e.dueDay ?? "", month: e.month || month })} onDelete={() => del("expense", e.id, e.name)} />
               : e.source
                 ? <Row key={e.id} title={e.name} sub="Do app de mercado · automático" value={fmt(e.amount)} />
-                : <Row key={e.id} title={e.name} sub={e.category} value={fmt(e.amount)} onEdit={() => open("expense", { id: e.id, name: e.name, amount: e.amount, kind: e.kind, category: e.category, dueDay: e.dueDay ?? "", month: e.month || month })} onDelete={() => del("expense", e.id)} />
+                : <Row key={e.id} title={e.name} sub={e.category} value={fmt(e.amount)} onEdit={() => open("expense", { id: e.id, name: e.name, amount: e.amount, kind: e.kind, category: e.category, dueDay: e.dueDay ?? "", month: e.month || month })} onDelete={() => del("expense", e.id, e.name)} />
             )}
             {list.length === 0 && <Empty text={contasKind === "fixed" ? "Nenhuma conta fixa neste mês ainda." : "Nenhum gasto variável neste mês. Ex.: pão, carne, mercado…"} />}
           </div>
@@ -341,7 +353,7 @@ export default function Page() {
                       <ContactlessMark />
                       <RowMenu title={r.card.name} onCard
                         onEdit={() => open("card", { id: r.card.id, name: r.card.name, bank: r.card.bank || "", color, limit: r.card.limit ?? "", dueDay: r.card.dueDay, closingDay: r.card.closingDay ?? "" })}
-                        onDelete={() => del("card", r.card.id)} />
+                        onDelete={() => del("card", r.card.id, r.card.name)} />
                     </div>
                   </div>
                   <div className="mt-5 flex items-end justify-between gap-3">
@@ -365,7 +377,7 @@ export default function Page() {
                 {r.parcels.length > 0 && <div className="mb-3 space-y-1.5">
                   {r.parcels.map((p: Any) => <div key={p.id} className="flex items-center justify-between gap-2 rounded-xl bg-[var(--surface-2)] px-3 py-2 text-sm">
                     <span className="min-w-0 overflow-hidden whitespace-nowrap" style={fitLine(`${p.name} · parcela ${p.idx + 1} de ${p.count}`, 13.5, 330, 10)}>{p.name} <span className="text-[var(--dim)]">· parcela {p.idx + 1} de {p.count}</span></span>
-                    <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap font-semibold font-display">{fmt(p.value)}<button aria-label={`Excluir parcelamento ${p.name}`} className="grid h-7 w-7 place-items-center rounded-lg text-[var(--dim)]" onClick={() => del("installment", p.id)}><IconTrash size={15} /></button></span>
+                    <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap font-semibold font-display">{fmt(p.value)}<button aria-label={`Excluir parcelamento ${p.name}`} className="grid h-7 w-7 place-items-center rounded-lg text-[var(--dim)]" onClick={() => del("installment", p.id, p.name)}><IconTrash size={15} /></button></span>
                   </div>)}
                 </div>}
                 <div className="grid grid-cols-3 gap-1.5 lg:gap-2">
@@ -384,7 +396,7 @@ export default function Page() {
           <div className="space-y-4 empty:hidden lg:grid lg:grid-cols-2 lg:items-stretch lg:gap-6 lg:space-y-0">
           {data.goals.map((g: Any) => { const pct = g.target ? Math.min(100, (g.saved / g.target) * 100) : 0; const monthsLeft = g.deadlineMonth ? Math.max(1, monthDiff(month, g.deadlineMonth) + 1) : null; return (
             <div key={g.id} className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 lg:flex lg:flex-col lg:rounded-[28px] lg:p-8 lg:desktop-card lg:transition-all lg:hover:-translate-y-0.5">
-              <div className="flex items-start justify-between gap-2"><strong className="min-w-0 line-clamp-2 break-words leading-snug lg:text-xl">{g.name}</strong><RowMenu title={g.name} onDelete={() => del("goal", g.id)} /></div>
+              <div className="flex items-start justify-between gap-2"><strong className="min-w-0 line-clamp-2 break-words leading-snug lg:text-xl">{g.name}</strong><RowMenu title={g.name} onDelete={() => del("goal", g.id, g.name)} /></div>
               <p className="mt-1 whitespace-nowrap text-sm" style={fit(`${fmt(g.saved)} de ${fmt(g.target)}`, 15)}>{fmt(g.saved)} de {fmt(g.target)}</p>
               <div className="mt-2 h-3.5 overflow-hidden rounded-full bg-[var(--accent-soft)] lg:h-4 "><div className="h-full bg-[var(--teal)]" style={{ width: `${pct}%` }} /></div>
               <p className="mt-2 text-xs text-[var(--dim)]">Faltam {fmt(Math.max(0, g.target - g.saved))}{monthsLeft ? ` · guarde ${fmt(Math.max(0, g.target - g.saved) / monthsLeft)}/mês até ${monthLabel(g.deadlineMonth)}` : ""}</p>
@@ -425,7 +437,7 @@ export default function Page() {
               </button>
               <div className="mt-2 flex gap-2 lg:mt-3">
                 <button className="min-h-[44px] min-w-0 flex-1 whitespace-nowrap rounded-xl bg-[var(--surface-2)] px-2 py-2 text-sm font-semibold font-display lg:min-h-[52px] lg:rounded-2xl lg:text-[15px]" onClick={() => open("adjustInvestment", { id: i.id, delta: "" })}>Aporte / resgate</button>
-                <button className="grid min-h-[44px] w-11 shrink-0 place-items-center rounded-xl bg-[var(--surface-2)] text-[var(--dim)] lg:min-h-[52px] lg:w-[52px] lg:rounded-2xl" aria-label="Excluir investimento" onClick={() => del("investment", i.id)}><IconTrash size={16} /></button>
+                <button className="grid min-h-[44px] w-11 shrink-0 place-items-center rounded-xl bg-[var(--surface-2)] text-[var(--dim)] lg:min-h-[52px] lg:w-[52px] lg:rounded-2xl" aria-label="Excluir investimento" onClick={() => del("investment", i.id, i.name)}><IconTrash size={16} /></button>
               </div>
             </div>
           ))}
@@ -450,7 +462,7 @@ export default function Page() {
             <span className="whitespace-nowrap font-bold text-[var(--teal)] font-display" style={fit(fmt(calc.incomes.reduce((s: number, i: Any) => s + i.amount, 0)), 17)}>{fmt(calc.incomes.reduce((s: number, i: Any) => s + i.amount, 0))}</span>
           </div>}
           <div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0 2xl:grid-cols-3">
-            {calc.incomes.map((i: Any) => <Row key={i.id} title={i.name} sub={`${i.recurring ? "Todo mês" : "Só neste mês"} · dia ${i.day}`} value={fmt(i.amount)} tone="text-[var(--teal)]" onEdit={() => open("income", { id: i.id, name: i.name, amount: i.amount, day: i.day, recurring: i.recurring ? "sim" : "nao", month: i.month || month })} onDelete={() => del("income", i.id)} />)}
+            {calc.incomes.map((i: Any) => <Row key={i.id} title={i.name} sub={`${i.recurring ? "Todo mês" : "Só neste mês"} · dia ${i.day}`} value={fmt(i.amount)} tone="text-[var(--teal)]" onEdit={() => open("income", { id: i.id, name: i.name, amount: i.amount, day: i.day, recurring: i.recurring ? "sim" : "nao", month: i.month || month })} onDelete={() => del("income", i.id, i.name)} />)}
             {calc.incomes.length === 0 && <Empty text="Cadastre seu salário e rendas extras." />}
           </div>
         </section>}
@@ -520,6 +532,20 @@ export default function Page() {
               {(modal === "adjustGoal" || modal === "adjustInvestment") && <div><label>Valor (use negativo para retirar)</label><input required type="number" step="0.01" {...F("delta")} /></div>}
               <button className="min-h-[44px] w-full rounded-xl bg-[var(--accent)] py-2.5 text-sm font-semibold text-[var(--on-accent)] font-display">Salvar</button>
             </form>
+          </div>
+        </div>
+      )}
+
+      {confirmState && (
+        <div className="fixed inset-0 z-[70] grid place-items-center overflow-y-auto bg-black/55 p-4" onClick={() => setConfirmState(null)}>
+          <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" className="w-full max-w-sm rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-5 pt-6 text-center shadow-2xl lg:max-w-md lg:rounded-[28px] lg:px-8 lg:pt-8 pb-[max(1.25rem,env(safe-area-inset-bottom))]" onClick={e => e.stopPropagation()}>
+            <span className={`mx-auto grid h-14 w-14 place-items-center rounded-full ${confirmState.danger ? "bg-red-500/10 text-[var(--danger)]" : "bg-[var(--accent-soft)] text-[var(--accent)]"}`}><IconTrash size={24} /></span>
+            <h2 id="confirm-title" className="mt-4 overflow-hidden whitespace-nowrap font-bold font-display" style={fitLine(confirmState.title, 18, 560, 13)}>{confirmState.title}</h2>
+            <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">{confirmState.message}</p>
+            <div className="mt-6 grid grid-cols-2 gap-2.5 lg:gap-3">
+              <button type="button" autoFocus onClick={() => setConfirmState(null)} className="min-h-[46px] min-w-0 whitespace-nowrap rounded-xl bg-[var(--surface-2)] px-2 py-2.5 text-sm font-semibold font-display lg:min-h-[50px] lg:rounded-2xl lg:text-[15px]">Cancelar</button>
+              <button type="button" onClick={() => { const fn = confirmState.onConfirm; setConfirmState(null); fn?.(); }} className={`min-h-[46px] min-w-0 whitespace-nowrap rounded-xl px-2 py-2.5 text-sm font-semibold font-display lg:min-h-[50px] lg:rounded-2xl lg:text-[15px] ${confirmState.danger ? "bg-[#dc2626] text-white" : "bg-[var(--accent)] text-[var(--on-accent)]"}`}>{confirmState.confirmLabel || "Confirmar"}</button>
+            </div>
           </div>
         </div>
       )}
