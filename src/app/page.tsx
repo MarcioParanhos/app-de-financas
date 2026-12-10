@@ -455,8 +455,8 @@ function SpendingCard({ spending, total }: Any) {
       <div className="lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-10">
         <div className="min-w-0 overflow-hidden rounded-2xl bg-[var(--accent-soft)] px-4 py-4 lg:rounded-3xl lg:px-7 lg:py-7">
           <p className="whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--accent)]">Maior gasto do mês</p>
-          <p className="mt-1.5 overflow-hidden whitespace-nowrap font-extrabold leading-tight font-display" style={fitLine(`${top.name} é seu maior gasto`, 22, 560, 13)}>{top.name} é seu maior gasto</p>
-          <p className="mt-1 overflow-hidden whitespace-nowrap font-bold text-[var(--accent)] font-display" style={fitLine(`${fmt(top.amount)} · ${pct(top.amount)}% das saídas`, 17, 560, 12)}>{fmt(top.amount)} · {pct(top.amount)}% das saídas</p>
+          <p className="mt-1.5 overflow-hidden whitespace-nowrap font-extrabold leading-tight font-display" style={fitLine(top.name, 24, 420, 13)}>{top.name}</p>
+          <p className="mt-1 overflow-hidden whitespace-nowrap font-bold text-[var(--accent)] font-display" style={fitLine(`${fmt(top.amount)} · ${pct(top.amount)}% das saídas`, 17, 460, 12)}>{fmt(top.amount)} · {pct(top.amount)}% das saídas</p>
         </div>
         <div className="mt-4 space-y-3.5 lg:mt-0 lg:space-y-4">
           {spending.map((c: Any, i: number) => (
@@ -464,9 +464,9 @@ function SpendingCard({ spending, total }: Any) {
               <div className="flex items-baseline justify-between gap-3">
                 <span className="flex min-w-0 items-center gap-2">
                   <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: SPENDING_COLORS[i % SPENDING_COLORS.length] }} />
-                  <span className="overflow-hidden whitespace-nowrap font-semibold leading-tight" style={fitLine(c.name, 14.5, 340, 11)}>{c.name}</span>
+                  <span className="overflow-hidden whitespace-nowrap font-semibold leading-tight" style={fitLine(c.name, 14.5, 260, 10.5)}>{c.name}</span>
                 </span>
-                <span className="shrink-0 whitespace-nowrap font-bold font-display" style={fitLine(`${fmt(c.amount)} · ${pct(c.amount)}%`, 14, 340, 11)}>{fmt(c.amount)} <span className="font-semibold text-[var(--dim)]">· {pct(c.amount)}%</span></span>
+                <span className="shrink-0 whitespace-nowrap font-bold font-display" style={fitLine(`${fmt(c.amount)} · ${pct(c.amount)}%`, 14, 300, 11)}>{fmt(c.amount)} <span className="font-semibold text-[var(--dim)]">· {pct(c.amount)}%</span></span>
               </div>
               <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-[var(--surface-2)] lg:h-3">
                 <div className="h-full rounded-full" style={{ width: `${top.amount ? Math.max(3, (c.amount / top.amount) * 100) : 0}%`, background: SPENDING_COLORS[i % SPENDING_COLORS.length] }} />
