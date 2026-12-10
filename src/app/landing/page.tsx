@@ -16,6 +16,7 @@ import {
   IconSparkles,
   IconTarget,
   IconTrendingUp,
+  IconUsers,
   IconUserCheck,
   IconWallet,
 } from "@tabler/icons-react";
@@ -23,7 +24,7 @@ import {
 export const metadata: Metadata = {
   title: "MyFinzy — suas finanças do mês, sem complicação",
   description:
-    "Contas fixas e variáveis, cartões, metas e investimentos num só lugar. Veja quanto entra, quanto sai, onde você mais gasta e quanto guarda no mês.",
+    "Contas fixas e variáveis, cartões, metas, investimentos e espaços compartilhados para planejar em grupo. Veja quanto entra, quanto sai, onde você mais gasta e quanto guarda no mês.",
 };
 
 const APP_URL = "https://app.myfinzy.com.br";
@@ -105,6 +106,52 @@ const MARKET_SHOTS = [
     title: "Apps conectados",
     caption: "O total aparece nos gastos variáveis do MyFinzy, atualizado sozinho.",
     alt: "Tela de Contas do MyFinzy com o app de mercado conectado e o lançamento Mercado automático nos gastos variáveis",
+  },
+];
+
+// Prints reais dos Espaços Compartilhados (conta de teste), em public/landing/.
+const SPACE_SHOTS = [
+  {
+    src: "/landing/espacos-meus.svg",
+    title: "Meus espaços",
+    caption: "Um espaço para cada planejamento: casamento, viagem, reforma ou festa.",
+    alt: "Tela Meus espaços do MyFinzy, com o espaço Nosso Casamento e o valor guardado",
+  },
+  {
+    src: "/landing/espacos-resumo.svg",
+    title: "Resumo do espaço",
+    caption: "Pretendido, guardado e falta, com progresso e data alvo do grupo.",
+    alt: "Resumo do espaço Nosso Casamento, com pretendido, guardado, falta e itens em destaque",
+  },
+  {
+    src: "/landing/espacos-itens.svg",
+    title: "Itens e orçamentos",
+    caption: "Compare orçamentos, escolha o melhor e registre pagamentos parciais.",
+    alt: "Itens do planejamento do espaço, com orçamento escolhido e pagamentos",
+  },
+  {
+    src: "/landing/espacos-poupanca.svg",
+    title: "Poupança do grupo",
+    caption: "Cada pessoa registra o que guardou e todos veem o total juntado.",
+    alt: "Poupança do espaço, com o valor guardado e o histórico de aportes",
+  },
+  {
+    src: "/landing/espacos-tarefas.svg",
+    title: "Tarefas",
+    caption: "Quem ficou de fazer o quê, com responsável e prazo.",
+    alt: "Tarefas do espaço, com responsável definido",
+  },
+  {
+    src: "/landing/espacos-convite.svg",
+    title: "Convite por código",
+    caption: "Compartilhe o código e só quem participa vê os itens daquele espaço.",
+    alt: "Participantes e convite do espaço, com código de convite oculto",
+  },
+  {
+    src: "/landing/espacos-entrar.svg",
+    title: "Entrar com código",
+    caption: "Recebeu um convite? Cole o código e entre no espaço na hora.",
+    alt: "Tela de entrar num espaço informando o código de convite",
   },
 ];
 
@@ -267,6 +314,11 @@ const FEATURES = [
     text: "Visual de cartão de verdade, com edição de nome, banco, cor, limite, vencimento e fechamento.",
   },
   {
+    icon: IconUsers,
+    title: "Espaços compartilhados",
+    text: "Planeje em grupo com casal, família ou amigos: itens, orçamentos, poupança e tarefas, fora do seu Balanço.",
+  },
+  {
     icon: IconTarget,
     title: "Metas de economia",
     text: "Defina um objetivo e um prazo e acompanhe quanto falta e quanto guardar por mês para chegar lá.",
@@ -289,7 +341,7 @@ const FEATURES = [
   {
     icon: IconUserCheck,
     title: "Conta só sua",
-    text: "Login moderno, com mostrar senha, e cada pessoa enxergando apenas as próprias finanças.",
+    text: "Login moderno, com mostrar senha. Suas finanças pessoais continuam privadas, mesmo nos espaços compartilhados.",
   },
 ];
 
@@ -322,7 +374,11 @@ const FAQS = [
   },
   {
     q: "Outra pessoa consegue ver minhas finanças?",
-    a: "Não. Cada pessoa cria a própria conta com e-mail e senha e enxerga apenas as próprias informações.",
+    a: "Não. Cada pessoa cria a própria conta com e-mail e senha e enxerga apenas as próprias informações. Nos espaços compartilhados, os participantes veem só os itens daquele espaço.",
+  },
+  {
+    q: "Quem vê os dados de um espaço compartilhado?",
+    a: "Só quem participa daquele espaço, entrando pelo código de convite. O espaço é uma área separada, fora do Balanço: suas contas, cartões e receitas pessoais continuam privados e ninguém vê.",
   },
   {
     q: "Preciso usar o app de mercado?",
@@ -396,12 +452,15 @@ export default function LandingPage() {
               <Logo size={40} />
               <span className="font-display text-xl font-extrabold">MyFinzy</span>
             </div>
-            <nav className="hidden items-center gap-8 text-sm font-semibold text-[#c9cdd6] md:flex">
+            <nav className="hidden items-center gap-6 text-sm font-semibold text-[#c9cdd6] lg:flex xl:gap-8">
               <a href="#telas" className="transition hover:text-white">
                 O app
               </a>
               <a href="#mercado" className="transition hover:text-white">
                 Mercado
+              </a>
+              <a href="#espacos" className="transition hover:text-white">
+                Espaços
               </a>
               <a href="#desktop" className="transition hover:text-white">
                 No computador
@@ -437,8 +496,9 @@ export default function LandingPage() {
                 </span>
               </h1>
               <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-[#c9cdd6] lg:mx-0">
-                Contas fixas e variáveis, cartões, metas e investimentos num só lugar. O MyFinzy mostra quanto
-                entra, quanto sai, onde você mais gasta e quanto você guarda.
+                Contas fixas e variáveis, cartões, metas e investimentos num só lugar — e espaços
+                compartilhados para planejar em grupo. O MyFinzy mostra quanto entra, quanto sai, onde você
+                mais gasta e quanto você guarda.
               </p>
               <div className="mt-9 flex flex-col items-center gap-3 sm:flex-row sm:justify-center lg:justify-start">
                 <a
@@ -492,7 +552,7 @@ export default function LandingPage() {
       {/* Faixa de benefícios */}
       <section className="bg-gradient-to-r from-[#e85d04] via-[#ff7a1a] to-[#0d9488] text-white">
         <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-center gap-x-8 gap-y-2 px-5 py-4 text-center">
-          {["Fixas e variáveis", "Onde você mais gasta", "Cartões editáveis", "App de mercado integrado", "Metas e investimentos", "PDF completo"].map(
+          {["Fixas e variáveis", "Onde você mais gasta", "Cartões editáveis", "App de mercado integrado", "Espaços compartilhados", "Metas e investimentos", "PDF completo"].map(
             (item) => (
               <span key={item} className="font-display flex items-center gap-2 text-sm font-bold">
                 <IconCheck size={16} stroke={3} /> {item}
@@ -588,6 +648,66 @@ export default function LandingPage() {
         <p className="mt-12 text-center text-xs" style={{ color: "var(--dim)" }}>
           Telas reais do app de mercado e do MyFinzy conectados, com dados de uma conta de teste.
         </p>
+      </section>
+
+      {/* Espaços compartilhados */}
+      <section
+        id="espacos"
+        className="relative py-20"
+        style={{
+          background:
+            "radial-gradient(820px 460px at 8% 0%, rgba(45,212,191,0.16), transparent 60%), radial-gradient(720px 460px at 100% 100%, rgba(255,122,26,0.16), transparent 60%), var(--surface)",
+        }}
+      >
+        <div className="mx-auto w-full max-w-7xl px-5">
+          <SectionHeading
+            eyebrow="Novidade · planejamento em grupo"
+            title="Espaços compartilhados para planejar juntos"
+            text="Casal, família ou amigos planejando casamento, viagem, reforma ou festa: itens, orçamentos, poupança e tarefas num espaço só do grupo — área separada, fora do Balanço, sem misturar com suas finanças pessoais."
+          />
+          <ul className="mx-auto mt-8 flex max-w-5xl flex-col items-center gap-x-8 gap-y-3 sm:flex-row sm:flex-wrap sm:justify-center">
+            {[
+              "Convite por código",
+              "Orçamentos comparados e escolhidos",
+              "Poupança com quanto cada um guardou",
+              "Tarefas com responsável e prazo",
+              "Data alvo com quanto guardar por mês",
+              "Finanças pessoais sempre privadas",
+            ].map((item) => (
+              <li key={item} className="flex items-center gap-2.5 font-medium">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0d9488] text-white">
+                  <IconCheck size={12} stroke={3.5} />
+                </span>
+                {item}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-14 grid grid-cols-2 justify-items-center gap-x-5 gap-y-12 lg:grid-cols-4">
+            {SPACE_SHOTS.map((shot) => (
+              <PhoneShot key={shot.src} {...shot} className="max-w-[250px]" />
+            ))}
+            <div className="flex w-full max-w-[250px] flex-col items-center justify-center rounded-[1.9rem] bg-gradient-to-br from-[#ff7a1a] to-[#0d9488] p-7 text-center text-white shadow-[0_30px_60px_-25px_rgba(0,0,0,0.55)]">
+              <span className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15">
+                <IconUsers size={28} />
+              </span>
+              <p className="font-display mt-5 text-xl font-extrabold leading-snug">
+                Pronto para planejar juntos?
+              </p>
+              <p className="mt-2.5 text-sm leading-relaxed text-white/90">
+                Crie seu espaço, convide quem vai participar e comecem a juntar.
+              </p>
+              <a
+                href={APP_URL}
+                className="font-display mt-6 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-extrabold text-[#c24e02] transition hover:-translate-y-0.5"
+              >
+                Criar meu espaço <IconArrowRight size={16} />
+              </a>
+            </div>
+          </div>
+          <p className="mt-12 text-center text-xs" style={{ color: "var(--dim)" }}>
+            Telas reais dos Espaços Compartilhados, com dados de uma conta de teste.
+          </p>
+        </div>
       </section>
 
       {/* Telas desktop */}
@@ -702,7 +822,7 @@ export default function LandingPage() {
           {FEATURES.map(({ icon: Icon, title, text }) => (
             <article
               key={title}
-              className="group rounded-[1.8rem] border p-7 shadow-[0_18px_40px_-30px_rgba(27,29,33,0.45)] transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_28px_50px_-26px_rgba(27,29,33,0.5)]"
+              className={`group rounded-[1.8rem] border p-7 shadow-[0_18px_40px_-30px_rgba(27,29,33,0.45)] transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_28px_50px_-26px_rgba(27,29,33,0.5)] ${title === "Espaços compartilhados" ? "lg:col-span-3" : ""}`}
               style={{ background: "var(--surface)", borderColor: "var(--border)" }}
             >
               <span
@@ -840,7 +960,7 @@ export default function LandingPage() {
           </span>
         </div>
         <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed">
-          Suas contas, cartões, metas e investimentos num só lugar, sem complicação.
+          Suas contas, cartões, metas, investimentos e espaços compartilhados num só lugar, sem complicação.
         </p>
         <p className="mt-5 text-xs">Developer by Marcio Paranhos</p>
       </footer>
