@@ -415,13 +415,13 @@ function SectionHeading({
   return (
     <div className="mx-auto max-w-3xl text-center">
       <p
-        className="font-display text-xs font-extrabold uppercase tracking-[0.22em]"
+        className={`lp-eyebrow font-display text-xs font-extrabold uppercase tracking-[0.22em] ${dark ? "lp-eyebrow-dark" : ""}`}
         style={{ color: dark ? "#2dd4bf" : "var(--teal)" }}
       >
         {eyebrow}
       </p>
       <h2
-        className="font-display mt-3 text-3xl font-extrabold leading-tight sm:text-4xl"
+        className="lp-title font-display mt-5 text-4xl font-extrabold leading-[1.05] sm:text-5xl"
         style={dark ? { color: "#f4f1ea" } : undefined}
       >
         {title}
@@ -438,6 +438,30 @@ function SectionHeading({
 export default function LandingPage() {
   return (
     <main className="overflow-x-clip" style={{ background: "var(--bg)", color: "var(--text)" }}>
+      <style>{`
+        .lp-title{letter-spacing:-0.035em;text-wrap:balance}
+        .lp-eyebrow{display:inline-flex;align-items:center;gap:.5rem;border:1px solid color-mix(in srgb,var(--teal) 35%,transparent);background:color-mix(in srgb,var(--teal) 10%,transparent);border-radius:999px;padding:.45rem 1rem}
+        .lp-eyebrow-dark{border-color:rgba(45,212,191,.35);background:rgba(45,212,191,.08)}
+        .lp-card{position:relative;transition:transform .35s cubic-bezier(.22,1,.36,1),box-shadow .35s,border-color .35s}
+        .lp-card::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(140deg,rgba(255,122,26,.55),transparent 35%,transparent 65%,rgba(45,212,191,.5));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity .35s;pointer-events:none}
+        .lp-card:hover{transform:translateY(-6px)}
+        .lp-card:hover::before{opacity:1}
+        .lp-icon{background:linear-gradient(140deg,#ff7a1a,#e85d04);color:#fff!important;box-shadow:0 14px 28px -12px rgba(232,93,4,.65)}
+        .lp-icon-teal{background:linear-gradient(140deg,#2dd4bf,#0d9488);color:#fff!important;box-shadow:0 14px 28px -12px rgba(13,148,136,.65)}
+        .lp-btn{position:relative;overflow:hidden}
+        .lp-btn::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);transform:translateX(-120%);transition:transform .7s ease}
+        .lp-btn:hover::after{transform:translateX(120%)}
+        .lp-marquee{display:flex;gap:3rem;width:max-content;animation:lp-scroll 30s linear infinite}
+        .lp-marquee:hover{animation-play-state:paused}
+        @keyframes lp-scroll{to{transform:translateX(-50%)}}
+        .lp-float{animation:lp-float 5s ease-in-out infinite}
+        .lp-float-late{animation:lp-float 6s ease-in-out 1.2s infinite}
+        @keyframes lp-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+        .lp-glass{background:rgba(26,29,34,.72);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(14px);box-shadow:0 24px 50px -20px rgba(0,0,0,.7)}
+        .lp-nav{position:sticky;top:14px;z-index:40;border:1px solid rgba(255,255,255,.12);background:rgba(16,18,21,.66);backdrop-filter:blur(16px);border-radius:999px;padding:.65rem .65rem .65rem 1.1rem;box-shadow:0 24px 50px -24px rgba(0,0,0,.8)}
+        @media (prefers-reduced-motion:reduce){.lp-marquee,.lp-float,.lp-float-late{animation:none}}
+      `}</style>
+
       {/* Hero */}
       <section
         className="relative text-[#f4f1ea]"
@@ -458,7 +482,7 @@ export default function LandingPage() {
           }}
         />
         <div className="relative mx-auto w-full max-w-7xl px-5">
-          <header className="flex items-center justify-between py-6">
+          <header className="lp-nav mt-4 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <Logo size={40} />
               <span className="font-display text-xl font-extrabold">MyFinzy</span>
@@ -488,7 +512,7 @@ export default function LandingPage() {
             </nav>
             <a
               href={APP_URL}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#ff7a1a] px-4 py-2.5 text-sm font-bold text-white shadow-[0_12px_30px_-10px_rgba(255,122,26,0.8)] transition hover:bg-[#ff8a3d] sm:px-5"
+              className="lp-btn inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#ff7a1a] to-[#e85d04] px-4 py-2.5 text-sm font-bold text-white shadow-[0_12px_30px_-10px_rgba(255,122,26,0.8)] transition hover:bg-[#ff8a3d] sm:px-5"
             >
               Abrir o app <IconArrowRight size={16} />
             </a>
@@ -499,7 +523,7 @@ export default function LandingPage() {
               <p className="inline-flex items-center gap-2 rounded-full border border-[#2dd4bf]/40 bg-[#0c2b28]/80 px-4 py-2 text-xs font-bold text-[#5eead4] sm:text-sm">
                 <IconSparkles size={16} /> Grátis para começar · sem conectar no banco
               </p>
-              <h1 className="font-display mx-auto mt-6 max-w-2xl text-[2.1rem] font-extrabold leading-[1.08] sm:text-6xl sm:leading-[1.04] lg:mx-0 lg:text-[4.2rem]">
+              <h1 className="font-display mx-auto mt-6 max-w-2xl lp-title text-[2.35rem] font-extrabold leading-[1.04] sm:text-6xl sm:leading-[1.0] lg:mx-0 lg:text-[4.6rem]">
                 <span className="block lg:inline">Descubra para onde</span>{" "}
                 <span className="block lg:inline">seu dinheiro vai —</span>{" "}
                 <span className="block bg-gradient-to-r from-[#ff7a1a] via-[#ffb27a] to-[#2dd4bf] bg-clip-text text-transparent lg:inline">
@@ -514,7 +538,7 @@ export default function LandingPage() {
               <div className="mt-9 flex flex-col items-center gap-3 sm:flex-row sm:justify-center lg:justify-start">
                 <a
                   href={APP_URL}
-                  className="font-display inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#ff7a1a] to-[#e85d04] px-8 py-4 text-base font-extrabold text-white shadow-[0_20px_40px_-14px_rgba(255,122,26,0.85)] transition hover:-translate-y-0.5 hover:shadow-[0_26px_46px_-14px_rgba(255,122,26,0.9)] sm:w-auto"
+                  className="lp-btn font-display inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#ff7a1a] to-[#e85d04] px-8 py-4 text-base font-extrabold text-white shadow-[0_20px_40px_-14px_rgba(255,122,26,0.85)] transition hover:-translate-y-0.5 hover:shadow-[0_26px_46px_-14px_rgba(255,122,26,0.9)] sm:w-auto"
                 >
                   Começar agora <IconArrowRight size={19} />
                 </a>
@@ -550,6 +574,17 @@ export default function LandingPage() {
                 className="absolute left-1/2 top-1/2 h-[300px] w-[300px] max-w-full -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#ff7a1a]/25 blur-3xl"
               />
               <div className="relative">
+                <div className="lp-float lp-glass absolute -left-16 top-16 z-10 hidden rounded-2xl px-4 py-3 sm:block" aria-hidden="true">
+                  <p className="text-[11px] font-semibold text-[#9aa0ab]">Sobra prevista</p>
+                  <p className="font-display text-lg font-extrabold text-[#2dd4bf]">R$ 1.350,00</p>
+                </div>
+                <div className="lp-float-late lp-glass absolute -right-14 bottom-24 z-10 hidden items-center gap-2.5 rounded-2xl px-4 py-3 sm:flex" aria-hidden="true">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#0d9488] text-white"><IconShoppingCart size={16} /></span>
+                  <span>
+                    <span className="block text-[11px] font-semibold text-[#9aa0ab]">Mercado conectado</span>
+                    <span className="font-display block text-sm font-extrabold">Total atualizado sozinho</span>
+                  </span>
+                </div>
                 <PhoneShot
                   src="/landing/mobile-balanco.svg"
                   alt="Tela de Balanço do MyFinzy no celular, com a sobra prevista do mês"
@@ -562,19 +597,25 @@ export default function LandingPage() {
 
       {/* Faixa de benefícios */}
       <section className="bg-gradient-to-r from-[#e85d04] via-[#ff7a1a] to-[#0d9488] text-white">
-        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-center gap-x-8 gap-y-2 px-5 py-4 text-center">
-          {["Fixas e variáveis", "Onde você mais gasta", "Cartões editáveis", "App de mercado integrado", "Espaços compartilhados", "Metas e investimentos", "PDF completo"].map(
-            (item) => (
-              <span key={item} className="font-display flex items-center gap-2 text-sm font-bold">
-                <IconCheck size={16} stroke={3} /> {item}
-              </span>
-            ),
-          )}
+        <div className="overflow-hidden py-4" aria-label="Principais recursos">
+          <div className="lp-marquee px-5">
+            {[0, 1].map((copy) => (
+              <div key={copy} className="flex gap-12" aria-hidden={copy === 1}>
+                {["Fixas e variáveis", "Onde você mais gasta", "Cartões editáveis", "App de mercado integrado", "Espaços compartilhados", "Metas e investimentos", "PDF completo"].map(
+                  (item) => (
+                    <span key={item} className="font-display flex items-center gap-2 whitespace-nowrap text-sm font-bold">
+                      <IconCheck size={16} stroke={3} /> {item}
+                    </span>
+                  ),
+                )}
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
       {/* Dores que ele resolve */}
-      <section className="mx-auto w-full max-w-7xl px-5 py-20">
+      <section className="mx-auto w-full max-w-7xl px-5 py-24 sm:py-28">
         <SectionHeading
           eyebrow="Você se reconhece?"
           title="Chega de fechar o mês no escuro"
@@ -584,13 +625,10 @@ export default function LandingPage() {
           {PAINS.map(({ icon: Icon, title, text }) => (
             <article
               key={title}
-              className="rounded-[1.8rem] border p-7 shadow-[0_18px_40px_-28px_rgba(27,29,33,0.45)] transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_28px_50px_-26px_rgba(27,29,33,0.5)]"
+              className="lp-card rounded-[1.8rem] border p-7 shadow-[0_18px_40px_-28px_rgba(27,29,33,0.45)] hover:shadow-[0_32px_55px_-26px_rgba(27,29,33,0.55)]"
               style={{ background: "var(--surface)", borderColor: "var(--border)" }}
             >
-              <span
-                className="inline-flex h-[52px] w-[52px] items-center justify-center rounded-2xl"
-                style={{ background: "var(--accent-soft)", color: "var(--accent)" }}
-              >
+              <span className="lp-icon inline-flex h-[52px] w-[52px] items-center justify-center rounded-2xl">
                 <Icon size={26} />
               </span>
               <h3 className="font-display mt-5 text-xl font-extrabold leading-snug">{title}</h3>
@@ -605,7 +643,7 @@ export default function LandingPage() {
       {/* Telas do sistema */}
       <section
         id="telas"
-        className="relative py-20"
+        className="relative py-24 sm:py-28"
         style={{
           background:
             "radial-gradient(820px 460px at 92% 0%, rgba(255,122,26,0.16), transparent 60%), radial-gradient(720px 460px at 0% 100%, rgba(45,212,191,0.16), transparent 60%), var(--surface)",
@@ -630,7 +668,7 @@ export default function LandingPage() {
 
 
       {/* Integração com o app de mercado */}
-      <section id="mercado" className="mx-auto w-full max-w-7xl px-5 py-20">
+      <section id="mercado" className="mx-auto w-full max-w-7xl px-5 py-24 sm:py-28">
         <SectionHeading
           eyebrow="Novidade · opcional"
           title="O mercado entra sozinho nos seus gastos"
@@ -664,7 +702,7 @@ export default function LandingPage() {
       {/* Espaços compartilhados */}
       <section
         id="espacos"
-        className="relative py-20"
+        className="relative py-24 sm:py-28"
         style={{
           background:
             "radial-gradient(820px 460px at 8% 0%, rgba(45,212,191,0.16), transparent 60%), radial-gradient(720px 460px at 100% 100%, rgba(255,122,26,0.16), transparent 60%), var(--surface)",
@@ -726,7 +764,7 @@ export default function LandingPage() {
       {/* Telas desktop */}
       <section
         id="desktop"
-        className="relative py-20 text-[#f4f1ea]"
+        className="relative py-24 sm:py-28 text-[#f4f1ea]"
         style={{
           background:
             "radial-gradient(900px 520px at 92% -10%, rgba(255,122,26,0.26), transparent 62%), radial-gradient(760px 520px at -12% 108%, rgba(45,212,191,0.18), transparent 60%), linear-gradient(160deg, #171a20 0%, #101215 58%, #0c0e11 100%)",
@@ -767,7 +805,7 @@ export default function LandingPage() {
       </section>
 
       {/* Funcionalidades */}
-      <section id="funcionalidades" className="mx-auto w-full max-w-7xl px-5 py-20">
+      <section id="funcionalidades" className="mx-auto w-full max-w-7xl px-5 py-24 sm:py-28">
         <SectionHeading
           eyebrow="Funcionalidades"
           title="Tudo que ele faz por você"
@@ -837,13 +875,10 @@ export default function LandingPage() {
           {FEATURES.map(({ icon: Icon, title, text }) => (
             <article
               key={title}
-              className="group h-full rounded-[1.8rem] border p-7 shadow-[0_18px_40px_-30px_rgba(27,29,33,0.45)] transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_28px_50px_-26px_rgba(27,29,33,0.5)]"
+              className="lp-card group h-full rounded-[1.8rem] border p-7 shadow-[0_18px_40px_-30px_rgba(27,29,33,0.45)] hover:shadow-[0_32px_55px_-26px_rgba(27,29,33,0.55)]"
               style={{ background: "var(--surface)", borderColor: "var(--border)" }}
             >
-              <span
-                className="inline-flex h-12 w-12 items-center justify-center rounded-2xl transition group-hover:scale-110"
-                style={{ background: "var(--teal-soft)", color: "var(--teal)" }}
-              >
+              <span className="lp-icon-teal inline-flex h-12 w-12 items-center justify-center rounded-2xl transition group-hover:scale-110 group-hover:-rotate-3">
                 <Icon size={23} />
               </span>
               <h3 className="font-display mt-4 text-lg font-extrabold">{title}</h3>
@@ -857,7 +892,7 @@ export default function LandingPage() {
 
       {/* Diferenciais */}
       <section
-        className="relative py-20 text-[#f4f1ea]"
+        className="relative py-24 sm:py-28 text-[#f4f1ea]"
         style={{
           background:
             "radial-gradient(820px 460px at 8% -10%, rgba(45,212,191,0.2), transparent 60%), radial-gradient(820px 460px at 96% 110%, rgba(255,122,26,0.24), transparent 60%), #101215",
@@ -874,9 +909,9 @@ export default function LandingPage() {
             {DIFFERENTIALS.map(({ icon: Icon, title, text }) => (
               <article
                 key={title}
-                className="rounded-[1.8rem] border border-white/10 bg-[#1a1d22]/90 p-7 transition duration-300 hover:-translate-y-1.5 hover:border-[#2dd4bf]/40"
+                className="lp-card rounded-[1.8rem] border border-white/10 bg-[#1a1d22]/90 p-7 hover:border-[#2dd4bf]/40"
               >
-                <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0c2b28] text-[#2dd4bf]">
+                <span className="lp-icon-teal inline-flex h-12 w-12 items-center justify-center rounded-2xl">
                   <Icon size={23} />
                 </span>
                 <h3 className="font-display mt-5 text-xl font-extrabold">{title}</h3>
@@ -912,7 +947,7 @@ export default function LandingPage() {
       </section>
 
       {/* Privacidade e LGPD */}
-      <section id="privacidade-lgpd" className="mx-auto w-full max-w-7xl px-5 pt-20">
+      <section id="privacidade-lgpd" className="mx-auto w-full max-w-7xl px-5 pt-24 sm:pt-28">
         <div
           className="relative overflow-hidden rounded-[2rem] border p-6 shadow-[0_28px_55px_-38px_rgba(13,148,136,0.65)] sm:p-9 lg:p-11"
           style={{
@@ -997,7 +1032,7 @@ export default function LandingPage() {
       </section>
 
       {/* Dúvidas frequentes */}
-      <section id="duvidas" className="mx-auto w-full max-w-4xl px-5 py-20">
+      <section id="duvidas" className="mx-auto w-full max-w-4xl px-5 py-24 sm:py-28">
         <SectionHeading eyebrow="Dúvidas frequentes" title="Perguntas de quem está chegando" />
         <div className="mt-10 space-y-3.5">
           {FAQS.map(({ q, a }) => (
@@ -1019,7 +1054,7 @@ export default function LandingPage() {
       </section>
 
       {/* Chamada final */}
-      <section className="mx-auto w-full max-w-7xl px-5 pb-20">
+      <section className="mx-auto w-full max-w-7xl px-5 pb-24 sm:pb-28">
         <div
           className="relative overflow-hidden rounded-[2.5rem] px-6 py-16 text-center text-white shadow-[0_40px_80px_-35px_rgba(232,93,4,0.75)] sm:px-12"
           style={{
@@ -1033,7 +1068,7 @@ export default function LandingPage() {
                 <Logo size={52} />
               </span>
             </div>
-            <h2 className="font-display mx-auto mt-6 max-w-2xl text-3xl font-extrabold leading-tight sm:text-4xl">
+            <h2 className="lp-title font-display mx-auto mt-6 max-w-2xl text-4xl font-extrabold leading-[1.05] sm:text-5xl">
               Comece hoje a enxergar para onde seu dinheiro vai
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-lg leading-relaxed text-white/90">
@@ -1041,7 +1076,7 @@ export default function LandingPage() {
             </p>
             <a
               href={APP_URL}
-              className="font-display mt-9 inline-flex items-center gap-2 rounded-full bg-white px-9 py-4 text-base font-extrabold text-[#c24e02] shadow-2xl transition hover:-translate-y-0.5"
+              className="lp-btn font-display mt-9 inline-flex items-center gap-2 rounded-full bg-white px-9 py-4 text-base font-extrabold text-[#c24e02] shadow-2xl transition hover:-translate-y-0.5"
             >
               Abrir o MyFinzy <IconArrowRight size={19} />
             </a>
