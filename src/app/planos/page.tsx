@@ -42,7 +42,7 @@ function Logo({ size = 40 }: { size?: number }) {
 }
 
 const FREE_FEATURES = [
-  "Balanço do mês: entra, sai e você guarda",
+  "Balanço: entra, sai e você guarda",
   "Receitas do mês",
   "Contas fixas e variáveis manuais",
   "Cartões, faturas e parcelamentos",
@@ -54,9 +54,9 @@ const FREE_FEATURES = [
 
 const PREMIUM_FEATURES = [
   "Tudo do plano Grátis",
-  "App de mercado conectado, automático",
+  "App de mercado conectado",
   "Metas ilimitadas",
-  "Espaços compartilhados ilimitados",
+  "Espaços ilimitados",
   "Investimentos",
   "PDF completo do mês",
   "Histórico e evolução de gastos",
@@ -86,7 +86,7 @@ const PREMIUM_HIGHLIGHTS = [
   },
   {
     icon: IconTrendingUp,
-    title: "Investimentos e histórico",
+    title: "Investimentos",
     text: "Caixinha, cofrinho e a evolução dos seus gastos mês a mês, para enxergar o progresso de verdade.",
   },
   {
@@ -134,7 +134,7 @@ function PlanFeature({ children, dark = false }: { children: React.ReactNode; da
       >
         <IconCheck size={12} stroke={3.5} />
       </span>
-      <span className={`leading-relaxed ${dark ? "text-[#e8e4da]" : ""}`}>{children}</span>
+      <span className={`pl-balance leading-relaxed ${dark ? "text-[#e8e4da]" : ""}`}>{children}</span>
     </li>
   );
 }
@@ -174,6 +174,8 @@ export default function PlanosPage() {
     <main className="overflow-x-clip" style={{ background: "var(--bg)", color: "var(--text)" }}>
       <style>{`
         .pl-title{letter-spacing:-0.035em;text-wrap:balance}
+        .pl-pretty{text-wrap:pretty}
+        .pl-balance{text-wrap:balance}
         .pl-eyebrow{display:inline-flex;align-items:center;gap:.5rem;border:1px solid color-mix(in srgb,var(--teal) 35%,transparent);background:color-mix(in srgb,var(--teal) 10%,transparent);border-radius:999px;padding:.45rem 1rem}
         .pl-card{position:relative;box-shadow:0 26px 50px -30px rgba(27,29,33,.55),0 12px 28px -22px rgba(232,93,4,.35);transition:transform .35s cubic-bezier(.22,1,.36,1),box-shadow .35s,border-color .35s}
         .pl-card::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;background:linear-gradient(140deg,rgba(255,122,26,.85),rgba(255,122,26,.12) 38%,rgba(45,212,191,.12) 62%,rgba(45,212,191,.8));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.55;transition:opacity .35s;pointer-events:none}
@@ -250,7 +252,7 @@ export default function PlanosPage() {
           </header>
 
           <div className="mx-auto max-w-3xl pb-16 pt-12 text-center sm:pt-16 lg:pb-20">
-            <p className="pl-rise inline-flex items-center gap-2 rounded-full border border-[#2dd4bf]/50 bg-[#0c2b28]/85 px-4 py-2 text-xs font-bold text-[#5eead4] shadow-[0_12px_32px_-14px_rgba(45,212,191,0.8)] sm:text-sm">
+            <p className="pl-rise inline-flex max-w-full items-center gap-2 whitespace-nowrap rounded-full border border-[#2dd4bf]/50 bg-[#0c2b28]/85 px-4 py-2 text-xs font-bold text-[#5eead4] shadow-[0_12px_32px_-14px_rgba(45,212,191,0.8)] sm:text-sm">
               <IconSparkles size={16} /> 7 dias de Premium grátis · sem cartão
             </p>
             <h1 className="pl-rise pl-rise-1 pl-title font-display mt-6 text-[2.35rem] font-extrabold leading-[1.04] drop-shadow-[0_18px_36px_rgba(0,0,0,0.45)] sm:text-6xl sm:leading-[1.0]">
@@ -259,13 +261,13 @@ export default function PlanosPage() {
                 Evolua quando quiser.
               </span>
             </h1>
-            <p className="pl-rise pl-rise-2 mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-[#c9cdd6]">
+            <p className="pl-rise pl-rise-2 pl-pretty mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-[#c9cdd6]">
               O plano Grátis já organiza o seu mês. O Premium conecta o app de mercado, libera metas e
               espaços sem limite e mostra a evolução dos seus gastos — por menos do que um lanche no mês.
             </p>
             <ul className="pl-rise pl-rise-3 mt-8 flex flex-col items-center gap-x-7 gap-y-2.5 text-sm font-medium text-[#c9cdd6] sm:flex-row sm:flex-wrap sm:justify-center">
               {["Sem conectar no banco", "Sem CPF nem documentos", "Cancele quando quiser"].map((item) => (
-                <li key={item} className="flex items-center gap-2">
+                <li key={item} className="flex items-center gap-2 whitespace-nowrap">
                   <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#0d9488] text-white">
                     <IconCheck size={12} stroke={3.5} />
                   </span>
@@ -292,7 +294,7 @@ export default function PlanosPage() {
               <div>
                 <h2 className="font-display text-2xl font-extrabold leading-tight">Grátis</h2>
                 <p className="text-sm" style={{ color: "var(--dim)" }}>
-                  Para organizar o mês sem pagar nada
+                  Para organizar o seu mês
                 </p>
               </div>
             </div>
@@ -315,7 +317,7 @@ export default function PlanosPage() {
               Começar grátis <IconArrowRight size={19} />
             </a>
             <p className="mt-4 text-center text-sm" style={{ color: "var(--dim)" }}>
-              Conta com e-mail e senha em menos de 1 minuto
+              Conta em menos de 1 minuto
             </p>
           </article>
 
@@ -341,7 +343,7 @@ export default function PlanosPage() {
                 </span>
                 <div>
                   <h2 className="font-display text-2xl font-extrabold leading-tight">Premium</h2>
-                  <p className="text-sm text-[#9aa0ab]">O MyFinzy completo, com o mercado junto</p>
+                  <p className="text-sm text-[#9aa0ab]">O MyFinzy completo</p>
                 </div>
               </div>
 
@@ -384,14 +386,16 @@ export default function PlanosPage() {
               >
                 Testar 7 dias grátis <IconArrowRight size={19} />
               </a>
-              <p className="mt-4 text-center text-sm font-semibold text-[#c9cdd6]">
-                7 dias grátis, sem cartão · cancele quando quiser
+              <p className="mt-4 flex flex-wrap items-center justify-center gap-x-2 text-center text-sm font-semibold text-[#c9cdd6]">
+                <span className="whitespace-nowrap">7 dias grátis, sem cartão</span>
+                <span aria-hidden="true">·</span>
+                <span className="whitespace-nowrap">cancele quando quiser</span>
               </p>
             </div>
           </article>
         </div>
 
-        <p className="mx-auto mt-8 flex max-w-3xl items-start justify-center gap-2.5 text-center leading-relaxed" style={{ color: "var(--dim)" }}>
+        <p className="pl-balance mx-auto mt-8 flex max-w-3xl items-start justify-center gap-2.5 text-center leading-relaxed" style={{ color: "var(--dim)" }}>
           <IconUsers size={20} className="mt-0.5 shrink-0" style={{ color: "var(--teal)" }} />
           <span>
             <strong style={{ color: "var(--text)" }}>Quem entra num espaço por convite nunca paga.</strong>{" "}
@@ -416,7 +420,7 @@ export default function PlanosPage() {
             <h2 className="pl-title font-display mt-5 text-4xl font-extrabold leading-[1.05] sm:text-5xl">
               O que você ganha a mais
             </h2>
-            <p className="mt-4 text-base leading-relaxed sm:text-lg" style={{ color: "var(--dim)" }}>
+            <p className="pl-pretty mt-4 text-base leading-relaxed sm:text-lg" style={{ color: "var(--dim)" }}>
               Recursos para quem quer o mês no automático e a visão completa do próprio dinheiro.
             </p>
           </div>
@@ -430,16 +434,16 @@ export default function PlanosPage() {
                 <span className="pl-icon-teal inline-flex h-12 w-12 items-center justify-center rounded-2xl">
                   <Icon size={23} />
                 </span>
-                <h3 className="font-display mt-4 text-lg font-extrabold leading-snug">{title}</h3>
-                <p className="mt-2 text-sm leading-relaxed" style={{ color: "var(--dim)" }}>
+                <h3 className="font-display mt-4 whitespace-nowrap text-lg font-extrabold leading-snug">{title}</h3>
+                <p className="pl-pretty mt-2 text-sm leading-relaxed" style={{ color: "var(--dim)" }}>
                   {text}
                 </p>
               </article>
             ))}
           </div>
-          <p className="mt-10 text-center text-sm" style={{ color: "var(--dim)" }}>
+          <p className="pl-balance mt-10 text-center text-sm" style={{ color: "var(--dim)" }}>
             O app de mercado fica em{" "}
-            <a href={MARKET_URL} className="font-bold underline-offset-4 hover:underline" style={{ color: "var(--accent)" }}>
+            <a href={MARKET_URL} className="whitespace-nowrap font-bold underline-offset-4 hover:underline" style={{ color: "var(--accent)" }}>
               market.myfinzy.com.br
             </a>{" "}
             e usa a mesma conta do MyFinzy.
@@ -482,7 +486,7 @@ export default function PlanosPage() {
                 background: i % 2 === 1 ? "color-mix(in srgb, var(--bg) 65%, transparent)" : undefined,
               }}
             >
-              <span className="pr-2 font-medium leading-snug">{feature}</span>
+              <span className="pl-balance pr-2 text-[15px] font-medium leading-snug sm:text-base">{feature}</span>
               <span className="flex justify-center">
                 <ComparisonCell value={free} />
               </span>
@@ -508,15 +512,27 @@ export default function PlanosPage() {
           </div>
         </div>
 
-        <ul className="mx-auto mt-10 grid max-w-3xl gap-4 text-sm sm:grid-cols-3">
+        <ul className="mx-auto mt-10 grid max-w-5xl gap-x-8 gap-y-5 sm:grid-cols-3">
           {[
-            { icon: IconLock, text: "Sem CPF, identidade ou dados bancários" },
-            { icon: IconShieldCheck, text: "Seus dados continuam seus, em qualquer plano" },
-            { icon: IconListCheck, text: "Nada é apagado se o Premium acabar" },
-          ].map(({ icon: Icon, text }) => (
-            <li key={text} className="flex items-start gap-2.5 leading-relaxed" style={{ color: "var(--dim)" }}>
-              <Icon size={19} className="mt-0.5 shrink-0" style={{ color: "var(--teal)" }} />
-              {text}
+            { icon: IconLock, title: "Sem CPF nem banco", sub: "Nenhum documento ou dado bancário" },
+            { icon: IconShieldCheck, title: "Seus dados são seus", sub: "Em qualquer plano, sempre" },
+            { icon: IconListCheck, title: "Nada é apagado", sub: "Se o Premium acabar" },
+          ].map(({ icon: Icon, title, sub }) => (
+            <li key={title} className="flex items-start gap-3">
+              <span
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                style={{ background: "color-mix(in srgb, var(--teal) 12%, transparent)", color: "var(--teal)" }}
+              >
+                <Icon size={20} />
+              </span>
+              <span className="min-w-0">
+                <span className="font-display block whitespace-nowrap text-[15px] font-extrabold leading-snug">
+                  {title}
+                </span>
+                <span className="mt-0.5 block whitespace-nowrap text-[13px] leading-snug" style={{ color: "var(--dim)" }}>
+                  {sub}
+                </span>
+              </span>
             </li>
           ))}
         </ul>
@@ -539,11 +555,11 @@ export default function PlanosPage() {
               className="pl-card group rounded-3xl border px-6 py-5"
               style={{ background: "var(--surface)", borderColor: "var(--border)" }}
             >
-              <summary className="font-display flex cursor-pointer list-none items-center justify-between gap-4 text-base font-bold [&::-webkit-details-marker]:hidden">
+              <summary className="font-display pl-balance flex cursor-pointer list-none items-center justify-between gap-4 text-base font-bold [&::-webkit-details-marker]:hidden">
                 {q}
                 <IconChevronDown size={20} className="shrink-0 transition group-open:rotate-180" style={{ color: "var(--accent)" }} />
               </summary>
-              <p className="mt-3 leading-relaxed" style={{ color: "var(--dim)" }}>
+              <p className="pl-pretty mt-3 leading-relaxed" style={{ color: "var(--dim)" }}>
                 {a}
               </p>
             </details>
@@ -569,8 +585,9 @@ export default function PlanosPage() {
             <h2 className="pl-title font-display mx-auto mt-6 max-w-2xl text-4xl font-extrabold leading-[1.05] sm:text-5xl">
               Comece grátis hoje e teste o Premium por 7 dias
             </h2>
-            <p className="mx-auto mt-4 max-w-xl text-lg leading-relaxed text-white/90">
-              Sem cartão para testar. Depois, R$ 9,90 por mês ou R$ 79,90 por ano — você escolhe.
+            <p className="pl-pretty mx-auto mt-4 max-w-xl text-lg leading-relaxed text-white/90">
+              Sem cartão para testar. Depois, <span className="whitespace-nowrap">R$ 9,90 por mês</span> ou{" "}
+              <span className="whitespace-nowrap">R$ 79,90 por ano</span> — você escolhe.
             </p>
             <a
               href={APP_URL}
@@ -578,7 +595,11 @@ export default function PlanosPage() {
             >
               Abrir o MyFinzy <IconArrowRight size={19} />
             </a>
-            <p className="mt-5 text-sm font-semibold text-white/85">Grátis para começar · app.myfinzy.com.br</p>
+            <p className="mt-5 flex flex-wrap items-center justify-center gap-x-2 text-sm font-semibold text-white/85">
+              <span className="whitespace-nowrap">Grátis para começar</span>
+              <span aria-hidden="true">·</span>
+              <span className="whitespace-nowrap">app.myfinzy.com.br</span>
+            </p>
           </div>
         </div>
       </section>
@@ -590,13 +611,13 @@ export default function PlanosPage() {
             MyFinzy
           </span>
         </div>
-        <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed">
+        <p className="pl-balance mx-auto mt-3 max-w-md text-sm leading-relaxed">
           Suas contas, cartões, metas, investimentos e espaços compartilhados num só lugar, sem complicação.
         </p>
         <p className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-sm font-semibold">
-          <a href="/planos" aria-current="page" className="inline-flex min-h-[40px] items-center underline-offset-4 hover:underline" style={{ color: "var(--accent)" }}>Planos</a>
-          <a href="/privacidade" className="inline-flex min-h-[40px] items-center underline-offset-4 hover:underline" style={{ color: "var(--accent)" }}>Política de Privacidade</a>
-          <a href="/termos" className="inline-flex min-h-[40px] items-center underline-offset-4 hover:underline" style={{ color: "var(--accent)" }}>Termos de Uso</a>
+          <a href="/planos" aria-current="page" className="inline-flex min-h-[40px] items-center whitespace-nowrap underline-offset-4 hover:underline" style={{ color: "var(--accent)" }}>Planos</a>
+          <a href="/privacidade" className="inline-flex min-h-[40px] items-center whitespace-nowrap underline-offset-4 hover:underline" style={{ color: "var(--accent)" }}>Política de Privacidade</a>
+          <a href="/termos" className="inline-flex min-h-[40px] items-center whitespace-nowrap underline-offset-4 hover:underline" style={{ color: "var(--accent)" }}>Termos de Uso</a>
         </p>
         <p className="mt-3 text-xs">Developer by Marcio Paranhos</p>
       </footer>
