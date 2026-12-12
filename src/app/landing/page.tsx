@@ -172,7 +172,7 @@ function PhoneShot({
 }) {
   return (
     <figure className={`w-full ${className}`}>
-      <div className="overflow-hidden rounded-[1.9rem] border border-white/15 bg-[#0b0c0f] p-1.5 shadow-[0_30px_60px_-25px_rgba(0,0,0,0.65)] transition duration-300 hover:-translate-y-1.5">
+      <div className="overflow-hidden rounded-[1.9rem] bg-gradient-to-br from-[#ff7a1a]/80 via-white/20 to-[#2dd4bf]/80 p-[2px] shadow-[0_30px_60px_-22px_rgba(232,93,4,0.45),0_18px_40px_-24px_rgba(13,148,136,0.55)] transition duration-300 hover:-translate-y-1.5">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={src} alt={alt} width={520} height={1033} className="block h-auto w-full rounded-[1.6rem]" loading="lazy" />
       </div>
@@ -442,24 +442,36 @@ export default function LandingPage() {
         .lp-title{letter-spacing:-0.035em;text-wrap:balance}
         .lp-eyebrow{display:inline-flex;align-items:center;gap:.5rem;border:1px solid color-mix(in srgb,var(--teal) 35%,transparent);background:color-mix(in srgb,var(--teal) 10%,transparent);border-radius:999px;padding:.45rem 1rem}
         .lp-eyebrow-dark{border-color:rgba(45,212,191,.35);background:rgba(45,212,191,.08)}
-        .lp-card{position:relative;transition:transform .35s cubic-bezier(.22,1,.36,1),box-shadow .35s,border-color .35s}
-        .lp-card::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(140deg,rgba(255,122,26,.55),transparent 35%,transparent 65%,rgba(45,212,191,.5));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity .35s;pointer-events:none}
+        .lp-card{position:relative;box-shadow:0 26px 50px -30px rgba(27,29,33,.55),0 12px 28px -22px rgba(232,93,4,.35);transition:transform .35s cubic-bezier(.22,1,.36,1),box-shadow .35s,border-color .35s}
+        .lp-card::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;background:linear-gradient(140deg,rgba(255,122,26,.85),rgba(255,122,26,.12) 38%,rgba(45,212,191,.12) 62%,rgba(45,212,191,.8));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.55;transition:opacity .35s;pointer-events:none}
         .lp-card:hover{transform:translateY(-6px)}
         .lp-card:hover::before{opacity:1}
         .lp-icon{background:linear-gradient(140deg,#ff7a1a,#e85d04);color:#fff!important;box-shadow:0 14px 28px -12px rgba(232,93,4,.65)}
         .lp-icon-teal{background:linear-gradient(140deg,#2dd4bf,#0d9488);color:#fff!important;box-shadow:0 14px 28px -12px rgba(13,148,136,.65)}
         .lp-btn{position:relative;overflow:hidden}
-        .lp-btn::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);transform:translateX(-120%);transition:transform .7s ease}
-        .lp-btn:hover::after{transform:translateX(120%)}
+        .lp-btn::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.4) 50%,transparent 70%);transform:translateX(-120%);animation:lp-shine 3.6s ease-in-out infinite}
+        @keyframes lp-shine{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
+        .lp-rise{animation:lp-rise .8s cubic-bezier(.22,1,.36,1) both}
+        .lp-rise-1{animation-delay:.08s}.lp-rise-2{animation-delay:.16s}.lp-rise-3{animation-delay:.24s}.lp-rise-4{animation-delay:.34s}
+        @keyframes lp-rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+        .lp-orbit{background:conic-gradient(from 210deg,transparent 0deg,rgba(255,122,26,.6) 70deg,transparent 150deg,rgba(45,212,191,.55) 230deg,transparent 320deg);filter:blur(30px);animation:lp-spin 14s linear infinite}
+        @keyframes lp-spin{to{transform:rotate(360deg)}}
+        .lp-pulse{animation:lp-pulse 5s ease-in-out infinite}
+        @keyframes lp-pulse{0%,100%{opacity:.55;transform:scale(1)}50%{opacity:.95;transform:scale(1.12)}}
         .lp-marquee{display:flex;gap:3rem;width:max-content;animation:lp-scroll 30s linear infinite}
         .lp-marquee:hover{animation-play-state:paused}
         @keyframes lp-scroll{to{transform:translateX(-50%)}}
         .lp-float{animation:lp-float 5s ease-in-out infinite}
         .lp-float-late{animation:lp-float 6s ease-in-out 1.2s infinite}
         @keyframes lp-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
-        .lp-glass{background:rgba(26,29,34,.72);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(14px);box-shadow:0 24px 50px -20px rgba(0,0,0,.7)}
-        .lp-nav{position:sticky;top:14px;z-index:40;border:1px solid rgba(255,255,255,.12);background:rgba(16,18,21,.66);backdrop-filter:blur(16px);border-radius:999px;padding:.65rem .65rem .65rem 1.1rem;box-shadow:0 24px 50px -24px rgba(0,0,0,.8)}
-        @media (prefers-reduced-motion:reduce){.lp-marquee,.lp-float,.lp-float-late{animation:none}}
+        .lp-glass{background:linear-gradient(145deg,rgba(38,42,50,.88),rgba(22,25,31,.82));border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(16px);box-shadow:0 28px 55px -20px rgba(0,0,0,.8),0 10px 30px -18px rgba(255,122,26,.55),inset 0 1px 0 rgba(255,255,255,.16)}
+        .lp-nav{position:sticky;top:14px;z-index:40;border:1px solid rgba(255,255,255,.16);background:rgba(16,18,21,.72);backdrop-filter:blur(18px);border-radius:999px;padding:.65rem .65rem .65rem 1.1rem;box-shadow:0 24px 50px -24px rgba(0,0,0,.85),0 8px 28px -20px rgba(255,122,26,.7)}
+        @media (max-width:639px){
+          .lp-card::before{opacity:.9}
+          .lp-card{box-shadow:0 28px 52px -28px rgba(27,29,33,.6),0 14px 32px -20px rgba(232,93,4,.45)}
+          .lp-nav{top:10px}
+        }
+        @media (prefers-reduced-motion:reduce){.lp-marquee,.lp-float,.lp-float-late,.lp-btn::after,.lp-rise,.lp-orbit,.lp-pulse{animation:none}}
       `}</style>
 
       {/* Hero */}
@@ -481,6 +493,9 @@ export default function LandingPage() {
             WebkitMaskImage: "radial-gradient(ellipse 90% 70% at 50% 0%, black, transparent)",
           }}
         />
+        {/* Glows reforçados no mobile, onde o hero precisa se impor sem hover */}
+        <div aria-hidden="true" className="lp-pulse pointer-events-none absolute -right-24 top-24 h-72 w-72 rounded-full bg-[#ff7a1a]/35 blur-3xl lg:hidden" />
+        <div aria-hidden="true" className="lp-pulse pointer-events-none absolute -left-28 top-[46%] h-72 w-72 rounded-full bg-[#2dd4bf]/25 blur-3xl lg:hidden" style={{ animationDelay: "1.6s" }} />
         <div className="relative mx-auto w-full max-w-7xl px-5">
           <header className="lp-nav mt-4 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
@@ -520,22 +535,22 @@ export default function LandingPage() {
 
           <div className="grid items-center gap-14 pb-20 pt-8 lg:grid-cols-[1.05fr_0.95fr] lg:pb-28 lg:pt-14">
             <div className="text-center lg:text-left">
-              <p className="inline-flex items-center gap-2 rounded-full border border-[#2dd4bf]/40 bg-[#0c2b28]/80 px-4 py-2 text-xs font-bold text-[#5eead4] sm:text-sm">
+              <p className="lp-rise inline-flex items-center gap-2 rounded-full border border-[#2dd4bf]/50 bg-[#0c2b28]/85 px-4 py-2 text-xs font-bold text-[#5eead4] shadow-[0_12px_32px_-14px_rgba(45,212,191,0.8)] sm:text-sm">
                 <IconSparkles size={16} /> Grátis para começar · sem conectar no banco
               </p>
-              <h1 className="font-display mx-auto mt-6 max-w-2xl lp-title text-[2.35rem] font-extrabold leading-[1.04] sm:text-6xl sm:leading-[1.0] lg:mx-0 lg:text-[4.6rem]">
+              <h1 className="lp-rise lp-rise-1 font-display mx-auto mt-6 max-w-2xl lp-title text-[2.35rem] font-extrabold leading-[1.04] drop-shadow-[0_18px_36px_rgba(0,0,0,0.45)] sm:text-6xl sm:leading-[1.0] lg:mx-0 lg:text-[4.6rem]">
                 <span className="block lg:inline">Descubra para onde</span>{" "}
                 <span className="block lg:inline">seu dinheiro vai —</span>{" "}
                 <span className="block bg-gradient-to-r from-[#ff7a1a] via-[#ffb27a] to-[#2dd4bf] bg-clip-text text-transparent lg:inline">
                   e quanto sobra.
                 </span>
               </h1>
-              <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-[#c9cdd6] lg:mx-0">
+              <p className="lp-rise lp-rise-2 mx-auto mt-6 max-w-xl text-lg leading-relaxed text-[#c9cdd6] lg:mx-0">
                 Contas fixas e variáveis, cartões, metas e investimentos num só lugar — e espaços
                 compartilhados para planejar em grupo. O MyFinzy mostra quanto entra, quanto sai, onde você
                 mais gasta e quanto você guarda.
               </p>
-              <div className="mt-9 flex flex-col items-center gap-3 sm:flex-row sm:justify-center lg:justify-start">
+              <div className="lp-rise lp-rise-3 mt-9 flex flex-col items-center gap-3 sm:flex-row sm:justify-center lg:justify-start">
                 <a
                   href={APP_URL}
                   className="lp-btn font-display inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#ff7a1a] to-[#e85d04] px-8 py-4 text-base font-extrabold text-white shadow-[0_20px_40px_-14px_rgba(255,122,26,0.85)] transition hover:-translate-y-0.5 hover:shadow-[0_26px_46px_-14px_rgba(255,122,26,0.9)] sm:w-auto"
@@ -568,21 +583,30 @@ export default function LandingPage() {
             {/* Um único celular com print real, contido na própria coluna.
                 A largura máxima fica no contêiner (não no PhoneShot, que é
                 w-full), para nunca invadir a coluna do texto. */}
-            <div className="relative mx-auto w-full max-w-[300px] sm:max-w-[320px]">
+            <div className="lp-rise lp-rise-4 relative mx-auto w-full max-w-[292px] sm:max-w-[320px]">
               <div
                 aria-hidden="true"
-                className="absolute left-1/2 top-1/2 h-[300px] w-[300px] max-w-full -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#ff7a1a]/25 blur-3xl"
+                className="lp-orbit absolute left-1/2 top-1/2 h-[340px] w-[340px] max-w-[115%] rounded-full opacity-80"
+                style={{ translate: "-50% -50%" }}
+              />
+              <div
+                aria-hidden="true"
+                className="absolute left-1/2 top-1/2 h-[300px] w-[300px] max-w-full -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#ff7a1a]/30 blur-3xl"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-x-3 bottom-2 top-5 rotate-3 rounded-[2.2rem] border border-[#2dd4bf]/35 bg-gradient-to-br from-[#ff7a1a]/15 to-[#2dd4bf]/15"
               />
               <div className="relative">
-                <div className="lp-float lp-glass absolute -left-16 top-16 z-10 hidden rounded-2xl px-4 py-3 sm:block" aria-hidden="true">
-                  <p className="text-[11px] font-semibold text-[#9aa0ab]">Sobra prevista</p>
-                  <p className="font-display text-lg font-extrabold text-[#2dd4bf]">R$ 1.350,00</p>
+                <div className="lp-float lp-glass absolute -left-4 top-14 z-10 rounded-2xl px-3.5 py-2.5 sm:-left-16 sm:top-16 sm:px-4 sm:py-3" aria-hidden="true">
+                  <p className="whitespace-nowrap text-[11px] font-semibold text-[#9aa0ab]">Sobra prevista</p>
+                  <p className="font-display whitespace-nowrap text-base font-extrabold text-[#2dd4bf] sm:text-lg">R$ 1.350,00</p>
                 </div>
-                <div className="lp-float-late lp-glass absolute -right-14 bottom-24 z-10 hidden items-center gap-2.5 rounded-2xl px-4 py-3 sm:flex" aria-hidden="true">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#0d9488] text-white"><IconShoppingCart size={16} /></span>
+                <div className="lp-float-late lp-glass absolute -right-3 bottom-20 z-10 flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5 sm:-right-14 sm:bottom-24 sm:px-4 sm:py-3" aria-hidden="true">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#2dd4bf] to-[#0d9488] text-white shadow-[0_10px_22px_-10px_rgba(13,148,136,0.9)]"><IconShoppingCart size={16} /></span>
                   <span>
-                    <span className="block text-[11px] font-semibold text-[#9aa0ab]">Mercado conectado</span>
-                    <span className="font-display block text-sm font-extrabold">Total atualizado sozinho</span>
+                    <span className="block whitespace-nowrap text-[11px] font-semibold text-[#9aa0ab]">Mercado conectado</span>
+                    <span className="font-display block whitespace-nowrap text-[13px] font-extrabold sm:text-sm">Total atualizado sozinho</span>
                   </span>
                 </div>
                 <PhoneShot
@@ -812,7 +836,7 @@ export default function LandingPage() {
           text="Do salário à fatura do cartão, do cofrinho à meta da viagem: o mês inteiro organizado num app só."
         />
         <div className="mt-12 grid gap-5 lg:grid-cols-3">
-          <article className="relative overflow-hidden rounded-[1.8rem] bg-[#101215] p-8 text-[#f4f1ea] shadow-[0_28px_55px_-30px_rgba(16,18,21,0.8)] lg:col-span-2">
+          <article className="lp-card relative overflow-hidden rounded-[1.8rem] bg-[#101215] p-8 text-[#f4f1ea] shadow-[0_28px_55px_-30px_rgba(16,18,21,0.8)] lg:col-span-2">
             <div
               aria-hidden="true"
               className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-[#ff7a1a]/30 blur-3xl"
@@ -849,7 +873,7 @@ export default function LandingPage() {
           </article>
 
           <article
-            className="rounded-[1.8rem] p-8 text-white shadow-[0_28px_55px_-30px_rgba(67,56,202,0.8)]"
+            className="lp-card rounded-[1.8rem] p-8 text-white shadow-[0_28px_55px_-30px_rgba(67,56,202,0.8)]"
             style={{ background: "linear-gradient(140deg, #7c3aed, #4338ca)" }}
           >
             <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15">
@@ -1011,7 +1035,7 @@ export default function LandingPage() {
               ].map(({ icon: Icon, title, text }) => (
                 <li
                   key={title}
-                  className="rounded-3xl border p-5"
+                  className="lp-card rounded-3xl border p-5"
                   style={{ background: "var(--bg)", borderColor: "var(--border)" }}
                 >
                   <span
@@ -1038,7 +1062,7 @@ export default function LandingPage() {
           {FAQS.map(({ q, a }) => (
             <details
               key={q}
-              className="group rounded-3xl border px-6 py-5 shadow-[0_14px_34px_-28px_rgba(27,29,33,0.5)]"
+              className="lp-card group rounded-3xl border px-6 py-5 shadow-[0_14px_34px_-28px_rgba(27,29,33,0.5)]"
               style={{ background: "var(--surface)", borderColor: "var(--border)" }}
             >
               <summary className="font-display flex cursor-pointer list-none items-center justify-between gap-4 text-base font-bold [&::-webkit-details-marker]:hidden">
