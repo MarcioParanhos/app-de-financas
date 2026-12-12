@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import BackToTop from "@/components/BackToTop";
 import {
   IconArrowRight,
   IconBellRinging,
@@ -1134,6 +1135,7 @@ export default function LandingPage() {
         </p>
         <p className="mt-3 text-xs">Developer by Marcio Paranhos</p>
       </footer>
+      <BackToTop />
     </main>
   );
 }
