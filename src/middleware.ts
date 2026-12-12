@@ -9,6 +9,8 @@ import type { NextRequest } from "next/server";
 //
 // Só a raiz "/" muda conforme o host. APIs, arquivos do PWA (manifest,
 // service worker, ícones) e assets do Next passam direto, sem rewrite.
+// Páginas públicas (/planos, /privacidade, /termos) abrem nos dois
+// domínios: no principal são parte do site e no app não quebram nada.
 const LANDING_HOSTS = new Set(["myfinzy.com.br", "www.myfinzy.com.br"]);
 const APP_HOST = "app.myfinzy.com.br";
 

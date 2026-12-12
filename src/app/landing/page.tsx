@@ -505,7 +505,7 @@ export default function LandingPage() {
               <Logo size={40} />
               <span className="font-display text-xl font-extrabold">MyFinzy</span>
             </div>
-            <nav className="hidden items-center gap-6 text-sm font-semibold text-[#c9cdd6] lg:flex xl:gap-8">
+            <nav className="hidden items-center gap-5 text-sm font-semibold text-[#c9cdd6] lg:flex xl:gap-8">
               <a href="#telas" className="transition hover:text-white">
                 O app
               </a>
@@ -521,7 +521,10 @@ export default function LandingPage() {
               <a href="#funcionalidades" className="transition hover:text-white">
                 Funcionalidades
               </a>
-              <a href="#como-funciona" className="transition hover:text-white">
+              <a href="/planos" className="transition hover:text-white">
+                Planos
+              </a>
+              <a href="#como-funciona" className="hidden transition hover:text-white xl:block">
                 Como funciona
               </a>
               <a href="#duvidas" className="transition hover:text-white">
@@ -1125,6 +1128,7 @@ export default function LandingPage() {
           Suas contas, cartões, metas, investimentos e espaços compartilhados num só lugar, sem complicação.
         </p>
         <p className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-sm font-semibold">
+          <a href="/planos" className="inline-flex min-h-[40px] items-center underline-offset-4 hover:underline" style={{ color: "var(--accent)" }}>Planos</a>
           <a href="/privacidade" className="inline-flex min-h-[40px] items-center underline-offset-4 hover:underline" style={{ color: "var(--accent)" }}>Política de Privacidade</a>
           <a href="/termos" className="inline-flex min-h-[40px] items-center underline-offset-4 hover:underline" style={{ color: "var(--accent)" }}>Termos de Uso</a>
         </p>
