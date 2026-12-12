@@ -496,8 +496,11 @@ export default function LandingPage() {
         {/* Glows reforçados no mobile, onde o hero precisa se impor sem hover */}
         <div aria-hidden="true" className="lp-pulse pointer-events-none absolute -right-24 top-24 h-72 w-72 rounded-full bg-[#ff7a1a]/35 blur-3xl lg:hidden" />
         <div aria-hidden="true" className="lp-pulse pointer-events-none absolute -left-28 top-[46%] h-72 w-72 rounded-full bg-[#2dd4bf]/25 blur-3xl lg:hidden" style={{ animationDelay: "1.6s" }} />
-        <div className="relative mx-auto w-full max-w-7xl px-5">
-          <header className="lp-nav mt-4 flex items-center justify-between">
+        {/* pt-4 (não mt-4 na navbar): margem colapsaria através da seção e
+            empurraria o hero escuro para baixo, expondo o fundo claro do body
+            como uma faixa branca acima da navbar. */}
+        <div className="relative mx-auto w-full max-w-7xl px-5 pt-4">
+          <header className="lp-nav flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <Logo size={40} />
               <span className="font-display text-xl font-extrabold">MyFinzy</span>
