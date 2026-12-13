@@ -96,19 +96,19 @@ export default function Monitoring() {
   const maxProbe = Math.max(...data.probes.map((p: Any) => p.ms), 1);
   const cards = [
     { label: "Banco de dados", value: fmtMs(data.probes.find((p: Any) => p.label === "Banco de dados")?.ms ?? 0), hint: "consulta simples", Icon: IconDatabase },
-    { label: "Medição total", value: fmtMs(data.totalMs), hint: "todas as verificações", Icon: IconGauge },
-    { label: "Usuários", value: data.counts.users, hint: "contas cadastradas", Icon: IconUsers },
-    { label: "Registros", value: data.counts.records, hint: "contas, cartões e metas", Icon: IconActivity },
+    { label: "Medição total", value: fmtMs(data.totalMs), hint: "todas as partes", Icon: IconGauge },
+    { label: "Usuários", value: data.counts.users, hint: "contas criadas", Icon: IconUsers },
+    { label: "Registros", value: data.counts.records, hint: "contas e cartões", Icon: IconActivity },
   ];
-  const serverRows: [string, string][] = [
+  const serverRows: [string, string, boolean?][] = [
     ["Versão do app", data.server.version],
     ["Ambiente", data.server.environment],
-    ["Região do servidor", data.server.region],
-    ["Publicação atual", data.server.commit],
+    ["Região", data.server.region],
+    ["Publicação", data.server.commit],
     ["Node", data.server.node],
-    ["Instância no ar há", fmtUptime(data.server.uptimeSeconds)],
-    ["Memória da instância", `${data.server.memoryMb} MB`],
-    ["Espaços e membros", `${data.counts.spaces} espaços, ${data.counts.spaceMembers} membros`],
+    ["No ar há", fmtUptime(data.server.uptimeSeconds)],
+    ["Memória", `${data.server.memoryMb} MB`],
+    ["Espaços e membros", `${data.counts.spaces} espaços · ${data.counts.spaceMembers} membros`, true],
   ];
 
   return (
@@ -116,23 +116,33 @@ export default function Monitoring() {
       {/* Saúde geral */}
       <div className="relative overflow-hidden rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
         <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full opacity-[0.12] blur-3xl" style={{ background: st.bar }} />
-        <div className="relative flex flex-wrap items-center gap-4">
-          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-[20px] text-white shadow-md" style={{ background: `linear-gradient(135deg, ${st.bar}, ${st.bar})` }}>
-            {data.status === "rapido" ? <IconCheck size={28} /> : <IconAlertTriangle size={28} />}
-          </span>
-          <div className="min-w-0 flex-1">
-            <h3 className="flex flex-wrap items-center gap-2 text-xl font-extrabold leading-tight tracking-tight font-display">
-              {st.label}
-              <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ring-inset ${st.chip}`}>{st.text}</span>
-            </h3>
-            <p className="mt-1 text-sm leading-snug text-[var(--dim)]">
-              Medido em {fmtWhen(data.measuredAt)}. Parte mais demorada: {data.bottleneck.toLowerCase()}.
-            </p>
+        <div className="relative">
+          <div className="flex items-center gap-3 sm:gap-4">
+            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-[20px] text-white shadow-md" style={{ background: `linear-gradient(135deg, ${st.bar}, ${st.bar})` }}>
+              {data.status === "rapido" ? <IconCheck size={28} /> : <IconAlertTriangle size={28} />}
+            </span>
+            <div className="min-w-0 flex-1">
+              <h3 className="whitespace-nowrap text-xl font-extrabold leading-tight tracking-tight font-display">{st.label}</h3>
+              <span className={`mt-1.5 inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ring-inset ${st.chip}`}>{st.text}</span>
+            </div>
+            <button
+              onClick={load}
+              disabled={loading}
+              className="hidden min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-bold text-white shadow-sm transition hover:brightness-110 disabled:opacity-50 font-display sm:inline-flex"
+              style={{ background: "linear-gradient(135deg,#ff7a1a,#e85d04)" }}
+            >
+              <IconRefresh size={16} className={loading ? "animate-spin" : ""} />
+              {loading ? "Medindo…" : "Atualizar"}
+            </button>
           </div>
+          <p className="mt-4 text-[13px] leading-relaxed text-[var(--dim)] sm:text-sm">
+            <span className="block whitespace-nowrap sm:inline">Medido em {fmtWhen(data.measuredAt)}.</span>{" "}
+            <span className="block whitespace-nowrap sm:inline">Parte mais demorada: {data.bottleneck.toLowerCase()}.</span>
+          </p>
           <button
             onClick={load}
             disabled={loading}
-            className="inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-bold text-white shadow-sm transition hover:brightness-110 disabled:opacity-50 font-display"
+            className="mt-4 flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-bold text-white shadow-sm transition hover:brightness-110 disabled:opacity-50 font-display sm:hidden"
             style={{ background: "linear-gradient(135deg,#ff7a1a,#e85d04)" }}
           >
             <IconRefresh size={16} className={loading ? "animate-spin" : ""} />
@@ -147,9 +157,9 @@ export default function Monitoring() {
         {cards.map(({ label, value, hint, Icon }) => (
           <div key={label} className="min-w-0 rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]"><Icon size={18} /></span>
-            <div className="mt-3 whitespace-nowrap text-[24px] font-extrabold leading-none tracking-tight font-display sm:text-[28px]">{value}</div>
-            <div className="mt-1.5 truncate text-[11px] font-bold uppercase tracking-wider text-[var(--dim)]">{label}</div>
-            <div className="mt-0.5 truncate text-xs text-[var(--dim)]">{hint}</div>
+            <div className="mt-3 whitespace-nowrap text-[22px] font-extrabold leading-none tracking-tight font-display sm:text-[28px]">{value}</div>
+            <div className="mt-1.5 whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.06em] text-[var(--dim)] sm:text-[11px]">{label}</div>
+            <div className="mt-0.5 whitespace-nowrap text-[11px] text-[var(--dim)] sm:text-xs">{hint}</div>
           </div>
         ))}
       </div>
@@ -157,8 +167,9 @@ export default function Monitoring() {
       {/* Tempo de cada parte */}
       <div className="rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
         <h3 className="px-1 text-base font-bold tracking-tight font-display">Tempo de resposta de cada parte</h3>
-        <p className="px-1 pt-1 text-xs leading-snug text-[var(--dim)]">
-          Medido agora, no servidor. Até 500 ms é rápido, até 1,5 s pede atenção e acima disso está lento.
+        <p className="px-1 pt-1 text-xs leading-relaxed text-[var(--dim)]">
+          Medido agora, no servidor. Até 500 ms é rápido.
+          <span className="block">Até 1,5 s pede atenção. Acima disso, lento.</span>
         </p>
         <div className="mt-4 space-y-3">
           {data.probes.map((p: Any) => {
@@ -166,8 +177,8 @@ export default function Monitoring() {
             return (
               <div key={p.label} className="min-w-0">
                 <div className="flex items-baseline justify-between gap-3">
-                  <span className="min-w-0 truncate text-sm font-semibold">{p.label}</span>
-                  <span className="flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-bold font-display">
+                  <span className="whitespace-nowrap text-[13px] font-semibold sm:text-sm">{p.label}</span>
+                  <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[13px] font-bold font-display sm:gap-2 sm:text-sm">
                     {fmtMs(p.ms)}
                     <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 ring-inset ${ps.chip}`}>{probeLabel[p.status]}</span>
                   </span>
@@ -184,22 +195,23 @@ export default function Monitoring() {
       {/* Histórico */}
       <div className="rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
         <h3 className="px-1 text-base font-bold tracking-tight font-display">Histórico recente</h3>
-        <p className="px-1 pt-1 text-xs leading-snug text-[var(--dim)]">
-          Guarda no máximo uma medição por minuto, só quando esta aba é aberta, e apaga após 14 dias.
+        <p className="px-1 pt-1 text-xs leading-relaxed text-[var(--dim)]">
+          Uma medição por minuto ao abrir esta aba.
+          <span className="block">O histórico apaga após 14 dias.</span>
         </p>
         {historyStats ? (
           <>
-            <div className="mt-4 grid grid-cols-3 gap-2.5">
-              <div className="min-w-0 rounded-2xl bg-[var(--surface-2)]/60 px-3.5 py-3">
-                <div className="truncate text-[11px] font-bold uppercase tracking-wider text-[var(--dim)]">Banco médio</div>
+            <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-2.5">
+              <div className="min-w-0 rounded-2xl bg-[var(--surface-2)]/60 px-2.5 py-3 sm:px-3.5">
+                <div className="whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.04em] text-[var(--dim)] sm:text-[11px]">Banco médio</div>
                 <div className="mt-1 whitespace-nowrap font-bold font-display">{fmtMs(historyStats.avgDb)}</div>
               </div>
-              <div className="min-w-0 rounded-2xl bg-[var(--surface-2)]/60 px-3.5 py-3">
-                <div className="truncate text-[11px] font-bold uppercase tracking-wider text-[var(--dim)]">Pior medição</div>
+              <div className="min-w-0 rounded-2xl bg-[var(--surface-2)]/60 px-2.5 py-3 sm:px-3.5">
+                <div className="whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.04em] text-[var(--dim)] sm:text-[11px]">Pior tempo</div>
                 <div className="mt-1 whitespace-nowrap font-bold font-display">{fmtMs(historyStats.worst.totalMs)}</div>
               </div>
-              <div className="min-w-0 rounded-2xl bg-[var(--surface-2)]/60 px-3.5 py-3">
-                <div className="truncate text-[11px] font-bold uppercase tracking-wider text-[var(--dim)]">Engasgos</div>
+              <div className="min-w-0 rounded-2xl bg-[var(--surface-2)]/60 px-2.5 py-3 sm:px-3.5">
+                <div className="whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.04em] text-[var(--dim)] sm:text-[11px]">Engasgos</div>
                 <div className="mt-1 whitespace-nowrap font-bold font-display">{historyStats.slow} de {historyStats.total}</div>
               </div>
             </div>
@@ -207,7 +219,7 @@ export default function Monitoring() {
               {data.history.slice(0, 8).map((h: Any) => {
                 const hs = STATUS[h.status] || STATUS.rapido;
                 return (
-                  <div key={h.id} className="flex items-center justify-between gap-3 rounded-[16px] bg-[var(--surface-2)]/45 px-3.5 py-2.5 text-sm">
+                  <div key={h.id} className="flex items-center justify-between gap-2 rounded-[16px] bg-[var(--surface-2)]/45 px-3 py-2.5 text-[13px] sm:gap-3 sm:px-3.5 sm:text-sm">
                     <span className="flex min-w-0 items-center gap-2">
                       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: hs.bar }} />
                       <span className="whitespace-nowrap font-medium">{fmtWhen(h.createdAt)}</span>
@@ -232,18 +244,17 @@ export default function Monitoring() {
         <h3 className="flex items-center gap-2 px-1 text-base font-bold tracking-tight font-display">
           <IconServer size={18} className="text-[var(--accent)]" />Servidor
         </h3>
-        <dl className="mt-4 grid grid-cols-2 gap-2.5 text-[13px] lg:grid-cols-4">
-          {serverRows.map(([label, value]) => (
-            <div key={label} className="min-w-0 rounded-2xl bg-[var(--surface-2)]/60 px-3.5 py-3">
-              <dt className="truncate text-[11px] font-bold uppercase tracking-wider text-[var(--dim)]">{label}</dt>
-              <dd className="mt-1 truncate font-semibold" title={value}>{value}</dd>
+        <dl className="mt-4 grid grid-cols-2 gap-2 text-[13px] sm:gap-2.5 lg:grid-cols-4">
+          {serverRows.map(([label, value, wide]) => (
+            <div key={label} className={`min-w-0 rounded-2xl bg-[var(--surface-2)]/60 px-3 py-3 sm:px-3.5 ${wide ? "col-span-2 lg:col-span-1" : ""}`}>
+              <dt className="whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.04em] text-[var(--dim)] sm:text-[11px]">{label}</dt>
+              <dd className="mt-1 whitespace-nowrap font-semibold" title={value}>{value}</dd>
             </div>
           ))}
         </dl>
-        <p className="mt-4 rounded-2xl bg-[var(--surface-2)]/60 px-4 py-3 text-xs leading-snug text-[var(--dim)]">
-          Não disponível neste plano: uso de processador, tráfego em tempo real e erros de outros
-          usuários. A instância do servidor pode reiniciar sozinha, então o tempo no ar é só dela,
-          não do site. Para esse nível de detalhe, o caminho futuro é um serviço externo de monitoramento.
+        <p className="mt-4 rounded-2xl bg-[var(--surface-2)]/60 px-4 py-3 text-xs leading-relaxed text-[var(--dim)]">
+          Não disponível neste plano: processador, tráfego em tempo real e erros de outros usuários.
+          A instância pode reiniciar sozinha, então o tempo no ar é só dela, não do site.
         </p>
       </div>
     </div>
