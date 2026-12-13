@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { currentUserId } from "@/lib/auth";
 import { errorResponse, userError } from "@/lib/errors";
+import { requireGoalSlot, requirePremium } from "@/lib/plan-server";
 
 // Limites básicos de entrada (segurança/higiene, sem mudar o uso
 // normal): textos com tamanho máximo, valores dentro de uma faixa
@@ -60,9 +61,13 @@ export async function POST(req: Request) {
         await prisma.expense.create({ data: { userId, name: str(data.name) || "Gasto", amount: money(data.amount), category: str(data.category, 60) || "Outros", kind: data.kind === "variable" ? "variable" : "fixed", month: data.kind === "variable" ? (month(data.month) || null) : null, dueDay: data.dueDay ? day(data.dueDay) : null } });
         break;
       case "goal":
+        // Free: 1 meta. Premium: ilimitadas. As que já existem
+        // continuam visíveis e editáveis em qualquer plano.
+        await requireGoalSlot(userId);
         await prisma.goal.create({ data: { userId, name: str(data.name) || "Meta", target: money(data.target), saved: money(data.saved), deadlineMonth: month(data.deadlineMonth) || null } });
         break;
       case "investment":
+        await requirePremium(userId, "investments");
         await prisma.investment.create({ data: { userId, name: str(data.name) || "Investimento", bank: str(data.bank, 60), balance: money(data.balance), monthlyAmount: money(data.monthlyAmount), startMonth: month(data.startMonth) } });
         break;
       case "updateIncome": {
@@ -95,6 +100,7 @@ export async function POST(req: Request) {
         break;
       }
       case "toggleContribution": {
+        await requirePremium(userId, "investments");
         const inv = await prisma.investment.findFirst({ where: { id: str(data.investmentId), userId } });
         if (!inv) throw userError("Investimento não encontrado");
         const existing = await prisma.investmentContribution.findUnique({ where: { investmentId_month: { investmentId: inv.id, month: month(data.month) } } });
@@ -112,6 +118,7 @@ export async function POST(req: Request) {
         break;
       }
       case "adjustInvestment": {
+        await requirePremium(userId, "investments");
         const inv = await prisma.investment.findFirst({ where: { id: str(data.id), userId } });
         if (!inv) throw userError("Investimento não encontrado");
         await prisma.investment.update({ where: { id: inv.id }, data: { balance: Math.max(0, inv.balance + num(data.delta)) } });

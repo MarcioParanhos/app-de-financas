@@ -588,7 +588,7 @@ Divisão apresentada na página:
 | PDF completo do mês | Não | Sim |
 | Histórico e evolução de gastos | Não | Sim |
 
-Importante: essa divisão é a proposta comercial publicada. Hoje, no código, todos os módulos continuam liberados para todo mundo. Ainda não há bloqueio de funcionalidade por plano nem cobrança automática. A base de plano existe para essa etapa ser ligada depois sem reescrever o app.
+Essa divisão está implementada no app, com trava na tela e no servidor. A cobrança automática ainda não foi implementada: por enquanto, o Premium é concedido manualmente na Administração, e o pagamento pelo Asaas é a próxima etapa.
 
 ## 10. Administração e planos Free e Premium
 
@@ -639,7 +639,23 @@ Os status possíveis são Free, Premium ativo, Premium sem vencimento e Premium 
 
 Quando o gateway de pagamento entrar, ele deve gravar os mesmos campos do usuário: plano, início, vencimento e origem. O restante do app pergunta para `isPremium` e não precisa mudar de regra.
 
-### 10.4 Como alguém vira admin
+### 10.4 Divisão Free e Premium implementada
+
+A divisão segue a página de planos. No Free ficam Balanço, Receitas, contas fixas e variáveis manuais, cartões, faturas e parcelamentos, alertas de vencimento, Onde você mais gasta, 1 meta criada e 1 espaço criado. Entrar num espaço por convite é sempre grátis e sem limite. No Premium ficam, além de tudo do Free, app de mercado conectado automático, metas e espaços ilimitados, investimentos, PDF completo do mês e histórico de gastos.
+
+O histórico de gastos é um card no Balanço com as saídas dos últimos 6 meses e a comparação com o mês anterior. No Free, o card vira convite Premium com barras de exemplo, sem mostrar nem esconder valor real da pessoa.
+
+Regras de bloqueio:
+
+- Dado já cadastrado nunca é apagado nem escondido. Quem tinha Premium e voltou ao Free continua vendo tudo: investimentos em leitura, metas e espaços existentes visíveis e utilizáveis, só não cria além do limite.
+- O mercado conectado só pausa a sincronização, com o selo Mercado pausado e o último total visível. O lançamento manual continua normal e desconectar continua permitido.
+- Bater num limite abre um convite elegante, com coroa, explicação do recurso, aviso de que nada é apagado, os valores de R$ 9,90 por mês e R$ 79,90 por ano e o botão Ver os planos. Não é um erro seco.
+- Há selo discreto do plano no cabeçalho mobile e na barra lateral desktop, coroa na aba Investir e no botão do PDF para quem está no Free, e aviso de limite antes de encher em Metas e Espaços.
+- O plano também aparece nas Configurações, com vencimento quando houver e botão para os planos no Free.
+
+A trava também existe no servidor, em `src/lib/plan-server.ts`, e não só na tela. Criar meta além de 1, criar espaço além de 1, criar ou mexer em investimento e conectar ou sincronizar o mercado retornam erro 403 com código `premium_required` e o recurso, para a tela abrir o convite certo. Leitura e exclusão do próprio dado continuam liberadas em qualquer plano. O PDF e o histórico são gerados na tela com dados da própria pessoa, então a trava deles é de interface. Os componentes de selo, aviso de limite e convite ficam em `src/components/Premium.tsx`.
+
+### 10.5 Como alguém vira admin
 
 Existem caminhos previstos no código:
 
@@ -1211,8 +1227,7 @@ A decisão atual é manter Vercel e Neon nos planos gratuitos enquanto o app é 
 | Limite | Impacto prático | Caminho de solução |
 | --- | --- | --- |
 | Sem verificação de e-mail | Conta pode ser criada com e-mail de outra pessoa e troca de e-mail pode prender a recuperação num endereço errado | Confirmar e-mail no cadastro e na troca, avisar o e-mail antigo |
-| Premium ainda sem cobrança | Página de planos existe, mas ninguém assina nem paga dentro do app | Implementar Asaas com Pix e cartão, webhook e bloqueio de recursos |
-| Recursos ainda não bloqueados por plano | Todo mundo usa tudo hoje | Ligar a divisão Grátis e Premium junto com o pagamento |
+| Premium ainda sem cobrança | Divisão Free e Premium ativa, mas ninguém assina nem paga dentro do app | Implementar Asaas com Pix e cartão e webhook |
 | App de mercado com conta separada hoje | Pessoa pode ter cadastro diferente nos dois apps | Unificar acesso pela conta Premium do MyFinzy |
 | Código de convite de Espaço curto e sem expiração | Quem foi removido pode voltar se o código não mudar | Código mais longo, expiração e rotação mais clara |
 | E-mails de participantes nos Espaços | Participantes podem ver e-mail uns dos outros pela API e pela tela | Mostrar somente nome de exibição |
@@ -1237,15 +1252,13 @@ O desenho esperado é:
 2. Pessoa paga no ambiente do provedor, por Pix ou cartão.
 3. O provedor avisa o MyFinzy por webhook.
 4. O MyFinzy grava plano, início, vencimento e origem como pagamento.
-5. A função `isPremium` passa a liberar os recursos Premium.
+5. A função `isPremium`, que já libera os recursos Premium na divisão implementada, passa a responder também ao pagamento.
 6. Se o pagamento vencer ou for cancelado, a conta volta para Grátis sem apagar dados.
-7. O app de mercado pausa a sincronização automática para quem sair do Premium, mantendo o lançamento manual.
+7. O app de mercado pausa a sincronização automática para quem sair do Premium, mantendo o lançamento manual, como já acontece na divisão atual.
 
 Antes de cobrar, também é preciso decidir e implementar:
 
 - Teste grátis de 7 dias sem cartão, como prometido na página de planos.
-- Bloqueio elegante dos recursos Premium, sem esconder nem apagar dado já cadastrado.
-- Limite de 1 meta e 1 espaço no Grátis, com aviso antes de bater no limite.
 - Tela de assinatura dentro do app, com plano atual, vencimento e cancelamento.
 - Trilha de auditoria administrativa e de pagamentos.
 - Revisão dos textos legais para pagamento real.
@@ -1299,7 +1312,7 @@ Ideias já conversadas e ainda não implementadas:
 | Item do espaço | Parte do planejamento, como buffet, salão ou viagem |
 | Orçamento do espaço | Valor de fornecedor para um item, para comparar e escolher |
 | Poupança do espaço | Registro de quanto cada participante guardou para o objetivo do grupo |
-| Premium | Plano pago proposto, ainda sem cobrança automática implementada |
+| Premium | Plano pago com divisão de recursos ativa, ainda sem cobrança automática implementada |
 | PWA | App web instalável na tela inicial do celular |
 | Migration | Alteração versionada do banco de dados |
 | Webhook | Aviso automático que um serviço manda para outro, como confirmação de pagamento |

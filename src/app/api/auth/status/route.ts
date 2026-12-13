@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { currentUserId } from "@/lib/auth";
 import { isAdminUser } from "@/lib/admin";
 import { ensureAdminBootstrap } from "@/lib/admin-bootstrap";
-import { isPremium } from "@/lib/plan";
+import { isPremium, premiumStatus } from "@/lib/plan";
 export const dynamic = "force-dynamic";
 export async function GET() {
   await ensureAdminBootstrap();
@@ -20,6 +20,7 @@ export async function GET() {
     isAdmin: isAdminUser(found),
     plan: found.plan,
     premium: isPremium(found),
+    premiumStatus: premiumStatus(found),
     premiumUntil: found.premiumUntil,
   };
   return NextResponse.json({ user });

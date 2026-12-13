@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { currentUserId } from "@/lib/auth";
 import { errorResponse, userError } from "@/lib/errors";
+import { requireOwnedSpaceSlot } from "@/lib/plan-server";
 import {
   checkLimit,
   clearLimit,
@@ -181,6 +182,9 @@ export async function POST(req: Request) {
       case "createSpace": {
         const name = str(data.name);
         if (!name) throw userError("Dê um nome ao espaço");
+        // Free cria 1 espaço; Premium, ilimitados. Entrar por
+        // convite (joinSpace) nunca é cobrado.
+        await requireOwnedSpaceSlot(userId);
         await prisma.sharedSpace.create({
           data: {
             name,

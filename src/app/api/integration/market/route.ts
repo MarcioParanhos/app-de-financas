@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { currentUserId } from "@/lib/auth";
 import { encryptToken, fetchMarketTotal, syncMarket } from "@/lib/market";
 import { errorResponse } from "@/lib/errors";
+import { planOf, requirePremium } from "@/lib/plan-server";
 
 export const dynamic = "force-dynamic";
 
@@ -10,16 +11,20 @@ export const dynamic = "force-dynamic";
 // "Não tenho interesse" e o card some de vez para aquela conta
 // (reativável nas Configurações). Sem conexão, "Mercado" é lançado
 // manualmente como qualquer gasto variável.
-const view = (i: any, dismissed = false) => i
-  ? { connected: true, dismissed: false, listName: i.listName, lastTotal: i.lastTotal, lastSyncedAt: i.lastSyncedAt }
-  : { connected: false, dismissed, listName: "", lastTotal: null, lastSyncedAt: null };
+// Mercado conectado é recurso Premium. Se o Premium acabar com a
+// conexão ativa, nada é apagado: a sincronização só pausa (paused),
+// o último total continua visível e o lançamento manual segue normal.
+const view = (i: any, dismissed = false, premium = false) => i
+  ? { connected: true, dismissed: false, premium, paused: !premium, listName: i.listName, lastTotal: i.lastTotal, lastSyncedAt: i.lastSyncedAt }
+  : { connected: false, dismissed, premium, paused: false, listName: "", lastTotal: null, lastSyncedAt: null };
 
 async function status(userId: string) {
-  const [integration, user] = await Promise.all([
+  const [integration, user, plan] = await Promise.all([
     prisma.marketIntegration.findUnique({ where: { userId } }),
     prisma.user.findUnique({ where: { id: userId }, select: { marketCardDismissed: true } }),
+    planOf(userId),
   ]);
-  return view(integration, !!user?.marketCardDismissed);
+  return view(integration, !!user?.marketCardDismissed, plan.premium);
 }
 
 export async function GET() {
@@ -34,6 +39,7 @@ export async function POST(req: Request) {
   const { action, token } = await req.json().catch(() => ({}));
   try {
     if (action === "connect") {
+      await requirePremium(userId, "market");
       const code = String(token ?? "").trim().slice(0, 512);
       if (!code) return NextResponse.json({ error: "Cole o código gerado no app de mercado." }, { status: 400 });
       // Valida o código antes de guardar qualquer coisa.
@@ -44,9 +50,12 @@ export async function POST(req: Request) {
         update: { tokenEncrypted: encryptToken(code), listName },
       });
       await prisma.user.update({ where: { id: userId }, data: { marketCardDismissed: false } });
-      return NextResponse.json(view(await syncMarket(userId)));
+      return NextResponse.json(view(await syncMarket(userId), false, true));
     }
-    if (action === "sync") return NextResponse.json(view(await syncMarket(userId)));
+    if (action === "sync") {
+      await requirePremium(userId, "market");
+      return NextResponse.json(view(await syncMarket(userId), false, true));
+    }
     if (action === "dismiss" || action === "undismiss") {
       // Só esconde/mostra o convite; não conecta nem desconecta nada.
       await prisma.user.update({ where: { id: userId }, data: { marketCardDismissed: action === "dismiss" } });

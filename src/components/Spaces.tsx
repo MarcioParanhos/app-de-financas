@@ -8,6 +8,8 @@ import {
   IconUserPlus, IconUsers, IconX,
 } from "@tabler/icons-react";
 import { displayName } from "@/lib/user-name";
+import { LimitNote } from "@/components/Premium";
+import { FREE_LIMITS } from "@/lib/plan";
 
 // Espaços compartilhados (casal, família, amigos): área separada das
 // finanças pessoais — nada aqui entra no Balanço. Só os membros veem
@@ -76,7 +78,11 @@ async function api(body?: Any, method = "POST") {
     body: body ? JSON.stringify(body) : undefined,
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || "Erro inesperado");
+  if (!r.ok) {
+    const err: Any = new Error(j.error || "Erro inesperado");
+    err.code = j.code; err.feature = j.feature;
+    throw err;
+  }
   return j;
 }
 
@@ -91,7 +97,7 @@ const spaceTotals = (space: Any) => {
   return { planned, saved, missing: Math.max(0, planned - saved), pct: planned ? Math.min(100, (saved / planned) * 100) : 0 };
 };
 
-export default function Spaces({ askConfirm }: Any) {
+export default function Spaces({ askConfirm, premium, onPremium }: Any) {
   const [spaces, setSpaces] = useState<Any[] | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [modal, setModal] = useState<string | null>(null);
@@ -124,13 +130,21 @@ export default function Spaces({ askConfirm }: Any) {
       }
       if (action === "leaveSpace" || action === "deleteSpace") setSelectedId(null);
       return true;
-    } catch (e: Any) { setError(e.message); return false; }
+    } catch (e: Any) {
+      if (e.code === "premium_required") { setModal(null); onPremium?.(); }
+      else setError(e.message);
+      return false;
+    }
     finally { setBusy(false); }
   };
 
   const open = (m: string, init: Any = {}) => { setForm(init); setError(""); setCopied(false); setModal(m); };
   const F = (k: string) => ({ value: form[k] ?? "", onChange: (e: Any) => setForm({ ...form, [k]: e.target.value }) });
   const space = spaces?.find((s) => s.id === selectedId) || null;
+  // Limite do Free é de espaços criados. Entrar por convite é sempre
+  // grátis, então espaços dos outros não contam aqui.
+  const ownedCount = (spaces || []).filter((s) => s.isOwner).length;
+  const atFreeSpaceLimit = !premium && ownedCount >= FREE_LIMITS.ownedSpaces;
 
   const confirmDelete = (title: string, message: string, action: string, data: Any) =>
     askConfirm({ title, message, confirmLabel: "Excluir", danger: true, onConfirm: () => act(action, data) });
@@ -151,7 +165,7 @@ export default function Spaces({ askConfirm }: Any) {
               <button onClick={() => open("joinSpace")} className="inline-flex min-h-[38px] items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[var(--surface-2)] px-3 text-[12.5px] font-semibold font-display lg:min-h-[44px] lg:rounded-2xl lg:px-5 lg:text-sm">
                 <IconUserPlus size={15} />Entrar com código
               </button>
-              <button onClick={() => open("createSpace")} className="inline-flex min-h-[38px] items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[var(--accent)] px-3 text-[12.5px] font-semibold text-[var(--on-accent)] font-display lg:min-h-[44px] lg:rounded-2xl lg:px-5 lg:text-sm">
+              <button onClick={() => (atFreeSpaceLimit ? onPremium?.() : open("createSpace"))} className="inline-flex min-h-[38px] items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[var(--accent)] px-3 text-[12.5px] font-semibold text-[var(--on-accent)] font-display lg:min-h-[44px] lg:rounded-2xl lg:px-5 lg:text-sm">
                 <IconPlus size={14} />Novo espaço
               </button>
             </div>
@@ -159,6 +173,15 @@ export default function Spaces({ askConfirm }: Any) {
           <p className="px-1 text-sm leading-snug text-[var(--dim)] lg:px-0">
             Planejamento em grupo: casal, família ou amigos. Área separada, sem entrar no seu Balanço.
           </p>
+          {!premium && (
+            <LimitNote onPremium={onPremium}>
+              {ownedCount === 0
+                ? "Plano Grátis: crie 1 espaço. Entrar por convite é sempre grátis."
+                : ownedCount === 1
+                  ? "Você já criou o espaço do plano Grátis. Entrar por convite continua grátis."
+                  : "Seus espaços continuam aqui. Criar novos é Premium, entrar por convite é grátis."}
+            </LimitNote>
+          )}
           {spaces.length === 0 ? (
             <p className="rounded-2xl border border-dashed border-[var(--border)] px-4 py-5 text-center text-sm leading-snug text-[var(--dim)] lg:rounded-3xl lg:bg-[var(--surface)]/60 lg:px-6 lg:py-10 lg:text-[15px]">
               Crie um espaço, ex.: “Nosso casamento”, e convide quem vai planejar com você.

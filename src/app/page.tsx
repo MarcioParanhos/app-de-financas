@@ -3,8 +3,10 @@ import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import Spaces from "@/components/Spaces";
 import Admin from "@/components/Admin";
+import { LimitNote, PlanBadge, PremiumBadge, PremiumInviteModal, type PremiumInviteState } from "@/components/Premium";
+import { FREE_LIMITS, type PremiumFeature } from "@/lib/plan";
 import { NO_DOCUMENTS_OR_BANK_DATA_SHORT } from "@/lib/legal";
-import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown, IconFileTypePdf, IconAlertTriangle, IconChevronLeft, IconChevronRight, IconPencil, IconDots, IconSettings, IconMail, IconLock, IconEye, IconEyeOff, IconArrowRight, IconShieldCheck, IconShoppingCart, IconRefresh, IconLink, IconUnlink, IconUsers, IconUser, IconShieldCheck as IconAdmin, IconFileExport, IconFileText } from "@tabler/icons-react";
+import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown, IconFileTypePdf, IconAlertTriangle, IconChevronLeft, IconChevronRight, IconPencil, IconDots, IconSettings, IconMail, IconLock, IconEye, IconEyeOff, IconArrowRight, IconShieldCheck, IconShoppingCart, IconRefresh, IconLink, IconUnlink, IconUsers, IconUser, IconShieldCheck as IconAdmin, IconFileExport, IconFileText, IconCrown } from "@tabler/icons-react";
 
 type Any = any;
 const CATEGORIES = ["Contas da casa", "Mercado", "Transporte", "Saúde", "Lazer", "Educação", "Assinaturas", "Outros"];
@@ -28,7 +30,11 @@ const readableOn = (hex?: string) => {
 async function api(path: string, body?: Any, method = "POST") {
   const r = await fetch(path, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || "Erro inesperado");
+  if (!r.ok) {
+    const err: Any = new Error(j.error || "Erro inesperado");
+    err.code = j.code; err.feature = j.feature;
+    throw err;
+  }
   return j;
 }
 
@@ -54,6 +60,7 @@ export default function Page() {
   const [marketBusy, setMarketBusy] = useState(false);
   const [marketMsg, setMarketMsg] = useState("");
   const [confirmState, setConfirmState] = useState<Any>(null);
+  const [premiumInvite, setPremiumInvite] = useState<PremiumInviteState>(null);
 
   useEffect(() => {
     const saved = localStorage.getItem("financas-theme");
@@ -78,16 +85,17 @@ export default function Page() {
     if (user?.email) setNamePromptDismissed(localStorage.getItem(`myfinzy-name-prompt-dismissed:${user.email}`) === "1");
   }, [user?.email]);
   useEffect(() => {
-    if (!modal && !confirmState && !settingsOpen) return;
+    if (!modal && !confirmState && !settingsOpen && !premiumInvite) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      if (confirmState) setConfirmState(null);
+      if (premiumInvite) setPremiumInvite(null);
+      else if (confirmState) setConfirmState(null);
       else if (modal) setModal(null);
       else setSettingsOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [modal, confirmState, settingsOpen]);
+  }, [modal, confirmState, settingsOpen, premiumInvite]);
   // Integração com o app de mercado: ao abrir, sincroniza o total da lista.
   useEffect(() => {
     if (!user) return;
@@ -95,7 +103,7 @@ export default function Page() {
       try {
         const status = await api("/api/integration/market", undefined, "GET");
         setMarket(status);
-        if (status.connected) { setMarket(await api("/api/integration/market", { action: "sync" })); await load(); }
+        if (status.connected && status.premium) { setMarket(await api("/api/integration/market", { action: "sync" })); await load(); }
       } catch { /* sem conexão com o mercado: o app segue normal */ }
     })();
   }, [user, load]);
@@ -109,10 +117,12 @@ export default function Page() {
       if (action === "dismiss") setMarketMsg("");
       if (action === "undismiss") setMarketMsg("");
       await load();
-    } catch (e: Any) { setMarketMsg(e.message); } finally { setMarketBusy(false); }
+    } catch (e: Any) { if (e.code === "premium_required") setPremiumInvite({ feature: e.feature || "market" }); else setMarketMsg(e.message); } finally { setMarketBusy(false); }
   };
 
-  const act = async (fn: () => Promise<Any>) => { try { setError(""); await fn(); setModal(null); setForm({}); await load(); } catch (e: Any) { setError(e.message); } };
+  const act = async (fn: () => Promise<Any>) => { try { setError(""); await fn(); setModal(null); setForm({}); await load(); } catch (e: Any) { if (e.code === "premium_required") { setModal(null); setPremiumInvite({ feature: e.feature || "goals" }); } else setError(e.message); } };
+  const premium = !!user?.premium;
+  const openPremium = (feature: PremiumFeature) => setPremiumInvite({ feature });
   const post = (type: string, d: Any) => act(() => api("/api/items", { type, data: d }));
   // Confirmação no modal próprio do app (nada de confirm() do navegador).
   const askConfirm = (opts: Any) => setConfirmState(opts);
@@ -201,11 +211,11 @@ export default function Page() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-4 pb-32 pt-5 sm:px-6 lg:mx-0 lg:ml-[264px] lg:w-[calc(100%-264px)] lg:max-w-none lg:px-10 lg:pb-10 lg:pt-8 lg:desktop-shell 2xl:px-14">
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[264px] flex-col border-r border-[var(--border)] bg-[var(--surface)] px-5 py-7 shadow-[24px_0_48px_-40px_rgba(0,0,0,0.55)] lg:flex">
-        <div className="flex min-w-0 items-center gap-3 px-1"><Logo size={44} /><div className="min-w-0"><div className="truncate text-xl font-bold font-display">MyFinzy</div><div className="overflow-hidden whitespace-nowrap text-xs text-[var(--dim)]" style={fitLine(user.name || user.email, 12, 300, 9.5)} title={user.email}>{user.name || user.email}</div></div></div>
+        <div className="flex min-w-0 items-center gap-3 px-1"><Logo size={44} /><div className="min-w-0"><div className="flex items-center gap-2"><span className="truncate text-xl font-bold font-display">MyFinzy</span><PlanBadge premium={premium} /></div><div className="overflow-hidden whitespace-nowrap text-xs text-[var(--dim)]" style={fitLine(user.name || user.email, 12, 300, 9.5)} title={user.email}>{user.name || user.email}</div></div></div>
         <p className="mt-9 px-4 text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--dim)]/80">Menu principal</p>
         <nav aria-label="Seções do MyFinzy" className="mt-3 space-y-1.5">
           {tabs.map(([key, label, Icon]) => (
-            <button key={key} onClick={() => setTab(key)} aria-current={tab === key ? "page" : undefined} className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-[15px] font-semibold transition-all hover:translate-x-0.5 font-display ${tab === key ? "bg-[var(--accent-soft)] text-[var(--accent)] shadow-sm ring-1 ring-[var(--accent)]/15" : "text-[var(--dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"}`}><Icon size={21} className="shrink-0" />{label}</button>
+            <button key={key} onClick={() => setTab(key)} aria-current={tab === key ? "page" : undefined} className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-[15px] font-semibold transition-all hover:translate-x-0.5 font-display ${tab === key ? "bg-[var(--accent-soft)] text-[var(--accent)] shadow-sm ring-1 ring-[var(--accent)]/15" : "text-[var(--dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"}`}><Icon size={21} className="shrink-0" /><span className="min-w-0 flex-1 truncate text-left">{label}</span>{key === "investir" && !premium && <IconCrown size={15} className="shrink-0 text-[var(--accent)]" aria-label="Recurso Premium" />}</button>
           ))}
         </nav>
         <div className="mt-auto space-y-1.5 border-t border-[var(--border)] pt-5">
@@ -216,7 +226,7 @@ export default function Page() {
         </div>
       </aside>
       <header className="mb-5 flex items-center justify-between gap-3 lg:hidden">
-        <div className="flex min-w-0 items-center gap-2.5"><Logo size={38} /><div className="min-w-0"><h1 className="truncate text-lg font-bold font-display">MyFinzy</h1><p className="overflow-hidden whitespace-nowrap text-xs text-[var(--dim)]" style={fitLine(user.name || user.email, 12, 300, 9.5)} title={user.email}>{user.name || user.email}</p></div></div>
+        <div className="flex min-w-0 items-center gap-2.5"><Logo size={38} /><div className="min-w-0"><h1 className="flex items-center gap-2"><span className="truncate text-lg font-bold font-display">MyFinzy</span><PlanBadge premium={premium} /></h1><p className="overflow-hidden whitespace-nowrap text-xs text-[var(--dim)]" style={fitLine(user.name || user.email, 12, 300, 9.5)} title={user.email}>{user.name || user.email}</p></div></div>
         <div className="flex shrink-0 gap-2">
           <button aria-label="Alternar tema" className="grid h-10 w-10 place-items-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--dim)]" onClick={() => { const d = !dark; setDark(d); document.documentElement.classList.toggle("dark", d); localStorage.setItem("financas-theme", d ? "dark" : "light"); }}>{dark ? <IconSun size={18} /> : <IconMoon size={18} />}</button>
           {user.isAdmin && <button aria-label="Administração" title="Administração" className={`grid h-10 w-10 place-items-center rounded-full border border-[var(--border)] ${tab === "admin" ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "bg-[var(--surface)] text-[var(--dim)]"}`} onClick={() => setTab(tab === "admin" ? "balanco" : "admin")}><IconAdmin size={18} /></button>}
@@ -254,7 +264,7 @@ export default function Page() {
       {!calc ? <p className="py-10 text-center text-sm text-[var(--dim)]">Carregando dados…</p> : <>
         {tab === "balanco" && <section className="space-y-4 lg:grid lg:grid-cols-12 lg:gap-6 lg:space-y-0">
           {calc.due.some((d: Any) => d.status) && (() => { const n = calc.due.filter((d: Any) => d.status).length; const late = calc.due.some((d: Any) => d.status === "atrasado"); return <div role="alert" className="flex items-center gap-2.5 rounded-2xl bg-[var(--accent-soft)] px-4 py-3 text-[13px] font-semibold leading-snug text-[var(--accent)] lg:col-span-12"><IconAlertTriangle size={18} className="shrink-0" /><span className="min-w-0">{n} {n === 1 ? "conta" : "contas"} {late ? "atrasada(s) ou vencendo" : "vencendo em até 3 dias"}</span></div>; })()}
-          <SectionHeader title="Resumo do mês" action={<button disabled={pdfBusy} onClick={async () => { setPdfBusy(true); setPdfMsg(""); try { const { downloadMonthPdf } = await import("@/lib/pdf"); await downloadMonthPdf({ user, month, calc, goals: data.goals }); setPdfMsg("PDF gerado com sucesso."); setTimeout(() => setPdfMsg(""), 5000); } catch { setError("Não consegui gerar o PDF. Tente de novo."); } finally { setPdfBusy(false); } }} className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--teal-soft)] px-3.5 text-[13px] font-semibold text-[var(--teal)] disabled:opacity-50 font-display"><IconFileTypePdf size={16} />{pdfBusy ? "Gerando…" : "PDF do mês"}</button>} />
+          <SectionHeader title="Resumo do mês" action={<button disabled={pdfBusy} onClick={async () => { if (!premium) { openPremium("pdf"); return; } setPdfBusy(true); setPdfMsg(""); try { const { downloadMonthPdf } = await import("@/lib/pdf"); await downloadMonthPdf({ user, month, calc, goals: data.goals }); setPdfMsg("PDF gerado com sucesso."); setTimeout(() => setPdfMsg(""), 5000); } catch { setError("Não consegui gerar o PDF. Tente de novo."); } finally { setPdfBusy(false); } }} className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--teal-soft)] px-3.5 text-[13px] font-semibold text-[var(--teal)] disabled:opacity-50 font-display"><IconFileTypePdf size={16} />{pdfBusy ? "Gerando…" : "PDF do mês"}{!premium && <IconCrown size={13} className="shrink-0" aria-label="Recurso Premium" />}</button>} />
           {pdfMsg && <p role="status" aria-live="polite" className="flex items-center gap-2 rounded-2xl bg-[var(--teal-soft)] px-4 py-3 text-sm font-semibold text-[var(--teal)] lg:col-span-12"><IconCheck size={16} className="shrink-0" />{pdfMsg}</p>}
           <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 lg:col-span-7 lg:rounded-[28px] lg:p-8 lg:desktop-card xl:col-span-8">
             <p className="text-sm text-[var(--dim)]">Sobra prevista no mês</p>
@@ -278,6 +288,7 @@ export default function Page() {
             ))}
           </div>
           <SpendingCard spending={calc.spending} total={calc.out} />
+          <HistoryCard data={data} month={month} premium={premium} onPremium={() => openPremium("history")} />
           <Card title="Próximos vencimentos">
             {calc.due.length === 0 ? <Empty text="Nada pendente neste mês. 🎉" /> : <div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0 2xl:grid-cols-3">{calc.due.slice(0, 6).map((d: Any, i: number) => (
               <Row key={i} title={d.name} sub={`Vence dia ${d.day}${d.status ? ` · ${d.status}` : ""}`} danger={!!d.status} value={fmt(d.amount)} />
@@ -317,11 +328,13 @@ export default function Page() {
               <div className="flex items-center gap-2 lg:gap-3">
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] lg:h-9 lg:w-9"><IconShoppingCart size={16} /></span>
                 <div className="min-w-0 flex-1">
-                  <p className="overflow-hidden whitespace-nowrap text-[13px] font-bold leading-tight font-display lg:text-sm" style={fitLine("Mercado Conectado", 13, 185, 10)}>Mercado Conectado</p>
-                  <p className="mt-0.5 overflow-hidden whitespace-nowrap text-[11px] leading-tight text-[var(--dim)]" style={fitLine(market.lastSyncedAt ? `Atualizado ${new Date(market.lastSyncedAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : "Ainda não sincronizou", 11, 200, 9)}>{market.lastSyncedAt ? `Atualizado ${new Date(market.lastSyncedAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : "Ainda não sincronizou"}</p>
+                  <p className="overflow-hidden whitespace-nowrap text-[13px] font-bold leading-tight font-display lg:text-sm" style={fitLine(market.paused ? "Mercado pausado" : "Mercado Conectado", 13, 185, 10)}>{market.paused ? "Mercado pausado" : "Mercado Conectado"}</p>
+                  <p className="mt-0.5 overflow-hidden whitespace-nowrap text-[11px] leading-tight text-[var(--dim)]" style={fitLine(market.paused ? "Sincronização pausada" : market.lastSyncedAt ? `Atualizado ${new Date(market.lastSyncedAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : "Ainda não sincronizou", 11, 200, 9)}>{market.paused ? "Sincronização pausada" : market.lastSyncedAt ? `Atualizado ${new Date(market.lastSyncedAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : "Ainda não sincronizou"}</p>
                 </div>
                 <span className="shrink-0 whitespace-nowrap font-bold text-[var(--teal)] font-display" style={fit(fmt(market.lastTotal ?? 0), 14)}>{fmt(market.lastTotal ?? 0)}</span>
-                <button type="button" disabled={marketBusy} aria-label="Atualizar agora" title="Atualizar agora" onClick={() => marketAct("sync")} className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)] transition-colors hover:text-[var(--text)] disabled:opacity-50 lg:h-9 lg:w-9"><IconRefresh size={15} className={marketBusy ? "animate-spin" : ""} /></button>
+                {market.paused
+                  ? <button type="button" aria-label="Conhecer o Premium" title="Conhecer o Premium" onClick={() => openPremium("market")} className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)] lg:h-9 lg:w-9"><IconCrown size={15} /></button>
+                  : <button type="button" disabled={marketBusy} aria-label="Atualizar agora" title="Atualizar agora" onClick={() => marketAct("sync")} className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)] transition-colors hover:text-[var(--text)] disabled:opacity-50 lg:h-9 lg:w-9"><IconRefresh size={15} className={marketBusy ? "animate-spin" : ""} /></button>}
                 <RowMenu title="App de mercado" onDisconnect={() => askConfirm({ title: "Desconectar o mercado?", message: "O lançamento deste mês continua nos gastos variáveis.", confirmLabel: "Desconectar", danger: true, onConfirm: () => marketAct("disconnect") })} />
               </div>
               {marketMsg && <p className="mt-2.5 rounded-xl bg-[var(--teal-soft)] px-3 py-2 text-xs leading-snug text-[var(--teal)]">{marketMsg}</p>}
@@ -331,17 +344,21 @@ export default function Page() {
               <div className="flex items-center gap-3">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]"><IconShoppingCart size={19} /></span>
                 <div className="min-w-0 flex-1">
-                  <p className="whitespace-nowrap text-sm font-bold font-display lg:text-base">App de mercado</p>
+                  <p className="flex items-center gap-2 whitespace-nowrap text-sm font-bold font-display lg:text-base">App de mercado{!premium && <PremiumBadge />}</p>
                   <p className="whitespace-nowrap text-xs text-[var(--dim)]" style={fitLine("Opcional · total da lista entra sozinho", 12, 330, 9)}>Opcional · total da lista entra sozinho</p>
                 </div>
                 <button type="button" disabled={marketBusy} aria-label="Não tenho interesse no app de mercado" title="Não tenho interesse" onClick={() => marketAct("dismiss")} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[var(--dim)] hover:bg-[var(--surface-2)] disabled:opacity-50"><IconX size={16} /></button>
               </div>
-                <p className="mt-6 text-xs leading-loose text-[var(--dim)] lg:mt-7 lg:max-w-3xl lg:text-sm lg:leading-loose">Se quiser, no app de mercado abra o menu, toque em “Conectar ao MyFinzy”, gere o código e cole aqui. Sem conectar, é só lançar “Mercado” manualmente em Novo gasto, como qualquer gasto variável.</p>
+                <p className="mt-6 text-xs leading-loose text-[var(--dim)] lg:mt-7 lg:max-w-3xl lg:text-sm lg:leading-loose">{premium ? "Se quiser, no app de mercado abra o menu, toque em “Conectar ao MyFinzy”, gere o código e cole aqui. Sem conectar, é só lançar “Mercado” manualmente em Novo gasto, como qualquer gasto variável." : "Com o Premium, o total da sua lista entra sozinho aqui. No plano Grátis, é só lançar “Mercado” manualmente em Novo gasto, como qualquer gasto variável."}</p>
+                {premium ? <>
                 <div className="mt-8 flex gap-2.5 lg:mt-10 lg:max-w-2xl lg:gap-3">
                   <input value={marketCode} onChange={e => setMarketCode(e.target.value)} placeholder="Cole o código aqui" aria-label="Código de integração do app de mercado" className="min-h-[42px] min-w-0 flex-1 rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-4 text-sm outline-none focus:border-[var(--accent)] lg:min-h-[46px] lg:rounded-2xl" />
                   <button disabled={marketBusy || !marketCode.trim()} onClick={() => marketAct("connect", { token: marketCode })} className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-4 text-[13px] font-semibold text-[var(--on-accent)] disabled:opacity-50 font-display lg:min-h-[46px] lg:rounded-2xl lg:text-sm"><IconLink size={15} />{marketBusy ? "Conectando…" : "Conectar"}</button>
                 </div>
-                <button type="button" disabled={marketBusy} onClick={() => marketAct("dismiss")} className="mt-6 whitespace-nowrap text-xs font-semibold text-[var(--dim)] underline-offset-2 hover:underline disabled:opacity-50 lg:mt-7">Não tenho interesse</button>
+                </> : (
+                <button type="button" onClick={() => openPremium("market")} className="mt-6 inline-flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-4 text-[13px] font-bold text-[var(--on-accent)] font-display lg:mt-7 lg:min-h-[46px] lg:rounded-2xl lg:px-5 lg:text-sm"><IconCrown size={15} className="shrink-0" />Conhecer o Premium</button>
+                )}
+                <button type="button" disabled={marketBusy} onClick={() => marketAct("dismiss")} className="mt-6 block whitespace-nowrap text-xs font-semibold text-[var(--dim)] underline-offset-2 hover:underline disabled:opacity-50 lg:mt-7">Não tenho interesse</button>
               {marketMsg && <p className="mt-6 rounded-xl bg-[var(--teal-soft)] px-3 py-2 text-xs leading-snug text-[var(--teal)]">{marketMsg}</p>}
             </div>
           ))}
@@ -349,7 +366,7 @@ export default function Page() {
             {list.map((e: Any) => contasKind === "fixed"
               ? <Row key={e.id} title={e.name} sub={`${e.category}${e.dueDay ? ` · dia ${e.dueDay}` : ""}`} value={fmt(e.amount)} paid={e.paid} onToggle={() => post("toggleExpensePaid", { expenseId: e.id, month })} onEdit={() => open("expense", { id: e.id, name: e.name, amount: e.amount, kind: e.kind, category: e.category, dueDay: e.dueDay ?? "", month: e.month || month })} onDelete={() => del("expense", e.id, e.name)} />
               : e.source
-                ? <Row key={e.id} title={e.name} sub="Do app de mercado · automático" value={fmt(e.amount)} />
+                ? <Row key={e.id} title={e.name} sub={market?.paused ? "Do app de mercado · pausado" : "Do app de mercado · automático"} value={fmt(e.amount)} />
                 : <Row key={e.id} title={e.name} sub={e.category} value={fmt(e.amount)} onEdit={() => open("expense", { id: e.id, name: e.name, amount: e.amount, kind: e.kind, category: e.category, dueDay: e.dueDay ?? "", month: e.month || month })} onDelete={() => del("expense", e.id, e.name)} />
             )}
             {list.length === 0 && <Empty text={contasKind === "fixed" ? "Nenhuma conta fixa neste mês ainda." : "Nenhum gasto variável neste mês. Ex.: pão, carne, mercado…"} />}
@@ -428,7 +445,16 @@ export default function Page() {
         </section>}
 
         {tab === "metas" && <section className="space-y-4 lg:space-y-6">
-          <SectionHeader title="Minhas metas" action={<AddBtn label="Nova meta" onClick={() => open("goal", {})} />} />
+          <SectionHeader title="Minhas metas" action={<AddBtn label="Nova meta" onClick={() => (!premium && data.goals.length >= FREE_LIMITS.goals ? openPremium("goals") : open("goal", {}))} />} />
+          {!premium && (
+            <LimitNote onPremium={() => openPremium("goals")}>
+              {data.goals.length === 0
+                ? "Plano Grátis: 1 meta. No Premium, metas ilimitadas."
+                : data.goals.length === 1
+                  ? "Você já usou a meta do plano Grátis. No Premium, metas ilimitadas."
+                  : "Suas metas continuam aqui, visíveis e editáveis. Criar novas é Premium."}
+            </LimitNote>
+          )}
           <div className="space-y-4 empty:hidden lg:grid lg:grid-cols-2 lg:items-stretch lg:gap-6 lg:space-y-0">
           {data.goals.map((g: Any) => { const pct = g.target ? Math.min(100, (g.saved / g.target) * 100) : 0; const monthsLeft = g.deadlineMonth ? Math.max(1, monthDiff(month, g.deadlineMonth) + 1) : null; return (
             <div key={g.id} className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 lg:flex lg:flex-col lg:rounded-[28px] lg:p-8 lg:desktop-card lg:transition-all lg:hover:-translate-y-0.5">
@@ -453,7 +479,14 @@ export default function Page() {
         </section>}
 
         {tab === "investir" && <section className="space-y-4 lg:space-y-6">
-          <SectionHeader title="Investimentos" action={<AddBtn label="Novo investimento" onClick={() => open("investment", { startMonth: month })} />} />
+          <SectionHeader title="Investimentos" action={<AddBtn label="Novo investimento" onClick={() => (premium ? open("investment", { startMonth: month }) : openPremium("investments"))} />} />
+          {!premium && (
+            <LimitNote onPremium={() => openPremium("investments")}>
+              {data.investments.length === 0
+                ? "Investimentos fazem parte do Premium: caixinha, cofrinho e aportes no Balanço."
+                : "Seus investimentos continuam visíveis aqui, em leitura. Mexer neles é Premium."}
+            </LimitNote>
+          )}
           <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 lg:rounded-[28px] lg:p-7 lg:desktop-card">
             <div className="grid grid-cols-2 gap-2 text-center lg:gap-4">
               <div className="min-w-0 overflow-hidden rounded-2xl bg-[var(--surface-2)] px-2 py-3 lg:rounded-3xl lg:px-6 lg:py-6 lg:desktop-stat"><div className="whitespace-nowrap text-[11px] text-[var(--dim)] lg:text-xs lg:uppercase lg:tracking-[0.14em]">Previsto no mês</div><div className="mt-0.5 whitespace-nowrap font-bold font-display" style={fit(fmt(calc.investPlanned), 18)}>{fmt(calc.investPlanned)}</div></div>
@@ -468,11 +501,13 @@ export default function Page() {
               <div className="flex items-start justify-between gap-2"><div className="min-w-0"><strong className="block line-clamp-2 break-words leading-snug lg:text-xl">{i.name}</strong><span className="break-words text-sm text-[var(--dim)] lg:text-base">{i.bank}</span></div>
                 <div className="shrink-0 text-right lg:desktop-stat"><div className="text-[11px] text-[var(--dim)] lg:text-xs lg:uppercase lg:tracking-[0.14em]">saldo</div><div className="whitespace-nowrap font-extrabold text-[var(--teal)] font-display" style={fit(fmt(i.balance), 20)}>{fmt(i.balance)}</div></div></div>
               <p className="mt-2 whitespace-nowrap text-sm lg:mb-6 lg:mt-3" style={fit(`Aporte: ${fmt(i.monthlyAmount)}/mês`, 14)}>Aporte: {fmt(i.monthlyAmount)}/mês</p>
-              <button className={`mt-3 min-h-[44px] w-full whitespace-nowrap rounded-xl py-2.5 text-sm font-semibold lg:mt-auto lg:min-h-[52px] lg:rounded-2xl lg:text-[15px] ${i.done ? "bg-[var(--teal)] text-[#04211d]" : "bg-[var(--surface-2)]"}`} onClick={() => post("toggleContribution", { investmentId: i.id, month })}>
-                {i.done ? <span className="inline-flex items-center gap-1"><IconCheck size={16} /> Aporte guardado</span> : "Marcar aporte guardado"}
+              <button className={`mt-3 min-h-[44px] w-full whitespace-nowrap rounded-xl py-2.5 text-sm font-semibold lg:mt-auto lg:min-h-[52px] lg:rounded-2xl lg:text-[15px] ${premium && i.done ? "bg-[var(--teal)] text-[#04211d]" : "bg-[var(--surface-2)]"}`} onClick={() => (premium ? post("toggleContribution", { investmentId: i.id, month }) : openPremium("investments"))}>
+                {!premium
+                  ? <span className="inline-flex items-center gap-1.5"><IconLock size={15} className="shrink-0 text-[var(--accent)]" />{i.done ? "Aporte guardado · leitura" : "Somente leitura no Grátis"}</span>
+                  : i.done ? <span className="inline-flex items-center gap-1"><IconCheck size={16} /> Aporte guardado</span> : "Marcar aporte guardado"}
               </button>
               <div className="mt-2 flex gap-2 lg:mt-3">
-                <button className="min-h-[44px] min-w-0 flex-1 whitespace-nowrap rounded-xl bg-[var(--surface-2)] px-2 py-2 text-sm font-semibold font-display lg:min-h-[52px] lg:rounded-2xl lg:text-[15px]" onClick={() => open("adjustInvestment", { id: i.id, investmentName: i.name, delta: "" })}>Aporte / resgate</button>
+                <button className="min-h-[44px] min-w-0 flex-1 whitespace-nowrap rounded-xl bg-[var(--surface-2)] px-2 py-2 text-sm font-semibold font-display lg:min-h-[52px] lg:rounded-2xl lg:text-[15px]" onClick={() => (premium ? open("adjustInvestment", { id: i.id, investmentName: i.name, delta: "" }) : openPremium("investments"))}>Aporte / resgate</button>
                 <button className="grid min-h-[44px] w-11 shrink-0 place-items-center rounded-xl bg-[var(--surface-2)] text-[var(--dim)] lg:min-h-[52px] lg:w-[52px] lg:rounded-2xl" aria-label="Excluir investimento" onClick={() => del("investment", i.id, i.name)}><IconTrash size={16} /></button>
               </div>
             </div>
@@ -503,7 +538,7 @@ export default function Page() {
           </div>
         </section>}
 
-        {tab === "espacos" && <Spaces askConfirm={askConfirm} />}
+        {tab === "espacos" && <Spaces askConfirm={askConfirm} premium={premium} onPremium={() => openPremium("spaces")} />}
         {tab === "admin" && user.isAdmin && <Admin />}
       </>}
 
@@ -512,7 +547,7 @@ export default function Page() {
       <nav aria-label="Seções do MyFinzy" className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border)] bg-[var(--surface)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
         <div className="mx-auto grid max-w-3xl grid-cols-7">
           {tabs.map(([key, label, Icon]) => (
-            <button key={key} onClick={() => setTab(key)} className={`relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-0.5 py-2 text-[10.5px] font-semibold font-display ${tab === key ? "font-bold text-[var(--accent)]" : "text-[var(--dim)]"}`}><Icon size={21} />{label}</button>
+            <button key={key} onClick={() => setTab(key)} className={`relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-0.5 py-2 text-[10.5px] font-semibold font-display ${tab === key ? "font-bold text-[var(--accent)]" : "text-[var(--dim)]"}`}><span className="relative"><Icon size={21} />{key === "investir" && !premium && <IconCrown size={11} className="absolute -right-3 -top-1 text-[var(--accent)]" aria-label="Recurso Premium" />}</span>{label}</button>
           ))}
         </div>
       </nav>
@@ -592,8 +627,12 @@ export default function Page() {
         </div>
       )}
 
+      <PremiumInviteModal invite={premiumInvite} onClose={() => setPremiumInvite(null)} />
+
       {settingsOpen && (
         <SettingsModal
+          premium={premium}
+          premiumUntil={user.premiumUntil}
           name={user.name}
           email={user.email}
           market={market}
@@ -701,6 +740,93 @@ function SpendingCard({ spending, total }: Any) {
     )}
   </Card>;
 }
+
+// Histórico e evolução de gastos (Premium): saídas dos últimos 6
+// meses até o mês aberto no Balanço. Conta fixa entra em todos os
+// meses, variável no mês dela, fatura e parcelas no mês delas.
+// No Free, o card vira convite: nenhum valor real é mostrado nem
+// escondido, porque o dado continua nas outras telas do Balanço.
+function HistoryCard({ data, month, premium, onPremium }: Any) {
+  const months = Array.from({ length: 6 }, (_, i) => addMonths(month, i - 5));
+  const outOf = (m: string) => {
+    const expenses = data.expenses
+      .filter((e: Any) => e.active && (e.kind === "fixed" || e.month === m))
+      .reduce((sum: number, e: Any) => sum + e.amount, 0);
+    const cards = data.cards.reduce((sum: number, c: Any) => {
+      const bill = c.bills.find((b: Any) => b.month === m);
+      const parcels = c.installments.reduce((acc: number, p: Any) => {
+        const idx = monthDiff(p.startMonth, m);
+        return idx >= 0 && idx < p.count ? acc + p.total / p.count : acc;
+      }, 0);
+      return sum + (bill?.amount || 0) + parcels;
+    }, 0);
+    return expenses + cards;
+  };
+  const rows = months.map((m) => ({ month: m, out: outOf(m) }));
+  const max = Math.max(1, ...rows.map((r) => r.out));
+  const current = rows[rows.length - 1];
+  const previous = rows[rows.length - 2];
+  const diff = previous && previous.out > 0 ? Math.round(((current.out - previous.out) / previous.out) * 100) : null;
+  const shortMonth = (m: string) => {
+    const [y, mo] = m.split("-").map(Number);
+    return new Date(y, mo - 1, 1).toLocaleDateString("pt-BR", { month: "short" }).replace(".", "");
+  };
+  return (
+    <Card title="Histórico de gastos" action={!premium ? <PremiumBadge /> : undefined}>
+      {premium ? (
+        <>
+          <div className="flex items-end gap-2 lg:gap-4" role="img" aria-label={`Saídas dos últimos 6 meses, ${fmt(current.out)} em ${monthLabel(month)}`}>
+            {rows.map((r) => (
+              <div key={r.month} className="min-w-0 flex-1">
+                <p className="overflow-hidden whitespace-nowrap text-center font-bold font-display" style={fitLine(fmt(r.out), 12, 150, 8.5)}>{fmt(r.out)}</p>
+                <div className="mt-1.5 flex h-24 items-end overflow-hidden rounded-xl bg-[var(--surface-2)] lg:h-32 lg:rounded-2xl">
+                  <div
+                    className={`w-full rounded-t-xl ${r.month === month ? "bg-[var(--accent)]" : "bg-[var(--teal)]"}`}
+                    style={{ height: `${Math.max(r.out > 0 ? 6 : 0, (r.out / max) * 100)}%` }}
+                  />
+                </div>
+                <p className={`mt-1.5 whitespace-nowrap text-center text-[11px] font-semibold capitalize ${r.month === month ? "text-[var(--accent)]" : "text-[var(--dim)]"}`}>{shortMonth(r.month)}</p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 text-sm leading-snug text-[var(--dim)]">
+            {diff === null
+              ? "Sem mês anterior para comparar ainda."
+              : diff === 0
+                ? "Suas saídas ficaram iguais às do mês anterior."
+                : `Suas saídas ${diff > 0 ? "subiram" : "caíram"} ${Math.abs(diff)}% em relação ao mês anterior.`}
+          </p>
+        </>
+      ) : (
+        <div className="lg:flex lg:items-center lg:gap-8">
+          <div aria-hidden className="flex items-end gap-2 opacity-45 lg:w-1/2 lg:gap-3">
+            {[42, 58, 47, 66, 55, 78].map((h, i) => (
+              <div key={i} className="min-w-0 flex-1">
+                <div className="flex h-20 items-end overflow-hidden rounded-xl bg-[var(--surface-2)] lg:h-24">
+                  <div className={`w-full rounded-t-xl ${i === 5 ? "bg-[var(--accent)]" : "bg-[var(--teal)]"}`} style={{ height: `${h}%` }} />
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="mt-4 min-w-0 lg:mt-0 lg:flex-1">
+            <p className="text-sm leading-relaxed text-[var(--dim)]">
+              Veja suas saídas mês a mês e perceba a evolução dos gastos ao longo do tempo.
+            </p>
+            <button
+              type="button"
+              onClick={onPremium}
+              className="mt-3 inline-flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-4 text-[13px] font-bold text-[var(--on-accent)] font-display lg:min-h-[46px] lg:rounded-2xl lg:px-5 lg:text-sm"
+            >
+              <IconCrown size={15} className="shrink-0" />
+              Conhecer o Premium
+            </button>
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+}
+
 function Card({ title, action, children }: Any) { return <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 lg:col-span-12 lg:rounded-[28px] lg:p-7 lg:desktop-card"><div className="mb-2 flex min-h-[40px] flex-wrap items-center justify-between gap-x-2 gap-y-1"><h2 className="whitespace-nowrap text-[15px] font-bold leading-tight font-display sm:text-base lg:text-xl lg:tracking-tight">{title}</h2>{action}</div>{children}</div>; }
 function SectionHeader({ title, subtitle, action }: Any) { return <div className="px-1 lg:col-span-full lg:px-0"><div className="flex min-h-[40px] flex-wrap items-center justify-between gap-x-2 gap-y-1"><h2 className="whitespace-nowrap text-[15px] font-bold leading-tight font-display sm:text-base lg:text-[22px] lg:tracking-tight">{title}</h2>{action}</div>{subtitle && <p className="mt-1 whitespace-nowrap leading-snug text-[var(--dim)]" style={{ fontSize: subtitle.length > 44 ? 11 : 12 }}>{subtitle}</p>}</div>; }
 function Empty({ text }: Any) { return <p className="rounded-2xl border border-dashed border-[var(--border)] px-4 py-5 text-center text-sm leading-snug text-[var(--dim)] lg:rounded-3xl lg:bg-[var(--surface)]/60 lg:px-6 lg:py-10 lg:text-[15px]">{text}</p>; }
@@ -766,7 +892,7 @@ function Row({ title, sub, subDesktop, value, paid, danger, tone, onToggle, onEd
   </div>;
 }
 
-function SettingsModal({ name, email, market, onMarketAction, onClose, onNameChanged, onEmailChanged, onLogout, onAccountDeleted }: Any) {
+function SettingsModal({ name, email, premium, premiumUntil, market, onMarketAction, onClose, onNameChanged, onEmailChanged, onLogout, onAccountDeleted }: Any) {
   const [settingsTab, setSettingsTab] = useState<"name" | "email" | "password" | "privacy">(name ? "email" : "name");
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deletePassword, setDeletePassword] = useState("");
@@ -800,6 +926,22 @@ function SettingsModal({ name, email, market, onMarketAction, onClose, onNameCha
           <p className="text-xs font-semibold text-[var(--dim)]">Conta</p>
           {name ? <p className="mt-0.5 break-words font-bold leading-snug text-[var(--text)] font-display" style={fitLine(name, 15, 430, 11)}>{name}</p> : null}
           <p className={`${name ? "mt-0.5 text-[var(--dim)]" : "mt-0.5 font-semibold text-[var(--text)]"} break-all leading-snug`} style={fitLine(email, name ? 13 : 14, 430, 10)}>{email}</p>
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-[var(--border)] pt-3">
+            <PlanBadge premium={premium} />
+            <p className="min-w-0 flex-1 text-[13px] leading-snug text-[var(--dim)]">
+              {premium
+                ? premiumUntil
+                  ? `Premium ativo até ${new Date(premiumUntil).toLocaleDateString("pt-BR")}.`
+                  : "Premium ativo, sem data de vencimento."
+                : "Plano Grátis. O Premium libera mercado conectado, investimentos e mais."}
+            </p>
+            {!premium && (
+              <a href="/planos" className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-3.5 text-[12.5px] font-bold text-[var(--on-accent)] font-display">
+                <IconCrown size={14} className="shrink-0" />
+                Ver os planos
+              </a>
+            )}
+          </div>
         </div>
 
         <div role="tablist" aria-label="Configurações da conta" className="mb-5 grid grid-cols-4 rounded-2xl bg-[var(--surface-2)] p-1">
@@ -895,9 +1037,11 @@ function SettingsModal({ name, email, market, onMarketAction, onClose, onNameCha
 
         {market && (
           <div className="mt-7 border-t border-[var(--border)] pt-6">
-            <p className="flex items-center gap-2 whitespace-nowrap text-sm font-bold font-display"><IconShoppingCart size={17} className="shrink-0 text-[var(--accent)]" />App de mercado <span className="font-semibold text-[var(--dim)]">(opcional)</span></p>
+            <p className="flex items-center gap-2 whitespace-nowrap text-sm font-bold font-display"><IconShoppingCart size={17} className="shrink-0 text-[var(--accent)]" />App de mercado <span className="font-semibold text-[var(--dim)]">(opcional)</span>{!premium && <PremiumBadge />}</p>
             <p className="mt-1.5 text-sm leading-snug text-[var(--dim)]">{market.connected
-              ? `Conectado · ${market.listName}. O total entra sozinho nos gastos variáveis.`
+              ? market.paused
+                ? `Conectado · ${market.listName}. A sincronização está pausada no plano Grátis e o lançamento manual continua normal.`
+                : `Conectado · ${market.listName}. O total entra sozinho nos gastos variáveis.`
               : market.dismissed
                 ? "O convite está oculto. Você pode lançar “Mercado” manualmente em Contas → Variáveis, ou reativar a opção de conectar."
                 : "Sem conectar, lance “Mercado” manualmente em Contas → Variáveis. O card de conexão fica lá, se quiser usar."}</p>
@@ -954,7 +1098,7 @@ function Auth({ onDone, installBanner }: Any) {
     "Balanço: quanto entra, sai e sobra",
     "Fixas e variáveis, separadas em abas",
     "Cartões, metas e investimentos",
-    "PDF completo do mês para guardar",
+    "PDF completo do mês no Premium",
   ];
   const fieldClass = "min-h-[52px] !rounded-2xl !py-3 pl-11 pr-4 shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)] transition-shadow placeholder:text-[var(--dim)] focus:shadow-[0_0_0_4px_var(--accent-soft)]";
 
