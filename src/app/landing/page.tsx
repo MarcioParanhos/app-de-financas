@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import BackToTop from "@/components/BackToTop";
+import MobileMenu from "@/components/MobileMenu";
 import {
   IconArrowRight,
   IconBellRinging,
@@ -501,10 +502,10 @@ export default function LandingPage() {
             empurraria o hero escuro para baixo, expondo o fundo claro do body
             como uma faixa branca acima da navbar. */}
         <div className="relative mx-auto w-full max-w-7xl px-5 pt-4">
-          <header className="lp-nav flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
+          <header className="lp-nav relative flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
               <Logo size={40} />
-              <span className="font-display text-xl font-extrabold">MyFinzy</span>
+              <span className="font-display whitespace-nowrap text-lg font-extrabold max-[379px]:hidden sm:text-xl">MyFinzy</span>
             </div>
             <nav className="hidden items-center gap-5 text-sm font-semibold text-[#c9cdd6] lg:flex xl:gap-8">
               <a href="#telas" className="transition hover:text-white">
@@ -532,12 +533,27 @@ export default function LandingPage() {
                 Dúvidas
               </a>
             </nav>
-            <a
-              href={APP_URL}
-              className="lp-btn inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#ff7a1a] to-[#e85d04] px-4 py-2.5 text-sm font-bold text-white shadow-[0_12px_30px_-10px_rgba(255,122,26,0.8)] transition hover:bg-[#ff8a3d] sm:px-5"
-            >
-              Abrir o app <IconArrowRight size={16} />
-            </a>
+            <div className="flex shrink-0 items-center gap-2">
+              <a
+                href={APP_URL}
+                className="lp-btn inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-gradient-to-r from-[#ff7a1a] to-[#e85d04] px-3.5 py-2.5 text-[13px] font-bold text-white shadow-[0_12px_30px_-10px_rgba(255,122,26,0.8)] transition hover:bg-[#ff8a3d] sm:px-5 sm:text-sm"
+              >
+                Abrir o app <IconArrowRight size={16} />
+              </a>
+              <MobileMenu
+                appUrl={APP_URL}
+                links={[
+                  { label: "O app", href: "#telas" },
+                  { label: "Mercado", href: "#mercado" },
+                  { label: "Espaços", href: "#espacos" },
+                  { label: "No computador", href: "#desktop" },
+                  { label: "Funcionalidades", href: "#funcionalidades" },
+                  { label: "Planos", href: "/planos" },
+                  { label: "Como funciona", href: "#como-funciona" },
+                  { label: "Dúvidas", href: "#duvidas" },
+                ]}
+              />
+            </div>
           </header>
 
           <div className="grid items-center gap-14 pb-20 pt-8 lg:grid-cols-[1.05fr_0.95fr] lg:pb-28 lg:pt-14">

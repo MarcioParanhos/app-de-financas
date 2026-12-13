@@ -551,6 +551,8 @@ A landing page fica em `src/app/landing/page.tsx` e abre em `myfinzy.com.br`. El
 
 Ela também tem botão flutuante de voltar ao topo, compartilhado com a página de planos pelo componente `src/components/BackToTop.tsx`. O botão aparece depois que a pessoa rola a página e volta ao início com rolagem suave. Quem prefere menos movimento no aparelho sobe direto.
 
+A navegação da landing e da página de planos usa o componente compartilhado `src/components/MobileMenu.tsx`. No computador, os links ficam visíveis na navbar em pílula. No celular e no tablet, a navbar mostra um botão hambúrguer ao lado do botão Abrir o app. Ao tocar, abre um painel com os mesmos links da página e um botão grande para abrir o app. O menu fecha ao tocar num link, fora do painel ou na tecla Escape.
+
 A landing não deve prometer o que o app ainda não faz. Em especial, pagamento de Premium dentro do app ainda é próximo passo, mesmo com a página de planos publicada.
 
 ### 9.2 Página de planos
