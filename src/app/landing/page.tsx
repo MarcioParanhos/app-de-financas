@@ -469,7 +469,7 @@ export default function LandingPage() {
         @keyframes lp-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
         .lp-glass{background:linear-gradient(145deg,rgba(38,42,50,.88),rgba(22,25,31,.82));border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(16px);box-shadow:0 28px 55px -20px rgba(0,0,0,.8),0 10px 30px -18px rgba(255,122,26,.55),inset 0 1px 0 rgba(255,255,255,.16)}
         .lp-page [id]{scroll-margin-top:96px}
-        .lp-nav{border:1px solid rgba(255,255,255,.16);background:rgba(16,18,21,.72);backdrop-filter:blur(18px);border-radius:999px;padding:.55rem .55rem .55rem 1rem;box-shadow:0 24px 50px -24px rgba(0,0,0,.85),0 8px 28px -20px rgba(255,122,26,.7)}
+        .lp-nav{color:#f4f1ea;border:1px solid rgba(255,255,255,.3);background:linear-gradient(145deg,rgba(44,49,59,.95),rgba(18,20,25,.95));backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border-radius:999px;padding:.55rem .55rem .55rem 1rem;box-shadow:0 24px 50px -20px rgba(0,0,0,.9),0 10px 32px -18px rgba(255,122,26,.65),inset 0 1px 0 rgba(255,255,255,.22)}
         @media (max-width:639px){
           .lp-card::before{opacity:.9}
           .lp-card{box-shadow:0 28px 52px -28px rgba(27,29,33,.6),0 14px 32px -20px rgba(232,93,4,.45)}
@@ -485,7 +485,7 @@ export default function LandingPage() {
         <header className="lp-nav flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
             <Logo size={40} />
-            <span className="font-display whitespace-nowrap text-lg font-extrabold max-[379px]:hidden sm:text-xl">MyFinzy</span>
+            <span className="font-display whitespace-nowrap text-lg font-extrabold text-[#f4f1ea] max-[379px]:hidden sm:text-xl">MyFinzy</span>
           </div>
           <nav className="hidden items-center gap-5 text-sm font-semibold text-[#c9cdd6] lg:flex xl:gap-8">
             <a href="#telas" className="transition hover:text-white">
