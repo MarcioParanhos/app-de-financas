@@ -541,7 +541,6 @@ export default function LandingPage() {
                 Abrir o app <IconArrowRight size={16} />
               </a>
               <MobileMenu
-                appUrl={APP_URL}
                 links={[
                   { label: "O app", href: "#telas" },
                   { label: "Mercado", href: "#mercado" },

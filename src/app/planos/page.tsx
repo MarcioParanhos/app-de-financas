@@ -253,7 +253,6 @@ export default function PlanosPage() {
                 Abrir o app <IconArrowRight size={16} />
               </a>
               <MobileMenu
-                appUrl={APP_URL}
                 links={[
                   { label: "O app", href: "/" },
                   { label: "Planos", href: "/planos", current: true },
