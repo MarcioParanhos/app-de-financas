@@ -483,8 +483,8 @@ export default function Page() {
           {!premium && (
             <LimitNote onPremium={() => openPremium("investments")}>
               {data.investments.length === 0
-                ? "Investimentos são Premium: caixinha, cofrinho e aportes."
-                : "Seus investimentos seguem visíveis. Mexer neles é Premium."}
+                ? "Caixinha, cofrinho e aportes são Premium."
+                : "Investimentos visíveis. Mexer é Premium."}
             </LimitNote>
           )}
           <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 lg:rounded-[28px] lg:p-7 lg:desktop-card">
@@ -501,14 +501,14 @@ export default function Page() {
               <div className="flex items-start justify-between gap-2"><div className="min-w-0"><strong className="block line-clamp-2 break-words leading-snug lg:text-xl">{i.name}</strong><span className="break-words text-sm text-[var(--dim)] lg:text-base">{i.bank}</span></div>
                 <div className="shrink-0 text-right lg:desktop-stat"><div className="text-[11px] text-[var(--dim)] lg:text-xs lg:uppercase lg:tracking-[0.14em]">saldo</div><div className="whitespace-nowrap font-extrabold text-[var(--teal)] font-display" style={fit(fmt(i.balance), 20)}>{fmt(i.balance)}</div></div></div>
               <p className="mt-2 whitespace-nowrap text-sm lg:mb-6 lg:mt-3" style={fit(`Aporte: ${fmt(i.monthlyAmount)}/mês`, 14)}>Aporte: {fmt(i.monthlyAmount)}/mês</p>
-              <button className={`mt-3 min-h-[44px] w-full whitespace-nowrap rounded-xl py-2.5 text-sm font-semibold lg:mt-auto lg:min-h-[52px] lg:rounded-2xl lg:text-[15px] ${premium && i.done ? "bg-[var(--teal)] text-[#04211d]" : "bg-[var(--surface-2)]"}`} onClick={() => (premium ? post("toggleContribution", { investmentId: i.id, month }) : openPremium("investments"))}>
-                {!premium
-                  ? <span className="inline-flex items-center gap-1.5"><IconLock size={15} className="shrink-0 text-[var(--accent)]" />{i.done ? "Aporte guardado · leitura" : "Somente leitura no Grátis"}</span>
-                  : i.done ? <span className="inline-flex items-center gap-1"><IconCheck size={16} /> Aporte guardado</span> : "Marcar aporte guardado"}
-              </button>
-              <div className="mt-2 flex gap-2 lg:mt-3">
-                <button className="min-h-[44px] min-w-0 flex-1 whitespace-nowrap rounded-xl bg-[var(--surface-2)] px-2 py-2 text-sm font-semibold font-display lg:min-h-[52px] lg:rounded-2xl lg:text-[15px]" onClick={() => (premium ? open("adjustInvestment", { id: i.id, investmentName: i.name, delta: "" }) : openPremium("investments"))}>Aporte / resgate</button>
-                <button className="grid min-h-[44px] w-11 shrink-0 place-items-center rounded-xl bg-[var(--surface-2)] text-[var(--dim)] lg:min-h-[52px] lg:w-[52px] lg:rounded-2xl" aria-label="Excluir investimento" onClick={() => del("investment", i.id, i.name)}><IconTrash size={16} /></button>
+              <div className="mt-3 flex gap-2 lg:mt-auto">
+                <button className={`min-h-[44px] min-w-0 flex-1 whitespace-nowrap rounded-xl px-1.5 py-2.5 text-[clamp(11px,3.2vw,15px)] font-semibold tracking-tight font-display lg:min-h-[52px] lg:rounded-2xl ${premium && i.done ? "bg-[var(--teal)] text-[#04211d]" : "bg-[var(--surface-2)]"}`} onClick={() => (premium ? post("toggleContribution", { investmentId: i.id, month }) : openPremium("investments"))}>
+                  {!premium
+                    ? <span className="inline-flex items-center gap-1"><IconLock size={14} className="shrink-0 text-[var(--accent)]" />{i.done ? "Guardado" : "Somente leitura"}</span>
+                    : i.done ? <span className="inline-flex items-center gap-1"><IconCheck size={15} className="shrink-0" />Guardado</span> : "Marcar guardado"}
+                </button>
+                <button className="min-h-[44px] min-w-0 flex-1 whitespace-nowrap rounded-xl bg-[var(--surface-2)] px-1.5 py-2.5 text-[clamp(11px,3.2vw,15px)] font-semibold tracking-tight font-display lg:min-h-[52px] lg:rounded-2xl" onClick={() => (premium ? open("adjustInvestment", { id: i.id, investmentName: i.name, delta: "" }) : openPremium("investments"))}>Aporte / resgate</button>
+                <button className="grid min-h-[44px] w-10 shrink-0 place-items-center rounded-xl bg-[var(--surface-2)] text-[var(--dim)] lg:min-h-[52px] lg:w-[52px] lg:rounded-2xl" aria-label="Excluir investimento" onClick={() => del("investment", i.id, i.name)}><IconTrash size={16} /></button>
               </div>
             </div>
           ))}
@@ -523,7 +523,7 @@ export default function Page() {
           </div>}
           </div>
           {data.investments.length === 0 && <Empty text="Cadastre a Caixinha do Nubank, o Cofrinho do BB ou outro." />}
-          <p className="text-xs text-[var(--dim)]">O saldo é o que você informa — sem conexão com o banco. Confira de vez em quando para incluir os rendimentos.</p>
+          <p className="w-full text-pretty text-xs leading-relaxed text-[var(--dim)]">Saldo informado por você, sem conexão com o banco. Confira de vez em quando para incluir os rendimentos.</p>
         </section>}
 
         {tab === "receitas" && <section className="space-y-3 lg:space-y-6">

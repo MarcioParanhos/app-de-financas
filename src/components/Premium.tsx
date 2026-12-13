@@ -45,7 +45,7 @@ export function PlanBadge({ premium, trial = false, trialDays = 0 }: { premium: 
 export function LimitNote({ children, onPremium }: { children: React.ReactNode; onPremium?: () => void }) {
   return (
     <div className="flex flex-col items-start gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5 lg:flex-row lg:items-center lg:gap-x-3 lg:rounded-3xl lg:px-5">
-      <p className="min-w-0 text-balance text-[13px] leading-snug text-[var(--dim)] lg:flex-1">{children}</p>
+      <p className="w-full min-w-0 text-pretty text-[13px] leading-snug text-[var(--dim)] lg:w-auto lg:flex-1">{children}</p>
       {onPremium && (
         <button
           type="button"
