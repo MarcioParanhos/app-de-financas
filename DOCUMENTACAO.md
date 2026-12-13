@@ -562,8 +562,8 @@ A landing não deve prometer o que o app ainda não faz. Em especial, pagamento 
 A página de planos fica em `src/app/planos/page.tsx` e abre em `myfinzy.com.br/planos`. Ela apresenta:
 
 - Plano Grátis por R$ 0.
-- Plano Premium mensal por R$ 9,90 por mês.
-- Plano Premium anual por R$ 79,90 por ano, equivalente a R$ 6,66 por mês, com economia de 33 por cento em relação ao mensal.
+- Plano Premium mensal por R$ 10,00 por mês, valor mínimo aceito pelo Asaas.
+- Plano Premium anual por R$ 89,90 por ano, equivalente a R$ 7,49 por mês, com economia de 25 por cento em relação ao mensal.
 - Teste de 7 dias grátis, sem cartão, para contas novas, como apresentado na página e implementado no cadastro.
 - Tabela de comparação entre Grátis e Premium.
 - Destaques do Premium.
@@ -649,7 +649,7 @@ Regras de bloqueio:
 
 - Dado já cadastrado nunca é apagado nem escondido. Quem tinha Premium e voltou ao Free continua vendo tudo: investimentos em leitura, metas e espaços existentes visíveis e utilizáveis, só não cria além do limite.
 - O mercado conectado só pausa a sincronização, com o selo Mercado pausado e o último total visível. O lançamento manual continua normal e desconectar continua permitido.
-- Bater num limite abre um convite elegante, com coroa, explicação do recurso, aviso de que nada é apagado, os valores de R$ 9,90 por mês e R$ 79,90 por ano e o botão Ver os planos. Não é um erro seco.
+- Bater num limite abre um convite elegante, com coroa, explicação do recurso, aviso de que nada é apagado, os valores de R$ 10,00 por mês e R$ 89,90 por ano e o botão Ver os planos. Não é um erro seco.
 - Há selo discreto do plano no cabeçalho mobile e na barra lateral desktop, coroa na aba Investir e no botão do PDF para quem está no Free, e aviso de limite antes de encher em Metas e Espaços.
 - O plano também aparece nas Configurações, com vencimento quando houver e botão para os planos no Free.
 

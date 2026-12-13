@@ -31,6 +31,22 @@ export type PlanUser = {
 // pessoa fica no Free, sem apagar nem esconder nada do que cadastrou.
 export const TRIAL_DAYS = 7;
 
+// Preços do Premium, em um lugar só: página de planos, convite no
+// app e, na próxima etapa, a cobrança no Asaas leem daqui. O mensal
+// é R$ 10,00 porque esse é o valor mínimo aceito pelo Asaas.
+export const PREMIUM_PRICE_MONTHLY = 10;
+export const PREMIUM_PRICE_YEARLY = 89.9;
+export const PREMIUM_PRICE_MONTHLY_LABEL = "R$ 10,00";
+export const PREMIUM_PRICE_YEARLY_LABEL = "R$ 89,90";
+// Equivalente mensal do anual: 89,90 / 12 = 7,4916..., exibido
+// arredondado para R$ 7,49/mês.
+export const PREMIUM_PRICE_YEARLY_MONTHLY_LABEL = "R$ 7,49";
+// Economia do anual contra 12 meses do mensal:
+// 1 - 89,90 / 120 = 25,08%, exibida como 25%.
+export const PREMIUM_YEARLY_SAVINGS_PERCENT = Math.round(
+  (1 - PREMIUM_PRICE_YEARLY / (PREMIUM_PRICE_MONTHLY * 12)) * 100,
+);
+
 export function trialPremiumFields(now = new Date()) {
   return {
     plan: "premium",

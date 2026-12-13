@@ -1,6 +1,12 @@
 "use client";
 import { IconCrown, IconSparkles, IconX } from "@tabler/icons-react";
-import { PREMIUM_FEATURE_TEXT, trialDaysLabel, type PremiumFeature } from "@/lib/plan";
+import {
+  PREMIUM_FEATURE_TEXT,
+  PREMIUM_PRICE_MONTHLY_LABEL,
+  PREMIUM_PRICE_YEARLY_LABEL,
+  trialDaysLabel,
+  type PremiumFeature,
+} from "@/lib/plan";
 
 // Peças da divisão Free/Premium na tela: selo discreto, aviso de
 // limite antes de encher e o convite elegante para assinar. O
@@ -120,9 +126,9 @@ export function PremiumInviteModal({
             Nada que você cadastrou some, em nenhum plano.
           </p>
           <p className="mt-4 whitespace-nowrap text-center text-sm text-[var(--dim)]">
-            <strong className="text-base text-[var(--text)] font-display">R$ 9,90/mês</strong>
+            <strong className="text-base text-[var(--text)] font-display">{PREMIUM_PRICE_MONTHLY_LABEL}/mês</strong>
             {" ou "}
-            <strong className="text-base text-[var(--text)] font-display">R$ 79,90/ano</strong>
+            <strong className="text-base text-[var(--text)] font-display">{PREMIUM_PRICE_YEARLY_LABEL}/ano</strong>
           </p>
           <div className="mt-4 grid grid-cols-[1fr_1.6fr] gap-2.5">
             <button

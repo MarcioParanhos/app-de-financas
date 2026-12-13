@@ -2,6 +2,12 @@ import type { Metadata } from "next";
 import BackToTop from "@/components/BackToTop";
 import MobileMenu from "@/components/MobileMenu";
 import {
+  PREMIUM_PRICE_MONTHLY_LABEL,
+  PREMIUM_PRICE_YEARLY_LABEL,
+  PREMIUM_PRICE_YEARLY_MONTHLY_LABEL,
+  PREMIUM_YEARLY_SAVINGS_PERCENT,
+} from "@/lib/plan";
+import {
   IconArrowRight,
   IconCheck,
   IconChevronDown,
@@ -21,8 +27,7 @@ import {
 
 export const metadata: Metadata = {
   title: "Planos do MyFinzy",
-  description:
-    "Comece grátis com Balanço, contas, cartões e alertas. No Premium, o app de mercado conectado, metas e espaços ilimitados, investimentos, PDF completo e histórico de gastos por R$ 9,90/mês ou R$ 79,90/ano.",
+  description: `Comece grátis com Balanço, contas, cartões e alertas. No Premium, o app de mercado conectado, metas e espaços ilimitados, investimentos, PDF completo e histórico de gastos por ${PREMIUM_PRICE_MONTHLY_LABEL}/mês ou ${PREMIUM_PRICE_YEARLY_LABEL}/ano.`,
 };
 
 const APP_URL = "https://app.myfinzy.com.br";
@@ -112,7 +117,7 @@ const FAQS = [
   },
   {
     q: "Como funcionam os 7 dias grátis do Premium?",
-    a: "Você testa o Premium por 7 dias sem informar cartão. Se gostar, escolhe o plano mensal de R$ 9,90 ou o anual de R$ 79,90 para continuar.",
+    a: `Você testa o Premium por 7 dias sem informar cartão. Se gostar, escolhe o plano mensal de ${PREMIUM_PRICE_MONTHLY_LABEL} ou o anual de ${PREMIUM_PRICE_YEARLY_LABEL} para continuar.`,
   },
   {
     q: "Quem entra num espaço por convite precisa pagar?",
@@ -375,22 +380,22 @@ export default function PlanosPage() {
                 <div className="rounded-3xl border border-white/15 bg-white/5 p-5">
                   <p className="font-display text-sm font-extrabold uppercase tracking-wide text-[#c9cdd6]">Mensal</p>
                   <p className="mt-2 flex flex-wrap items-baseline gap-x-1.5">
-                    <span className="font-display whitespace-nowrap text-[2rem] font-extrabold tracking-tight xl:text-4xl">R$ 9,90</span>
+                    <span className="font-display whitespace-nowrap text-[2rem] font-extrabold tracking-tight xl:text-4xl">{PREMIUM_PRICE_MONTHLY_LABEL}</span>
                     <span className="font-semibold text-[#9aa0ab]">/mês</span>
                   </p>
                   <p className="mt-2 text-sm leading-relaxed text-[#9aa0ab]">Flexível, mês a mês</p>
                 </div>
                 <div className="relative rounded-3xl border border-[#2dd4bf]/50 bg-[#0c2b28]/70 p-5 shadow-[0_20px_40px_-24px_rgba(13,148,136,0.9)]">
                   <span className="font-display absolute -top-3 right-4 whitespace-nowrap rounded-full bg-gradient-to-r from-[#2dd4bf] to-[#0d9488] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide text-white">
-                    Economize 33%
+                    Economize {PREMIUM_YEARLY_SAVINGS_PERCENT}%
                   </span>
                   <p className="font-display text-sm font-extrabold uppercase tracking-wide text-[#5eead4]">Anual</p>
                   <p className="mt-2 flex flex-wrap items-baseline gap-x-1.5">
-                    <span className="font-display whitespace-nowrap text-[2rem] font-extrabold tracking-tight xl:text-4xl">R$ 79,90</span>
+                    <span className="font-display whitespace-nowrap text-[2rem] font-extrabold tracking-tight xl:text-4xl">{PREMIUM_PRICE_YEARLY_LABEL}</span>
                     <span className="font-semibold text-[#9aa0ab]">/ano</span>
                   </p>
                   <p className="mt-2 text-sm leading-relaxed text-[#c9cdd6]">
-                    Equivale a <strong className="whitespace-nowrap text-[#5eead4]">R$ 6,66/mês</strong>
+                    Equivale a <strong className="whitespace-nowrap text-[#5eead4]">{PREMIUM_PRICE_YEARLY_MONTHLY_LABEL}/mês</strong>
                   </p>
                 </div>
               </div>
@@ -526,10 +531,10 @@ export default function PlanosPage() {
             <span className="font-display whitespace-nowrap text-center text-[13px] font-extrabold sm:text-sm">R$ 0</span>
             <span className="text-center">
               <span className="font-display block whitespace-nowrap text-[13px] font-extrabold sm:text-sm" style={{ color: "var(--accent)" }}>
-                R$ 9,90/mês
+                {PREMIUM_PRICE_MONTHLY_LABEL}/mês
               </span>
               <span className="block whitespace-nowrap text-xs" style={{ color: "var(--dim)" }}>
-                ou R$ 79,90/ano
+                ou {PREMIUM_PRICE_YEARLY_LABEL}/ano
               </span>
             </span>
           </div>
@@ -609,8 +614,8 @@ export default function PlanosPage() {
               Comece grátis hoje e teste o Premium por 7 dias
             </h2>
             <p className="pl-pretty mx-auto mt-4 max-w-xl text-lg leading-relaxed text-white/90">
-              Sem cartão para testar. Depois, <span className="whitespace-nowrap">R$ 9,90 por mês</span> ou{" "}
-              <span className="whitespace-nowrap">R$ 79,90 por ano</span>. Você escolhe.
+              Sem cartão para testar. Depois, <span className="whitespace-nowrap">{PREMIUM_PRICE_MONTHLY_LABEL} por mês</span> ou{" "}
+              <span className="whitespace-nowrap">{PREMIUM_PRICE_YEARLY_LABEL} por ano</span>. Você escolhe.
             </p>
             <a
               href={APP_URL}
