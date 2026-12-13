@@ -9,6 +9,7 @@ import {
   IconChevronDown,
   IconCreditCard,
   IconDeviceDesktop,
+  IconDeviceLaptop,
   IconDeviceMobile,
   IconFileTypePdf,
   IconListCheck,
@@ -517,7 +518,9 @@ export default function LandingPage() {
               href={APP_URL}
               className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-gradient-to-r from-[#ff7a1a] to-[#e85d04] px-3 py-2 text-xs font-semibold text-white shadow-[0_8px_20px_-8px_rgba(255,122,26,0.75)] transition hover:brightness-110 sm:px-4 sm:text-[13px]"
             >
-              Abrir o app <IconArrowRight size={14} />
+              Abrir o app
+              <IconDeviceMobile size={15} stroke={2.2} className="shrink-0 lg:hidden" aria-hidden="true" />
+              <IconDeviceLaptop size={16} stroke={2.2} className="hidden shrink-0 lg:block" aria-hidden="true" />
             </a>
             <MobileMenu
               links={[
