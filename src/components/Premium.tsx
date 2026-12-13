@@ -44,8 +44,8 @@ export function PlanBadge({ premium, trial = false, trialDays = 0 }: { premium: 
 // Aviso curto de limite, mostrado antes de a pessoa bater nele.
 export function LimitNote({ children, onPremium }: { children: React.ReactNode; onPremium?: () => void }) {
   return (
-    <div className="flex flex-col items-start gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5 lg:flex-row lg:items-center lg:gap-x-3 lg:rounded-3xl lg:px-5">
-      <p className="w-full min-w-0 text-pretty text-[13px] leading-snug text-[var(--dim)] lg:w-auto lg:flex-1">{children}</p>
+    <div className="flex flex-col items-center gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5 text-center lg:gap-3 lg:rounded-3xl lg:px-5 lg:py-4">
+      <p className="w-full min-w-0 text-balance text-[13px] leading-snug text-[var(--dim)] lg:text-sm">{children}</p>
       {onPremium && (
         <button
           type="button"

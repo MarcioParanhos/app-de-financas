@@ -356,9 +356,9 @@ export default function Page() {
                   <button disabled={marketBusy || !marketCode.trim()} onClick={() => marketAct("connect", { token: marketCode })} className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-4 text-[13px] font-semibold text-[var(--on-accent)] disabled:opacity-50 font-display lg:min-h-[46px] lg:rounded-2xl lg:text-sm"><IconLink size={15} />{marketBusy ? "Conectando…" : "Conectar"}</button>
                 </div>
                 </> : (
-                <button type="button" onClick={() => openPremium("market")} className="mt-6 inline-flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-4 text-[13px] font-bold text-[var(--on-accent)] font-display lg:mt-7 lg:min-h-[46px] lg:rounded-2xl lg:px-5 lg:text-sm"><IconCrown size={15} className="shrink-0" />Conhecer o Premium</button>
+                <button type="button" onClick={() => openPremium("market")} className="mx-auto mt-6 flex w-fit min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-4 text-[13px] font-bold text-[var(--on-accent)] font-display lg:mt-7 lg:min-h-[46px] lg:rounded-2xl lg:px-5 lg:text-sm"><IconCrown size={15} className="shrink-0" />Conhecer o Premium</button>
                 )}
-                <button type="button" disabled={marketBusy} onClick={() => marketAct("dismiss")} className="mt-6 block whitespace-nowrap text-xs font-semibold text-[var(--dim)] underline-offset-2 hover:underline disabled:opacity-50 lg:mt-7">Não tenho interesse</button>
+                <button type="button" disabled={marketBusy} onClick={() => marketAct("dismiss")} className="mx-auto mt-6 block whitespace-nowrap text-center text-xs font-semibold text-[var(--dim)] underline-offset-2 hover:underline disabled:opacity-50 lg:mt-7">Não tenho interesse</button>
               {marketMsg && <p className="mt-6 rounded-xl bg-[var(--teal-soft)] px-3 py-2 text-xs leading-snug text-[var(--teal)]">{marketMsg}</p>}
             </div>
           ))}
@@ -817,7 +817,7 @@ function HistoryCard({ data, month, premium, onPremium }: Any) {
             <button
               type="button"
               onClick={onPremium}
-              className="mt-3 inline-flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-4 text-[13px] font-bold text-[var(--on-accent)] font-display lg:min-h-[46px] lg:rounded-2xl lg:px-5 lg:text-sm"
+              className="mx-auto mt-3 flex w-fit min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-4 text-[13px] font-bold text-[var(--on-accent)] font-display lg:min-h-[46px] lg:rounded-2xl lg:px-5 lg:text-sm"
             >
               <IconCrown size={15} className="shrink-0" />
               Conhecer o Premium
