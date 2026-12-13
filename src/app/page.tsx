@@ -211,7 +211,7 @@ export default function Page() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-4 pb-32 pt-5 sm:px-6 lg:mx-0 lg:ml-[264px] lg:w-[calc(100%-264px)] lg:max-w-none lg:px-10 lg:pb-10 lg:pt-8 lg:desktop-shell 2xl:px-14">
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[264px] flex-col border-r border-[var(--border)] bg-[var(--surface)] px-5 py-7 shadow-[24px_0_48px_-40px_rgba(0,0,0,0.55)] lg:flex">
-        <div className="flex min-w-0 items-center gap-3 px-1"><Logo size={44} /><div className="min-w-0"><div className="flex items-center gap-2"><span className="truncate text-xl font-bold font-display">MyFinzy</span><PlanBadge premium={premium} /></div><div className="overflow-hidden whitespace-nowrap text-xs text-[var(--dim)]" style={fitLine(user.name || user.email, 12, 300, 9.5)} title={user.email}>{user.name || user.email}</div></div></div>
+        <div className="flex min-w-0 items-center gap-2.5 px-1"><Logo size={40} /><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-x-1.5 gap-y-1"><span className="whitespace-nowrap text-lg font-bold leading-tight font-display">MyFinzy</span><PlanBadge premium={premium} /></div><div className="overflow-hidden whitespace-nowrap text-xs leading-snug text-[var(--dim)]" style={fitLine(user.name || user.email, 12, 300, 9.5)} title={user.email}>{user.name || user.email}</div></div></div>
         <p className="mt-9 px-4 text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--dim)]/80">Menu principal</p>
         <nav aria-label="Seções do MyFinzy" className="mt-3 space-y-1.5">
           {tabs.map(([key, label, Icon]) => (
@@ -225,12 +225,12 @@ export default function Page() {
           <p className="px-4 pt-4 text-[10px] leading-none text-[var(--dim)]/70">Developer by Marcio Paranhos</p>
         </div>
       </aside>
-      <header className="mb-5 flex items-center justify-between gap-3 lg:hidden">
-        <div className="flex min-w-0 items-center gap-2.5"><Logo size={38} /><div className="min-w-0"><h1 className="flex items-center gap-2"><span className="truncate text-lg font-bold font-display">MyFinzy</span><PlanBadge premium={premium} /></h1><p className="overflow-hidden whitespace-nowrap text-xs text-[var(--dim)]" style={fitLine(user.name || user.email, 12, 300, 9.5)} title={user.email}>{user.name || user.email}</p></div></div>
-        <div className="flex shrink-0 gap-2">
-          <button aria-label="Alternar tema" className="grid h-10 w-10 place-items-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--dim)]" onClick={() => { const d = !dark; setDark(d); document.documentElement.classList.toggle("dark", d); localStorage.setItem("financas-theme", d ? "dark" : "light"); }}>{dark ? <IconSun size={18} /> : <IconMoon size={18} />}</button>
-          {user.isAdmin && <button aria-label="Administração" title="Administração" className={`grid h-10 w-10 place-items-center rounded-full border border-[var(--border)] ${tab === "admin" ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "bg-[var(--surface)] text-[var(--dim)]"}`} onClick={() => setTab(tab === "admin" ? "balanco" : "admin")}><IconAdmin size={18} /></button>}
-          <button aria-label="Configurações" title="Configurações" className="grid h-10 w-10 place-items-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--dim)]" onClick={() => setSettingsOpen(true)}><IconSettings size={18} /></button>
+      <header className="mb-5 flex items-center justify-between gap-1.5 lg:hidden">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5"><Logo size={34} /><div className="min-w-0 flex-1"><h1 className="flex flex-wrap items-center gap-x-1.5 gap-y-1"><span className="whitespace-nowrap text-[17px] font-bold leading-tight font-display">MyFinzy</span><PlanBadge premium={premium} /></h1><p className="overflow-hidden whitespace-nowrap text-xs leading-snug text-[var(--dim)]" style={fitLine(user.name || user.email, 12, 300, 9.5)} title={user.email}>{user.name || user.email}</p></div></div>
+        <div className="flex shrink-0 gap-1">
+          <button aria-label="Alternar tema" className="grid h-9 w-9 place-items-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--dim)]" onClick={() => { const d = !dark; setDark(d); document.documentElement.classList.toggle("dark", d); localStorage.setItem("financas-theme", d ? "dark" : "light"); }}>{dark ? <IconSun size={18} /> : <IconMoon size={18} />}</button>
+          {user.isAdmin && <button aria-label="Administração" title="Administração" className={`grid h-9 w-9 place-items-center rounded-full border border-[var(--border)] ${tab === "admin" ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "bg-[var(--surface)] text-[var(--dim)]"}`} onClick={() => setTab(tab === "admin" ? "balanco" : "admin")}><IconAdmin size={18} /></button>}
+          <button aria-label="Configurações" title="Configurações" className="grid h-9 w-9 place-items-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--dim)]" onClick={() => setSettingsOpen(true)}><IconSettings size={18} /></button>
         </div>
       </header>
 
@@ -238,7 +238,7 @@ export default function Page() {
       {tab === "balanco" && !user.name && !namePromptDismissed && (
         <div className="relative mb-4 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-3.5 sm:flex sm:items-center sm:gap-4 sm:p-4 sm:pr-12 lg:max-w-2xl">
           <div className="flex min-w-0 flex-1 items-start gap-3 pr-8 sm:pr-0">
-            <span className="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]"><IconUser size={19} /></span>
+            <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]"><IconUser size={19} /></span>
             <div className="min-w-0">
               <p className="text-sm font-bold leading-snug font-display sm:text-[15px]">Como você quer ser chamado?</p>
               <p className="mt-0.5 max-w-md text-[13px] leading-snug text-[var(--dim)]">Adicione seu nome para aparecer nos Espaços.</p>

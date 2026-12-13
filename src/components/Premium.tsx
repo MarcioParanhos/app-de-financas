@@ -13,8 +13,8 @@ export type PremiumInviteState = { feature: PremiumFeature } | null;
 
 export function PremiumBadge({ label = "Premium" }: { label?: string }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wide text-[var(--accent)] font-display">
-      <IconCrown size={12} className="shrink-0" />
+    <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full bg-[var(--accent-soft)] px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.04em] text-[var(--accent)] font-display">
+      <IconCrown size={11} className="shrink-0" />
       {label}
     </span>
   );
@@ -24,7 +24,7 @@ export function PlanBadge({ premium }: { premium: boolean }) {
   return premium ? (
     <PremiumBadge />
   ) : (
-    <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-[var(--surface-2)] px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wide text-[var(--dim)] font-display">
+    <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-[var(--surface-2)] px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.04em] text-[var(--dim)] font-display">
       Grátis
     </span>
   );
