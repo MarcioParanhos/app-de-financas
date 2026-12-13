@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { IconArrowUpRight, IconX } from "@tabler/icons-react";
 
 export type MobileMenuLink = {
@@ -18,8 +19,15 @@ export type MobileMenuLink = {
 // gráfico subindo ao fundo, a mesma ideia do M da logo. Os itens são
 // grandes, numerados e entram em cascata. Fecha ao tocar num link, fora
 // dos itens ou na tecla Escape, com a animação reversa.
+//
+// O painel é renderizado em portal no body, fora da navbar: a navbar tem
+// backdrop-filter, e isso faz dela o bloco de referência de qualquer filho
+// fixed, prendendo o painel na altura da navbar (foi o que quebrou no
+// celular real: só uma faixa no topo, sem itens). No body, fixed inset-0
+// cobre a tela inteira de verdade.
 export default function MobileMenu({ links }: { links: MobileMenuLink[] }) {
   const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const [closing, setClosing] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -61,6 +69,10 @@ export default function MobileMenu({ links }: { links: MobileMenuLink[] }) {
     },
     []
   );
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   return (
     <div className="lg:hidden">
@@ -112,13 +124,15 @@ export default function MobileMenu({ links }: { links: MobileMenuLink[] }) {
         </span>
       </button>
 
-      {open && (
+      {open &&
+        mounted &&
+        createPortal(
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Menu"
           onClick={close}
-          className={`mm-overlay fixed inset-0 z-[90] flex flex-col overflow-y-auto text-left ${
+          className={`mm-overlay fixed inset-0 z-[90] flex h-[100dvh] w-full flex-col overflow-y-auto overscroll-contain text-left ${
             closing ? "mm-closing" : ""
           }`}
           style={{
@@ -315,8 +329,9 @@ export default function MobileMenu({ links }: { links: MobileMenuLink[] }) {
               ))}
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+        document.body
+        )}
     </div>
   );
 }
