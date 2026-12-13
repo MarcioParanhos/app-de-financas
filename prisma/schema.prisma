@@ -309,3 +309,20 @@ model SpaceContribution {
 
   @@index([spaceId, createdAt])
 }
+
+// Medições do monitoramento da Administração: uma linha por medição
+// (no máximo uma por minuto, retenção de 14 dias). Só tempos e
+// contagens gerais, nenhum dado financeiro.
+model MonitoringSample {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  dbMs      Int
+  totalMs   Int
+  // rapido | atencao | lento (pela medição mais demorada)
+  status    String
+  users     Int
+  spaces    Int
+  records   Int
+
+  @@index([createdAt])
+}

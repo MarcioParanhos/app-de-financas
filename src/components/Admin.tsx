@@ -6,6 +6,7 @@ import {
 } from "@tabler/icons-react";
 import { PREMIUM_SOURCE_LABEL } from "@/lib/plan";
 import { displayName } from "@/lib/user-name";
+import Monitoring from "@/components/Monitoring";
 
 type Any = any;
 
@@ -106,6 +107,7 @@ export default function Admin() {
   const [confirmRevoke, setConfirmRevoke] = useState<Any>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [section, setSection] = useState<"usuarios" | "monitoramento">("usuarios");
 
   const load = useCallback(async () => {
     try { setUsers((await api("/api/admin/users")).users); }
@@ -174,6 +176,24 @@ export default function Admin() {
         </div>
       </div>
 
+      {/* Abas da Administração */}
+      <div className="grid grid-cols-2 rounded-full bg-[var(--surface-2)] p-1 sm:max-w-md" role="tablist" aria-label="Seções da Administração">
+        {([["usuarios", "Usuários"], ["monitoramento", "Monitoramento"]] as const).map(([value, label]) => (
+          <button
+            key={value}
+            role="tab"
+            aria-selected={section === value}
+            onClick={() => setSection(value)}
+            className={`inline-flex min-h-[42px] items-center justify-center whitespace-nowrap rounded-full px-3 text-sm font-semibold transition font-display ${
+              section === value ? "bg-[var(--surface)] shadow-sm" : "text-[var(--dim)] hover:text-[var(--text)]"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {section === "monitoramento" ? <Monitoring /> : (<>
       {/* Contadores */}
       <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
         {statCards.map(({ label, value, hint, Icon, chip }) => (
@@ -272,6 +292,8 @@ export default function Admin() {
           ))}
         </div>
       </div>
+
+      </>)}
 
       {detail && (
         <div className="fixed inset-0 z-[70] grid place-items-center bg-black/55 p-4 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-label="Detalhe do usuário" onClick={() => setDetailId(null)}>

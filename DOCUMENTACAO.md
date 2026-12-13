@@ -1,0 +1,1340 @@
+# Documentação completa do MyFinzy
+
+**Produto:** MyFinzy, aplicativo de finanças pessoais
+**Versão documentada:** código publicado até o commit `fda72bd`
+**Data desta documentação:** 13 de dezembro de 2026
+**Repositório:** `MarcioParanhos/app-de-financas`
+**Projeto local:** `~/workspace/app-de-financas-nextjs/`
+
+> Esta documentação descreve o que existe no código na data acima. Quando algo ainda é plano futuro, o texto diz isso com clareza. Nenhum valor de segredo, senha, chave ou variável de ambiente aparece neste documento. Só aparecem os nomes das variáveis.
+
+## Sumário
+
+1. Visão geral e proposta
+2. Endereços e domínios
+3. Stack tecnológica
+4. Arquitetura
+5. Estrutura de pastas e arquivos
+6. Banco de dados
+7. Autenticação, conta e sessão
+8. Funcionalidades do aplicativo
+9. Landing page e página de planos
+10. Administração e planos Free e Premium
+11. Integração com o app de mercado
+12. Espaços compartilhados
+13. PDF do mês
+14. PWA, temas, mobile e desktop
+15. Rotas de API
+16. Segurança
+17. Privacidade e LGPD
+18. Variáveis de ambiente
+19. Como rodar localmente
+20. Como publicar
+21. Decisões de produto
+22. Limites conhecidos
+23. Próximos passos planejados
+24. Glossário rápido
+25. Checklist de manutenção
+
+---
+
+## 1. Visão geral e proposta
+
+O MyFinzy é um aplicativo web de finanças pessoais, feito para a pessoa enxergar o mês com clareza: quanto entra, quanto sai, quanto ela guarda e quanto sobra. Ele organiza receitas, contas fixas, gastos variáveis do dia a dia, cartões de crédito com faturas e parcelamentos, metas de economia, investimentos e vencimentos próximos.
+
+A proposta central é simplicidade com controle real:
+
+- A pessoa digita os próprios valores. O MyFinzy não conecta no banco dela.
+- O app nunca pede CPF, RG ou outro documento de identidade.
+- O app nunca pede número de cartão, senha do banco ou acesso à conta bancária.
+- Cada conta vê somente os próprios dados.
+- O planejamento em grupo fica numa área separada, chamada Espaços, e não mistura com as finanças pessoais nem entra no Balanço.
+- O app de mercado pode ser conectado de forma opcional. Sem conectar, a pessoa lança o gasto de mercado manualmente, como qualquer outro gasto variável.
+
+O MyFinzy nasceu como um app de finanças pessoal e evoluiu para um produto com landing page própria, página de planos, área de administração, base para Premium, textos legais, exportação de dados, exclusão de conta e integração com o app de mercado.
+
+### 1.1 Para quem é
+
+- Para quem quer organizar o mês sem planilha complicada.
+- Para quem usa cartão de crédito e precisa enxergar fatura e parcelamentos junto das outras contas.
+- Para quem quer separar contas fixas de gastos variáveis, como pão, carne e mercado.
+- Para casais, famílias e grupos que planejam algo juntos, como casamento, viagem, reforma ou festa, sem misturar esse planejamento com o dinheiro pessoal de cada um.
+- Para quem faz mercado com lista no celular e quer o total entrando automaticamente nas finanças.
+
+### 1.2 O que o MyFinzy não é
+
+- Não é banco.
+- Não é consultoria financeira.
+- Não lê extrato bancário.
+- Não guarda número de cartão nem senha de banco.
+- Não faz pagamento de contas pela pessoa.
+- Hoje ainda não cobra assinatura dentro do app. A página de planos apresenta os valores e a base de Premium já existe, mas o gateway de pagamento ainda não foi implementado.
+
+## 2. Endereços e domínios
+
+O mesmo projeto na Vercel atende a landing page e o aplicativo. O roteamento por domínio fica em `src/middleware.ts`.
+
+| Endereço | O que abre | Observação |
+| --- | --- | --- |
+| `https://myfinzy.com.br` | Landing page | A raiz `/` é reescrita para `/landing` |
+| `https://www.myfinzy.com.br` | Landing page | Mesmo comportamento do domínio principal |
+| `https://myfinzy.com.br/planos` | Página de planos | Grátis e Premium, valores e comparação |
+| `https://myfinzy.com.br/privacidade` | Política de Privacidade | Página pública |
+| `https://myfinzy.com.br/termos` | Termos de Uso | Página pública |
+| `https://app.myfinzy.com.br` | Aplicativo | Login, cadastro e app logado |
+| `https://market.myfinzy.com.br` | App de mercado | Projeto separado, Lista de Compras |
+| Endereços `*.vercel.app` | Aplicativo | Mantidos para não quebrar quem já usa |
+| `localhost` | Aplicativo | Ambiente local de desenvolvimento |
+
+Detalhes importantes do roteamento:
+
+- Só a raiz `/` muda conforme o domínio.
+- APIs, manifest do PWA, service worker, ícones e arquivos do Next passam direto, sem reescrita.
+- As páginas públicas `/planos`, `/privacidade` e `/termos` abrem nos dois domínios. No principal elas fazem parte do site. No domínio do app elas não quebram nada.
+- Link de recuperação de senha aberto no domínio da landing é redirecionado para o domínio do app, preservando o token na URL.
+
+## 3. Stack tecnológica
+
+| Camada | Tecnologia | Uso no projeto |
+| --- | --- | --- |
+| Framework web | Next.js 14.2.35, App Router | Páginas, rotas de API e middleware |
+| Linguagem | TypeScript 5.5.4 | Código do app, componentes e rotas |
+| Interface | React 18.3.1 | Telas do app, landing, planos e componentes |
+| Estilo | Tailwind CSS 3.4.10 com PostCSS e Autoprefixer | Layout, responsivo, temas e componentes visuais |
+| Ícones | Tabler Icons React 3.55.0 | Ícones em SVG na interface |
+| Banco de dados | PostgreSQL | Dados de contas, finanças e espaços |
+| ORM | Prisma 5.22 e Prisma Client 5.22 | Schema, migrations e consultas |
+| Banco em produção | Neon PostgreSQL pela Vercel | Banco gerenciado do ambiente publicado |
+| Banco local | Docker com PostgreSQL 16 Alpine | Desenvolvimento no computador |
+| Senhas | bcryptjs 2.4.3 | Hash de senha com custo 10 |
+| PDF | jsPDF 4.2.1 | Relatório completo do mês gerado no aparelho |
+| E-mail transacional | Resend, por chamada HTTP | Recuperação de senha |
+| Hospedagem | Vercel | Deploy automático a partir do GitHub |
+| Código fonte | GitHub | Repositório `MarcioParanhos/app-de-financas` |
+| PWA | Manifest, ícones e service worker próprios | Instalação na tela inicial do celular |
+| Fonte de títulos | Sora, via `next/font/google` | Títulos, valores e botões |
+
+Não há biblioteca de estado global, biblioteca de formulários nem framework de testes configurado no `package.json` atual. O estado da tela principal fica em React, com `useState`, `useEffect` e `useMemo`.
+
+## 4. Arquitetura
+
+### 4.1 Visão em alto nível
+
+```text
+Pessoa no celular ou computador
+        |
+        v
+Domínios myfinzy.com.br e app.myfinzy.com.br
+        |
+        v
+Projeto Next.js na Vercel
+  - Landing page e página de planos
+  - Aplicativo logado
+  - Rotas de API em src/app/api
+  - Middleware de domínio
+        |
+        +--> PostgreSQL no Neon, acessado pelo Prisma
+        |
+        +--> Resend, para e-mail de recuperação de senha
+        |
+        +--> App de mercado, para buscar o total da lista conectada
+```
+
+### 4.2 Como a tela principal funciona
+
+A tela principal do app fica em `src/app/page.tsx`. Ela concentra:
+
+- Estado de login e cadastro.
+- Navegação por abas.
+- Carregamento dos dados do usuário.
+- Cálculo do mês selecionado.
+- Modais de criação e edição.
+- Configurações da conta.
+- Card de instalação do PWA no mobile.
+- Sincronização inicial com o app de mercado, quando conectado.
+
+Ao abrir logado, o app busca os dados em `GET /api/data`. Essa rota devolve receitas, cartões com faturas e parcelamentos, gastos, metas e investimentos do usuário logado. O cálculo do mês acontece no navegador, em `useMemo`, a partir do mês selecionado.
+
+Isso deixa a troca de mês rápida, porque os dados já estão carregados. O custo é que a tela principal é um componente grande, com mais de mil linhas. Qualquer mudança nela pede cuidado redobrado e teste no mobile e no desktop.
+
+### 4.3 Como as escritas funcionam
+
+As criações, edições e exclusões das finanças pessoais passam principalmente por `POST /api/items` e `DELETE /api/items`, com um campo `type` que diz o que está sendo alterado. Exemplos de tipos: `income`, `expense`, `card`, `bill`, `installment`, `goal`, `investment`, `updateIncome`, `updateExpense`, `updateCard`, `toggleBillPaid`, `toggleExpensePaid`, `toggleContribution`, `adjustGoal` e `adjustInvestment`.
+
+Os Espaços têm rota própria, `POST /api/spaces`, também com campo `action`. A integração com o mercado tem rota própria. Conta, autenticação, administração, exportação e exclusão também têm rotas próprias. A lista completa está na seção de rotas de API.
+
+### 4.4 Regra de isolamento
+
+Toda leitura e escrita de dado pessoal confere o usuário logado no servidor. Não basta esconder botão na tela. A rota pega o `userId` da sessão validada e usa esse valor nas consultas. Nos Espaços, a rota confere se a pessoa participa do espaço antes de ler ou alterar qualquer item dele. Ações de dono conferem também se a pessoa é a dona do espaço. Na Administração, a rota confere se a pessoa é admin antes de listar usuários ou alterar plano.
+
+### 4.5 Mês como chave de organização
+
+Grande parte do app gira em torno do mês no formato `AAAA-MM`, por exemplo `2026-12`.
+
+- Receita recorrente entra em todos os meses enquanto estiver ativa.
+- Receita não recorrente entra só no mês informado.
+- Gasto fixo entra em todos os meses enquanto estiver ativo.
+- Gasto variável entra só no mês informado.
+- Fatura de cartão é única por cartão e mês.
+- Parcelamento aparece nos meses dentro do intervalo entre o mês inicial e a quantidade de parcelas.
+- Pagamento de gasto fixo é registrado por mês.
+- Aporte de investimento é registrado por mês.
+- A sincronização do mercado usa o mês atual no fuso de São Paulo.
+
+## 5. Estrutura de pastas e arquivos
+
+```text
+app-de-financas-nextjs/
+  DOCUMENTACAO.md              Esta documentação
+  README.md                    Guia curto do projeto
+  package.json                 Dependências e scripts
+  next.config.js               Configuração do Next e cabeçalhos de segurança
+  tailwind.config.ts           Configuração do Tailwind
+  docker-compose.yml           Banco PostgreSQL local
+  prisma/
+    schema.prisma              Modelos do banco
+    migrations/                Histórico de migrations
+  public/
+    manifest.webmanifest       Manifest do PWA
+    sw.js                      Service worker
+    icons/                     Ícones do app
+    landing/                   Imagens das telas usadas na landing
+  scripts/
+    build.mjs                  Build de produção com Prisma e migrations
+    prisma-generate.mjs        Geração do Prisma Client no postinstall
+  src/
+    middleware.ts              Roteamento por domínio
+    app/
+      layout.tsx               Layout raiz, fonte, metadados e viewport
+      globals.css              Tema, variáveis de cor e estilos globais
+      page.tsx                 Aplicativo logado e telas de acesso
+      landing/page.tsx         Landing page pública
+      planos/page.tsx          Página pública de planos
+      privacidade/page.tsx     Política de Privacidade
+      termos/page.tsx          Termos de Uso
+      api/                     Rotas de API
+    components/
+      Admin.tsx                Área de Administração
+      Monitoring.tsx           Aba de monitoramento da Administração
+      Spaces.tsx               Espaços compartilhados
+      LegalPage.tsx            Moldura visual das páginas legais
+      BackToTop.tsx            Botão voltar ao topo das páginas públicas
+    lib/
+      auth.ts                  Sessão, cookie assinado e revogação
+      prisma.ts                Cliente Prisma compartilhado
+      plan.ts                  Regra única de quem é Premium
+      admin.ts                 Conferência de administrador
+      admin-bootstrap.ts       Criação e promoção do admin padrão
+      owner-admin.ts           Reconhecimento da conta proprietária
+      market.ts                Integração com o app de mercado
+      mail.ts                  Envio de e-mail pelo Resend
+      pdf.ts                   Geração do PDF do mês
+      rate-limit.ts            Limite de tentativas
+      errors.ts                Erros amigáveis e erro interno genérico
+      legal.ts                 Versão e textos base legais
+      user-name.ts             Validação do nome de exibição
+```
+
+Pastas com nome começando por `preview-` são materiais de prévia visual usados durante o desenvolvimento. Elas não fazem parte do app publicado e não devem subir no push.
+
+## 6. Banco de dados
+
+O banco é PostgreSQL. O schema fica em `prisma/schema.prisma`. As migrations ficam em `prisma/migrations/` e rodam no build de produção.
+
+### 6.1 Modelos
+
+| Modelo | Para que serve | Relações principais |
+| --- | --- | --- |
+| `User` | Conta da pessoa | Tem receitas, cartões, gastos, metas, investimentos, tokens de recuperação, integração de mercado e participações em espaços |
+| `PasswordResetToken` | Token de recuperação de senha | Pertence a um usuário |
+| `Income` | Receita recorrente ou de um mês só | Pertence a um usuário |
+| `Card` | Cartão de crédito cadastrado | Pertence a um usuário, tem faturas e parcelamentos |
+| `Bill` | Valor informado da fatura de um mês | Pertence a um cartão |
+| `Installment` | Compra parcelada no cartão | Pertence a um cartão |
+| `Expense` | Gasto fixo ou variável | Pertence a um usuário, tem pagamentos por mês |
+| `ExpensePayment` | Marca gasto fixo como pago num mês | Pertence a um gasto |
+| `Goal` | Meta de economia | Pertence a um usuário |
+| `Investment` | Reserva ou investimento acompanhado | Pertence a um usuário, tem aportes por mês |
+| `InvestmentContribution` | Aporte mensal marcado como guardado | Pertence a um investimento |
+| `MarketIntegration` | Conexão com a lista do app de mercado | Uma por usuário |
+| `SharedSpace` | Espaço de planejamento em grupo | Tem dono, membros, itens, aportes e tarefas |
+| `SpaceMember` | Participação de uma pessoa num espaço | Liga usuário e espaço |
+| `SpaceItem` | Item do planejamento, como buffet ou salão | Pertence a um espaço, tem orçamentos e pagamentos |
+| `SpaceQuote` | Orçamento de fornecedor para um item | Pertence a um item |
+| `SpaceItemPayment` | Pagamento parcial de um item | Pertence a um item e registra quem pagou |
+| `SpaceContribution` | Aporte na poupança do espaço | Pertence a um espaço e registra quem guardou |
+| `SpaceTask` | Tarefa do planejamento | Pertence a um espaço, pode ter responsável |
+| `MonitoringSample` | Medição leve de saúde do app para a Administração | Sem relação com usuário, guarda tempos e contadores |
+
+### 6.2 Campos importantes do usuário
+
+O modelo `User` guarda:
+
+- `name`: nome de exibição. Pode ser nulo em contas antigas. Nesse caso a interface usa a parte do e-mail antes do arroba como reserva.
+- `email`: único no banco.
+- `passwordHash`: hash bcrypt da senha. A senha em texto claro nunca é guardada.
+- `sessionVersion`: versão da sessão. Serve para revogar cookies antigos quando a senha ou o e-mail muda.
+- `termsAcceptedAt` e `termsVersion`: quando a pessoa aceitou os Termos e a Política no cadastro e qual era a versão dos textos. Contas antigas podem ter esses campos nulos.
+- `marketCardDismissed`: indica se a pessoa dispensou o convite de conectar o app de mercado.
+- `isAdmin`: indica acesso à Administração.
+- `plan`: `free` ou `premium`.
+- `premiumSince`: quando o Premium começou.
+- `premiumUntil`: quando o Premium vence. Nulo com plano Premium significa sem vencimento.
+- `premiumSource`: origem do Premium. Valores previstos: `manual`, `payment` e `trial`.
+- `premiumGrantedBy` e `premiumGrantedAt`: quem concedeu o Premium manual e quando.
+
+### 6.3 Regras e unicidades do banco
+
+- E-mail de usuário é único.
+- Fatura é única por cartão e mês: `@@unique([cardId, month])`.
+- Gasto sincronizado do mercado é único por usuário, origem e mês: `@@unique([userId, source, month])`. É isso que impede duplicar o lançamento de mercado a cada sincronização.
+- Pagamento de gasto é único por gasto e mês.
+- Aporte de investimento é único por investimento e mês.
+- Integração de mercado é única por usuário.
+- Código de convite de espaço é único quando existe.
+- Participação em espaço é única por espaço e usuário.
+- Excluir usuário apaga em cascata os dados pessoais ligados a ele, com o cuidado especial dos Espaços descrito na seção de LGPD.
+- Excluir cartão apaga faturas e parcelamentos dele em cascata.
+- Excluir espaço apaga membros, itens, orçamentos, pagamentos, aportes e tarefas dele em cascata.
+- Se o responsável por uma tarefa sair ou a conta dele for excluída, a tarefa fica sem responsável. O campo usa `onDelete: SetNull`.
+
+### 6.4 Valores monetários
+
+Os valores são guardados como `Float` no Prisma. Isso funciona para o estágio atual, mas não é o tipo ideal para dinheiro em sistema financeiro grande, por causa de precisão decimal. A interface formata em reais e os cálculos do mês somam esses valores no navegador. Se o produto crescer, vale avaliar migrar valores para centavos inteiros ou decimal. Essa troca precisa de plano cuidadoso, porque mexe em banco, API, tela e PDF.
+
+### 6.5 Migrations existentes
+
+| Migration | O que trouxe |
+| --- | --- |
+| `20261209000000_init` | Tabelas iniciais do app |
+| `20261209180000_password_reset_tokens` | Recuperação de senha por e-mail |
+| `20261210100000_market_integration` | Integração com o app de mercado |
+| `20261210120000_shared_spaces` | Espaços compartilhados |
+| `20261210160000_admin_premium` | Administração e campos de plano |
+| `20261210170000_user_name` | Nome de exibição do usuário |
+| `20261210180000_terms_acceptance` | Aceite de Termos e Política |
+| `20261213000000_session_version` | Revogação de sessão |
+| `20261213120000_monitoring_samples` | Histórico leve do monitoramento |
+
+## 7. Autenticação, conta e sessão
+
+### 7.1 Cadastro
+
+O cadastro pede nome, e-mail, senha, confirmação de senha e aceite dos Termos de Uso e da Política de Privacidade. O aceite é conferido também no servidor. Ao criar a conta, o app guarda a data do aceite e a versão dos textos.
+
+Regras principais:
+
+- Nome validado em `src/lib/user-name.ts`, com tamanho controlado, espaços normalizados e bloqueio de caracteres perigosos para exibição.
+- E-mail normalizado e único.
+- Senha guardada só como hash bcrypt com custo 10.
+- Cadastro tem limite de tentativas por IP: 5 por hora.
+
+Limite conhecido: ainda não há verificação de e-mail no cadastro. A pessoa pode criar conta com um e-mail que não é dela. Isso está na lista de próximos passos antes de divulgar e cobrar em escala.
+
+### 7.2 Login
+
+O login usa e-mail e senha. A resposta de erro é genérica, sem dizer se o problema foi e-mail inexistente ou senha errada. Quando o e-mail não existe, o servidor ainda roda uma comparação bcrypt com um hash descartável, para o tempo de resposta não entregar se a conta existe.
+
+Limites de tentativas do login:
+
+- 8 senhas erradas por conta e IP em 15 minutos.
+- 25 senhas erradas por IP em 15 minutos.
+- Login certo limpa o contador da conta.
+
+### 7.3 Sessão
+
+A sessão fica num cookie chamado `financas_session`.
+
+Características:
+
+- Cookie `httpOnly`, ou seja, JavaScript da página não lê o cookie.
+- `sameSite: lax`.
+- `secure` em produção, ou seja, só trafega em HTTPS.
+- Validade de 30 dias.
+- Payload assinado com HMAC SHA-256 usando `SESSION_SECRET`.
+- Comparação de assinatura em tempo constante, com `timingSafeEqual`.
+- O payload leva `userId`, versão da sessão e expiração.
+- Em cada rota protegida, o servidor confere a assinatura, a expiração e a versão da sessão no banco.
+
+Em produção, `SESSION_SECRET` é obrigatória. Sem ela, o app falha fechado em vez de usar um valor padrão conhecido do código. Fora de produção, existe um valor de desenvolvimento para rodar localmente.
+
+### 7.4 Revogação de sessão
+
+Trocar a senha, redefinir a senha pelo e-mail ou trocar o e-mail incrementa `sessionVersion` no banco. Com isso, cookies antigos param de valer em todos os aparelhos. Quem fez a troca recebe um cookie novo, já na versão atual, e continua logado no aparelho onde fez a alteração.
+
+Cookies emitidos antes dessa funcionalidade não têm versão no payload. Eles são tratados como versão 0, que é a versão inicial de todo usuário. Por isso ninguém foi deslogado quando a atualização subiu. A revogação passa a valer a partir da próxima troca de senha ou e-mail.
+
+### 7.5 Esqueci minha senha
+
+O fluxo de recuperação funciona assim:
+
+1. A pessoa informa o e-mail na tela de login.
+2. O servidor responde sempre com mensagem genérica, exista a conta ou não.
+3. Se a conta existe e os limites permitem, o servidor cria um token forte, guarda só o hash SHA-256 dele no banco e envia o link por e-mail pelo Resend.
+4. O link vale por 45 minutos e só pode ser usado uma vez.
+5. Um novo pedido invalida links anteriores daquela conta.
+6. Ao redefinir, a senha nova é guardada como hash, o token é marcado como usado e a versão da sessão sobe, derrubando sessões antigas.
+
+Limites do fluxo:
+
+- No máximo 1 pedido a cada 2 minutos por conta.
+- Pedidos por IP têm limite de 10 por hora, mantendo a resposta genérica.
+- Tentativas com token inválido têm limite de 10 por IP em 15 minutos.
+
+Sem `RESEND_API_KEY`, o app não quebra. O pedido é aceito com a mesma resposta genérica, mas o e-mail não é enviado. Sem domínio verificado no Resend e sem `EMAIL_FROM` adequado, o envio pode ficar limitado ao e-mail dono da conta Resend.
+
+### 7.6 Configurações da conta
+
+Nas Configurações, a pessoa pode:
+
+- Alterar o nome de exibição.
+- Alterar o e-mail, informando a senha atual.
+- Alterar a senha, informando a senha atual e a nova senha com confirmação.
+- Gerenciar a opção do app de mercado, reativando o convite se ele foi dispensado.
+- Exportar os próprios dados.
+- Excluir a própria conta.
+- Sair da conta.
+
+Troca de e-mail e troca de senha exigem senha atual e têm limite de 8 senhas erradas em 15 minutos. Exclusão de conta exige senha atual, confirmação digitada `EXCLUIR` e tem limite de 5 senhas erradas em 15 minutos.
+
+Contas antigas sem nome veem um aviso discreto para adicionar o nome. O aviso não bloqueia o uso do app.
+
+## 8. Funcionalidades do aplicativo
+
+As abas principais do app logado são: Balanço, Contas, Cartões, Metas, Investir, Receitas e Espaços. Quem é admin também vê Administração.
+
+### 8.1 Seletor de mês
+
+O app trabalha por mês. A pessoa navega entre meses e vê receitas, contas, faturas, parcelamentos, aportes e vencimentos daquele mês. Na aba Espaços o seletor de mês some, porque o planejamento em grupo não é organizado pelo mês financeiro pessoal.
+
+### 8.2 Balanço
+
+O Balanço é a tela de resumo do mês. Ele mostra:
+
+- Sobra prevista do mês.
+- Quanto entra, quanto sai e quanto a pessoa guarda em investimentos planejados.
+- Percentual da renda comprometido com contas e aportes.
+- Totais de faturas, gastos fixos e gastos variáveis.
+- Quanto já foi pago e quanto falta pagar.
+- Barra de progresso de pagamentos.
+- Próximos vencimentos, com status de atrasado, vence hoje ou falta pouco quando o mês exibido é o mês atual.
+- Card Onde você mais gasta, com ranking de categorias.
+- Botão PDF do mês, para baixar o relatório completo.
+
+A conta principal é:
+
+```text
+Sobra prevista = receitas do mês - faturas e gastos do mês - aportes planejados
+```
+
+O total que sai soma faturas de cartão, gastos fixos e gastos variáveis. Gasto variável conta como já gasto, então entra como pago no resumo e não gera alerta de vencimento. O que falta pagar considera faturas não pagas e gastos fixos ainda não pagos.
+
+### 8.3 Onde você mais gasta
+
+Esse card soma os gastos por categoria. Gastos fixos e variáveis entram nas suas categorias. Faturas de cartão entram numa categoria própria chamada Cartões. O ranking mostra as maiores categorias com valor, percentual e barra proporcional. Quando há muitas categorias, as menores são agrupadas em Demais categorias.
+
+Categorias padrão de gasto:
+
+- Contas da casa
+- Mercado
+- Transporte
+- Saúde
+- Lazer
+- Educação
+- Assinaturas
+- Outros
+
+Categorias já usadas pela pessoa podem continuar aparecendo na edição, mesmo fora da lista padrão.
+
+### 8.4 Receitas
+
+A aba Receitas cadastra o dinheiro que entra:
+
+- Nome, como salário ou renda extra.
+- Valor.
+- Dia do mês em que recebe.
+- Recorrente todo mês ou só naquele mês.
+- Edição e exclusão pelo menu de três pontos ou tocando no item.
+
+Receita recorrente ativa entra em todos os meses. Receita de um mês só entra naquele mês. O total de receitas do mês alimenta o Balanço.
+
+### 8.5 Contas fixas
+
+Na aba Contas, a subaba Fixas reúne contas que se repetem todo mês, como aluguel, energia e internet.
+
+Cada conta fixa tem nome, valor, categoria e dia de vencimento opcional. A pessoa marca como paga naquele mês. O pagamento é registrado por mês, então pagar dezembro não marca janeiro como pago. A tela mostra total, pago e falta das fixas. No desktop há também um painel de progresso de pagamento.
+
+### 8.6 Gastos variáveis
+
+Na aba Contas, a subaba Variáveis reúne gastos do dia a dia daquele mês, como pão, carne, mercado e outros gastos já feitos.
+
+Cada gasto variável tem nome, valor e categoria. Ele não tem vencimento e não precisa marcar como pago, porque representa dinheiro já gasto. Mesmo assim ele entra no Balanço junto com as fixas. A tela mostra o total dos variáveis.
+
+Ao editar um gasto, a pessoa pode trocar o tipo entre fixo e variável. A troca usa o mês que está sendo exibido quando o gasto passa a ser variável.
+
+### 8.7 Cartões
+
+A aba Cartões cadastra cartões de crédito com visual de cartão:
+
+- Nome do cartão.
+- Banco.
+- Cor do cartão, com paleta e cor personalizada.
+- Dia de vencimento.
+- Dia de fechamento opcional.
+- Limite opcional.
+- Valor informado da fatura do mês.
+- Parcelamentos do mês somados à fatura.
+- Selo de fatura em aberto ou fatura paga.
+- Barra de uso do limite quando o limite foi informado, com percentual e valor disponível.
+- Edição e exclusão pelo menu de três pontos.
+- Prévia do cartão durante a edição.
+
+O MyFinzy não guarda número do cartão. Nome, banco, cor, datas e limite são apenas informações digitadas pela pessoa para organizar a fatura.
+
+### 8.8 Faturas
+
+A fatura de um cartão num mês é a soma de duas partes:
+
+```text
+Total da fatura no mês = valor informado da fatura + parcelas que caem naquele mês
+```
+
+O valor informado serve para a parte da fatura fora dos parcelamentos cadastrados. A pessoa pode atualizar esse valor e marcar a fatura como paga ou voltar para em aberto. Fatura paga entra no total pago do Balanço. Fatura em aberto com valor maior que zero aparece em Próximos vencimentos pelo dia de vencimento do cartão.
+
+### 8.9 Parcelamentos
+
+Cada parcelamento tem nome, valor total, quantidade de parcelas e mês inicial. O app distribui o valor total dividido pela quantidade de parcelas nos meses correspondentes. Na tela do cartão, a parcela do mês aparece com progresso, como parcela atual dentro do total. Parcelamento pode ser excluído. O limite de validação atual aceita até 360 parcelas.
+
+### 8.10 Metas
+
+A aba Metas acompanha objetivos de economia:
+
+- Nome da meta.
+- Valor alvo.
+- Valor já guardado.
+- Prazo opcional em mês.
+- Barra de progresso.
+- Quanto falta.
+- Quanto guardar por mês para atingir o alvo até o prazo, quando há prazo.
+- Ajuste do valor guardado.
+- Exclusão da meta.
+
+Meta é acompanhamento. Guardar dinheiro numa meta não movimenta conta bancária e não entra como saída automática do Balanço. Quem entra no cálculo da sobra é o aporte planejado da aba Investir.
+
+### 8.11 Investir
+
+A aba Investir acompanha reservas e investimentos informados manualmente, como caixinha, cofrinho ou outra reserva:
+
+- Nome da reserva.
+- Banco ou instituição, em texto livre.
+- Saldo atual informado.
+- Aporte mensal planejado.
+- Mês de início.
+- Marcar o aporte do mês como guardado.
+- Ajustes de saldo e aportes avulsos ou retiradas, conforme a ação de ajuste.
+- Resumo de previsto no mês e guardado no mês.
+- Progresso do aporte mensal.
+
+O aporte planejado é descontado da sobra prevista no Balanço. O saldo é manual. O MyFinzy não consulta banco, corretora nem rendimento em tempo real.
+
+### 8.12 Alertas de vencimento
+
+O app mostra vencimentos próximos no Balanço. Entram na lista faturas de cartão em aberto e contas fixas não pagas com dia de vencimento. No mês atual, o status pode ser atrasado, vence hoje ou falta pouco, quando faltam até 3 dias. Em outros meses, a lista é só informativa, sem status de urgência.
+
+Hoje não há notificação push nem lembrete fora do app. O alerta aparece quando a pessoa abre o MyFinzy.
+
+## 9. Landing page e página de planos
+
+### 9.1 Landing page
+
+A landing page fica em `src/app/landing/page.tsx` e abre em `myfinzy.com.br`. Ela apresenta o produto com visual premium em tema escuro no topo, identidade laranja e verde azulado, navbar em pílula, imagens reais das telas, benefícios, funcionalidades, como funciona, integração com o mercado, Espaços, privacidade e LGPD, perguntas frequentes e chamada final.
+
+Ela também tem botão flutuante de voltar ao topo, compartilhado com a página de planos pelo componente `src/components/BackToTop.tsx`. O botão aparece depois que a pessoa rola a página e volta ao início com rolagem suave. Quem prefere menos movimento no aparelho sobe direto.
+
+A landing não deve prometer o que o app ainda não faz. Em especial, pagamento de Premium dentro do app ainda é próximo passo, mesmo com a página de planos publicada.
+
+### 9.2 Página de planos
+
+A página de planos fica em `src/app/planos/page.tsx` e abre em `myfinzy.com.br/planos`. Ela apresenta:
+
+- Plano Grátis por R$ 0.
+- Plano Premium mensal por R$ 9,90 por mês.
+- Plano Premium anual por R$ 79,90 por ano, equivalente a R$ 6,66 por mês, com economia de 33 por cento em relação ao mensal.
+- Teste de 7 dias grátis, sem cartão, como proposta comercial apresentada na página.
+- Tabela de comparação entre Grátis e Premium.
+- Destaques do Premium.
+- Garantias de privacidade e de que nada é apagado se o Premium acabar.
+- Perguntas frequentes dos planos.
+- Aviso de que quem entra num espaço por convite nunca paga.
+
+Divisão apresentada na página:
+
+| Recurso | Grátis | Premium |
+| --- | --- | --- |
+| Balanço do mês | Sim | Sim |
+| Receitas | Sim | Sim |
+| Contas fixas e variáveis manuais | Sim | Sim |
+| Cartões, faturas e parcelamentos | Sim | Sim |
+| Alertas de vencimento | Sim | Sim |
+| Onde você mais gasta | Sim | Sim |
+| Metas de economia | 1 meta | Ilimitadas |
+| Espaços compartilhados | 1 espaço | Ilimitados |
+| App de mercado conectado | Não | Sim |
+| Investimentos | Não | Sim |
+| PDF completo do mês | Não | Sim |
+| Histórico e evolução de gastos | Não | Sim |
+
+Importante: essa divisão é a proposta comercial publicada. Hoje, no código, todos os módulos continuam liberados para todo mundo. Ainda não há bloqueio de funcionalidade por plano nem cobrança automática. A base de plano existe para essa etapa ser ligada depois sem reescrever o app.
+
+## 10. Administração e planos Free e Premium
+
+### 10.1 Área de Administração
+
+Quem é admin vê uma área separada chamada Administração. No desktop ela aparece no menu lateral. No mobile aparece como ícone de escudo no topo.
+
+A Administração mostra somente dados de administração:
+
+- Total de usuários.
+- Total Premium e percentual.
+- Total Free.
+- Premium que vencem em 30 dias.
+- Busca por nome ou e-mail.
+- Filtro Todos, Premium e Free.
+- Lista enxuta de usuários com nome, e-mail, selo de plano, selo de admin quando aplicável e vencimento quando existe.
+- Botão Detalhar para ver cadastro, plano, origem do Premium, início, vencimento, quem concedeu e quando.
+- Ação Tornar Premium manualmente, com duração de 30 dias, 90 dias, 1 ano ou sem vencimento.
+- Ação Alterar duração para quem já é Premium.
+- Ação Voltar para Free, com confirmação no próprio app.
+
+As finanças de ninguém aparecem na Administração. A API de admin lê e devolve somente dados de usuário e plano.
+
+A Administração tem duas abas: Usuários, descrita acima, e Monitoramento.
+
+### 10.2 Aba de Monitoramento
+
+A aba de Monitoramento é visível somente para admin e mostra a saúde do aplicativo com medições reais feitas no servidor ao abrir a aba ou tocar em Atualizar:
+
+- Saúde geral com leitura clara: Saudável, Atenção ou Lento, com a parte mais demorada destacada como gargalo.
+- Tempos medidos de verificação de admin, consulta simples ao banco de dados e contagens de usuários, espaços compartilhados e registros do app. Cada medição tem barra e selo Rápido, Atenção ou Lento. Até 500 ms é rápido, até 1,5 segundo é atenção e acima disso é lento.
+- Contadores de usuários, espaços, membros e registros gerais. Nenhuma finança de ninguém é lida.
+- Histórico leve na tabela `MonitoringSample`: no máximo uma medição por minuto quando a aba é aberta, com retenção de 14 dias e limpeza automática. A tela mostra banco médio, pior medição, quantidade de engasgos e as últimas medições com data e hora.
+- Informações do servidor: versão do app, ambiente, região, publicação atual, versão do Node, tempo da instância no ar e memória.
+- Limites honestos do plano gratuito: uso de processador, tráfego em tempo real e erros de outros usuários aparecem como não disponíveis, e a tela avisa que a instância pode reiniciar sozinha. Nenhum número é inventado.
+
+### 10.3 Regra única de Premium
+
+A decisão de quem é Premium fica centralizada em `src/lib/plan.ts`, na função `isPremium`.
+
+A regra é:
+
+- Se o plano não for `premium`, não é Premium.
+- Se o plano for `premium` e não houver vencimento, é Premium sem vencimento.
+- Se houver vencimento, é Premium somente enquanto o vencimento estiver no futuro.
+
+Os status possíveis são Free, Premium ativo, Premium sem vencimento e Premium vencido.
+
+Quando o gateway de pagamento entrar, ele deve gravar os mesmos campos do usuário: plano, início, vencimento e origem. O restante do app pergunta para `isPremium` e não precisa mudar de regra.
+
+### 10.4 Como alguém vira admin
+
+Existem caminhos previstos no código:
+
+- Campo `isAdmin` verdadeiro no banco.
+- E-mail listado em variáveis de administração, conforme configuração do ambiente.
+- Bootstrap do admin padrão por variáveis de ambiente.
+- Reconhecimento da conta proprietária por hash do e-mail normalizado, sem guardar o e-mail em texto claro no código.
+
+O bootstrap funciona assim: se a conta do admin padrão ainda não existir, ela pode ser criada como admin com a senha inicial configurada no ambiente, guardada só como hash, e Premium sem vencimento. Se a conta já existir, ela é apenas promovida e a senha atual nunca é alterada. Depois do primeiro acesso, a senha inicial deve ser removida do ambiente.
+
+Recomendação registrada na análise de segurança: quando o Premium pago existir, aposentar o bootstrap por e-mail e deixar somente a flag `isAdmin` no banco como fonte de verdade. Isso evita que um e-mail registrado no futuro receba admin automaticamente.
+
+## 11. Integração com o app de mercado
+
+O app de mercado é um projeto separado, em `market.myfinzy.com.br`. Ele serve para montar a lista de compras no celular, dentro do mercado, com itens, quantidades, preços, total e orçamento. A integração com o MyFinzy é opcional.
+
+### 11.1 Como conectar
+
+1. No app de mercado, a pessoa abre a lista, entra no menu e usa Conectar ao MyFinzy.
+2. O app de mercado gera um código de integração daquela lista.
+3. No MyFinzy, a pessoa vai em Contas, subaba Variáveis, e cola o código no card do app de mercado.
+4. O MyFinzy busca o total da lista e cria um gasto variável chamado Mercado no mês atual.
+5. Ao abrir o MyFinzy, a sincronização roda de novo. Também há botão de atualizar manualmente.
+6. Se o total mudar, o mesmo lançamento do mês é atualizado. Não duplica.
+7. Se o total zerar, o lançamento sincronizado daquele mês é removido.
+8. Num novo mês, um novo lançamento é criado, preservando o histórico dos meses anteriores.
+
+### 11.2 O que a integração não faz
+
+- Não altera gastos manuais.
+- Não importa item por item para dentro do MyFinzy. Importa o total da lista.
+- Não obriga ninguém a usar o app de mercado.
+- Desconectar no MyFinzy mantém o lançamento daquele mês e para as sincronizações futuras.
+- Quem não tem interesse pode dispensar o convite. O card some para aquela conta e pode ser reativado nas Configurações.
+
+### 11.3 Segurança da integração
+
+- O código colado pela pessoa fica criptografado no banco com AES-256-GCM.
+- A chave da integração é separada da chave de sessão. Se houver chave própria configurada, ela é usada. Se não houver, a chave é derivada da sessão com rótulo próprio.
+- Formatos antigos de código guardado continuam sendo lidos, para ninguém precisar reconectar por causa da troca de chave.
+- O token nunca é devolvido para a tela nem entra na exportação de dados.
+- A chamada ao app de mercado tem tempo limite de 8 segundos.
+- O endpoint do app de mercado devolve somente nome da lista, quantidade de itens e total em centavos para quem apresenta o código válido.
+
+Limite conhecido: o código de integração funciona como credencial ao portador. Quem tiver o código pode conectar aquela lista na própria conta e ver nome e total. Desconectar no MyFinzy não revoga o código no app de mercado. Para revogar de verdade, o código precisa ser revogado ou gerado de novo no app de mercado.
+
+## 12. Espaços compartilhados
+
+Espaços são uma área de planejamento em grupo. Servem para casal, família, amigos ou qualquer grupo planejando casamento, viagem, reforma, festa ou outro objetivo.
+
+Regra de produto mais importante: Espaços não interferem no Balanço, não misturam com contas e cartões e não expõem as finanças pessoais de ninguém. Participante vê somente os dados daquele espaço.
+
+### 12.1 Criar e entrar
+
+- Qualquer usuário logado pode criar um espaço com nome, como Nosso Casamento.
+- Ao criar, o sistema gera um código de convite no formato `ABCD-1234`.
+- Outra pessoa entra com Entrar com código, já logada na própria conta.
+- Quem entra por convite participa de graça, mesmo se o dono for Premium no futuro.
+- O dono pode copiar o código, gerar um novo código, revogar o convite, renomear o espaço, remover participantes e excluir o espaço.
+- Quem entrou como participante pode sair do espaço.
+- O dono não sai como participante comum. Ele exclui o espaço ou remove os participantes.
+
+### 12.2 Abas do espaço
+
+Cada espaço abre com quatro abas:
+
+| Aba | O que mostra |
+| --- | --- |
+| Resumo | Pretendido, guardado, falta, progresso, data alvo, indicadores, itens em destaque e próximas tarefas |
+| Itens | Itens do planejamento, orçamentos, escolha de fornecedor e pagamentos parciais |
+| Poupança | Quanto cada pessoa guardou, histórico de aportes e botão Guardar |
+| Tarefas | Tarefas com responsável, prazo e marcação de feita |
+
+### 12.3 Itens, orçamentos e pagamentos
+
+Cada item tem nome, valor médio pretendido e status: pesquisando, decidido ou pago.
+
+Para cada item, o grupo pode cadastrar orçamentos de fornecedores com nome e valor. Os orçamentos aparecem ordenados e podem ser comparados com o valor pretendido. Um orçamento pode ser escolhido. Quando existe orçamento escolhido, ele passa a ser o valor considerado no total pretendido daquele item. Sem orçamento escolhido, vale o valor pretendido digitado.
+
+Cada item também aceita pagamentos parciais, como entrada e parcelas. O app mostra quanto já foi pago, quanto falta e a barra de progresso. Ao quitar o valor do item, o status vira pago. Se um pagamento for excluído ou o valor escolhido aumentar, o status pode voltar a não quitado.
+
+### 12.4 Poupança do espaço
+
+Na poupança, cada participante registra quanto guardou, com observação opcional. O app mostra total guardado, total por pessoa e histórico de aportes. A pessoa pode excluir o próprio aporte. O dono do espaço pode excluir aporte de participante.
+
+### 12.5 Data alvo
+
+O espaço pode ter uma data alvo, como o dia do casamento. Com ela, o Resumo mostra contagem regressiva e quanto falta guardar por mês e por pessoa para atingir o total pretendido até aquela data.
+
+### 12.6 Tarefas
+
+Cada tarefa tem título, responsável opcional entre os participantes e prazo opcional. A pessoa marca como feita ou volta para pendente. Tarefa vencida ganha destaque. O Resumo mostra próximas tarefas e o contador de tarefas feitas.
+
+### 12.7 Permissões nos Espaços
+
+- Somente membros leem os dados do espaço.
+- Somente o dono renomeia, gera ou revoga código, remove participantes e exclui o espaço.
+- Código de convite só é devolvido para o dono.
+- Aporte só pode ser excluído por quem fez o aporte ou pelo dono.
+- Pagamento de item só pode ser excluído por quem registrou ou pelo dono.
+- Entrada por código tem limite de tentativas: 10 códigos errados por usuário e 20 por IP em 15 minutos. Entrar com código certo limpa o contador do usuário.
+
+Limites conhecidos dos Espaços:
+
+- O código de convite é curto e não expira sozinho. Quem foi removido pode voltar com o mesmo código se o dono não gerar outro.
+- A API dos Espaços ainda devolve e-mail dos participantes em alguns pontos, mesmo já existindo nome de exibição. A exportação de dados já faz o certo e usa somente nomes. Esconder e-mails na tela é melhoria planejada.
+
+## 13. PDF do mês
+
+O botão PDF do mês, no Balanço, gera um relatório completo e colorido do mês selecionado. A geração acontece no próprio aparelho, com jsPDF, usando os dados já carregados da pessoa logada.
+
+O PDF inclui, conforme os dados do mês:
+
+- Cabeçalho com a identidade do MyFinzy e o mês.
+- Caixas de entra, sai, você guarda e sobra.
+- Resumo detalhado do mês.
+- Receitas.
+- Gastos com categoria, tipo, vencimento e status.
+- Cartões com cor, fatura informada e parcelamentos.
+- Metas com progresso e valor mensal necessário.
+- Investimentos e aportes.
+- Vencimentos do mês.
+- Rodapé com número de página.
+- Quebra de página automática quando o conteúdo passa de uma página.
+
+O PDF é um arquivo baixado pela pessoa. Ele não é enviado para servidor de terceiros pelo app.
+
+## 14. PWA, temas, mobile e desktop
+
+### 14.1 PWA
+
+O MyFinzy pode ser instalado na tela inicial do celular como aplicativo. O manifest fica em `public/manifest.webmanifest`, com nome MyFinzy, exibição standalone, idioma pt-BR, cor de tema laranja e ícones próprios.
+
+No mobile, quando o navegador permite, aparece o card Instalar o MyFinzy. Se o convite nativo de instalação não estiver disponível, o app mostra orientação para instalar pelo menu do navegador ou, no Safari do iPhone, por Compartilhar e Adicionar à Tela de Início.
+
+O service worker fica em `public/sw.js`. Ele não cacheia APIs nem arquivos internos do Next. Para outras requisições GET, tenta a rede primeiro e usa cache somente como reserva se a rede falhar. Na prática, o app instalado continua precisando de internet para carregar e salvar dados.
+
+### 14.2 Temas
+
+O app tem tema claro e tema escuro. Na primeira abertura, ele respeita a preferência do aparelho. Depois, a escolha da pessoa fica guardada no navegador e é reaplicada nas próximas aberturas. A troca de tema fica no topo no mobile e no menu lateral no desktop.
+
+A identidade visual usa fundo quente no claro, fundo escuro no tema noturno, laranja como cor principal e verde azulado para valores positivos, pagos e confirmações. Títulos, valores e botões usam a fonte Sora.
+
+### 14.3 Mobile
+
+No celular, a navegação principal fica na parte inferior, com as sete abas do app. Administração, tema e configurações ficam em botões no topo para quem tem acesso. O seletor de mês fica visível nas abas financeiras. Modais são centralizados, com espaço seguro na parte inferior para não brigar com a barra de navegação do aparelho.
+
+### 14.4 Desktop
+
+No computador, o app usa menu lateral fixo, conteúdo mais largo e grades com mais colunas. Balanço, Contas, Cartões, Metas, Investir e Receitas ganham painéis e cartões maiores. O card de instalação do PWA não aparece no desktop, porque instalar faz sentido no celular.
+
+A regra de produto é manter mobile e desktop completos. Mudança de funcionalidade deve funcionar nos dois, salvo quando a própria funcionalidade for só de celular, como instalar o app.
+
+## 15. Rotas de API
+
+Todas as rotas abaixo ficam sob `/api`. Respostas de API têm `Cache-Control: no-store`. Erro interno devolve mensagem genérica para a tela e guarda o detalhe somente no log do servidor.
+
+### 15.1 Autenticação e conta
+
+| Rota | Método | O que faz | Acesso |
+| --- | --- | --- | --- |
+| `/api/auth/register` | POST | Cria conta com nome, e-mail, senha e aceite legal | Público, com limite por IP |
+| `/api/auth/login` | POST | Entra com e-mail e senha e cria a sessão | Público, com limite de tentativas |
+| `/api/auth/logout` | POST | Limpa o cookie de sessão | Logado ou não, apenas limpa |
+| `/api/auth/status` | GET | Diz quem está logado, nome, e-mail, admin e Premium | Sessão válida ou resposta de deslogado |
+| `/api/auth/settings` | POST | Altera nome, e-mail ou senha conforme a ação enviada | Logado |
+| `/api/auth/forgot-password` | POST | Pede link de recuperação de senha | Público, resposta genérica |
+| `/api/auth/reset-password` | POST | Redefine a senha com token válido | Token de recuperação |
+| `/api/account/export` | GET | Baixa os dados da própria conta em JSON | Logado |
+| `/api/account/delete` | POST | Exclui a própria conta com senha e confirmação digitada | Logado |
+
+Ações de `/api/auth/settings`:
+
+| Ação | O que faz |
+| --- | --- |
+| `changeName` | Altera o nome de exibição |
+| `changeEmail` | Altera o e-mail exigindo a senha atual e revoga sessões antigas |
+| `changePassword` | Altera a senha exigindo a senha atual e revoga sessões antigas |
+
+### 15.2 Dados e itens financeiros
+
+| Rota | Método | O que faz | Acesso |
+| --- | --- | --- | --- |
+| `/api/data` | GET | Devolve receitas, cartões, gastos, metas e investimentos do usuário | Logado |
+| `/api/items` | POST | Cria ou altera item financeiro conforme o campo `type` | Logado |
+| `/api/items` | DELETE | Exclui item financeiro conforme o campo `type` e o `id` | Logado |
+
+Tipos aceitos em `/api/items`:
+
+| Tipo | O que faz |
+| --- | --- |
+| `income` | Cria receita |
+| `updateIncome` | Edita receita |
+| `expense` | Cria gasto fixo ou variável |
+| `updateExpense` | Edita gasto e pode trocar fixo e variável |
+| `toggleExpensePaid` | Marca ou desmarca gasto fixo como pago no mês |
+| `card` | Cria cartão |
+| `updateCard` | Edita nome, banco, datas, limite e cor do cartão |
+| `bill` | Informa ou atualiza o valor da fatura do mês |
+| `toggleBillPaid` | Marca ou desmarca fatura como paga |
+| `installment` | Cria parcelamento no cartão |
+| `goal` | Cria meta |
+| `adjustGoal` | Ajusta valor guardado da meta |
+| `investment` | Cria investimento ou reserva |
+| `toggleContribution` | Marca ou desmarca aporte do mês como guardado |
+| `adjustInvestment` | Ajusta saldo, aporte ou retirada do investimento |
+
+Toda escrita confere se o item pertence ao usuário logado. Editar ou excluir item de outra pessoa não funciona pela API.
+
+### 15.3 Integração com o mercado
+
+| Rota | Método | O que faz | Acesso |
+| --- | --- | --- | --- |
+| `/api/integration/market` | GET | Devolve estado da conexão, sem expor o código | Logado |
+| `/api/integration/market` | POST | Conecta, sincroniza, desconecta, dispensa ou reativa o convite | Logado |
+
+Ações de `/api/integration/market`:
+
+| Ação | O que faz |
+| --- | --- |
+| `connect` | Recebe o código, valida no app de mercado, guarda criptografado e sincroniza |
+| `sync` | Busca o total atual e atualiza o gasto Mercado do mês |
+| `disconnect` | Remove a conexão e mantém o lançamento do mês |
+| `dismiss` | Oculta o convite de conexão para aquela conta |
+| `undismiss` | Reativa o convite de conexão |
+
+### 15.4 Espaços
+
+| Rota | Método | O que faz | Acesso |
+| --- | --- | --- | --- |
+| `/api/spaces` | GET | Lista espaços dos quais a pessoa participa, com itens, membros, aportes e tarefas | Logado |
+| `/api/spaces` | POST | Executa uma ação de espaço conforme o campo `action` | Logado e participante, quando aplicável |
+
+Ações de `/api/spaces`:
+
+| Ação | O que faz |
+| --- | --- |
+| `createSpace` | Cria espaço e código de convite |
+| `joinSpace` | Entra num espaço pelo código |
+| `renameSpace` | Renomeia o espaço, somente dono |
+| `regenerateCode` | Gera novo código de convite, somente dono |
+| `revokeCode` | Revoga o código de convite, somente dono |
+| `removeMember` | Remove participante, somente dono |
+| `leaveSpace` | Sai do espaço |
+| `deleteSpace` | Exclui o espaço, somente dono |
+| `createItem` | Cria item do planejamento |
+| `updateItem` | Edita item e status |
+| `deleteItem` | Exclui item |
+| `createQuote` | Cadastra orçamento de fornecedor |
+| `chooseQuote` | Escolhe ou desescolhe orçamento |
+| `deleteQuote` | Exclui orçamento |
+| `createContribution` | Registra aporte na poupança do espaço |
+| `deleteContribution` | Exclui aporte, próprio ou pelo dono |
+| `setTargetDate` | Define ou limpa a data alvo |
+| `createTask` | Cria tarefa |
+| `updateTask` | Edita tarefa, responsável e prazo |
+| `toggleTask` | Marca tarefa como feita ou pendente |
+| `deleteTask` | Exclui tarefa |
+| `createItemPayment` | Registra pagamento parcial de item |
+| `deleteItemPayment` | Exclui pagamento, próprio ou pelo dono |
+
+### 15.5 Administração
+
+| Rota | Método | O que faz | Acesso |
+| --- | --- | --- | --- |
+| `/api/admin/users` | GET | Lista usuários e dados de plano | Somente admin |
+| `/api/admin/users` | POST | Concede, altera duração ou revoga Premium manual | Somente admin |
+| `/api/admin/monitoring` | GET | Mede saúde do app e devolve tempos, contadores, histórico leve e dados do servidor | Somente admin |
+
+Ações de `/api/admin/users`:
+
+| Ação | O que faz |
+| --- | --- |
+| `grantPremium` | Torna o usuário Premium manual pela duração escolhida |
+| `revokePremium` | Volta o usuário para Free sem apagar dados da conta |
+
+## 16. Segurança
+
+Esta seção resume as proteções que existem hoje no código. Ela não substitui uma auditoria externa, mas registra o estado real depois do pacote de segurança publicado em dezembro de 2026.
+
+### 16.1 Isolamento por usuário
+
+- Rotas protegidas pegam o usuário da sessão validada no servidor.
+- Consultas de finanças pessoais filtram pelo `userId` da sessão.
+- Edição e exclusão conferem dono do item antes de alterar.
+- Espaços conferem participação em leitura e escrita.
+- Ações de dono de espaço conferem `ownerId`.
+- Administração confere admin no servidor em leitura e escrita.
+- Admin não acessa finanças de ninguém pela área de Administração.
+
+### 16.2 Senhas e sessão
+
+- Senha guardada somente como hash bcrypt com custo 10.
+- Cookie de sessão `httpOnly`, `sameSite: lax` e `secure` em produção.
+- Assinatura HMAC SHA-256 com comparação em tempo constante.
+- `SESSION_SECRET` obrigatória em produção, com falha fechada se faltar.
+- Sessão de 30 dias com revogação por versão ao trocar senha ou e-mail.
+- Login com tempo de resposta parecido exista a conta ou não.
+- Recuperação de senha com token forte, somente hash no banco, validade de 45 minutos e uso único.
+
+### 16.3 Limite de tentativas
+
+O limite de tentativas fica em `src/lib/rate-limit.ts`. Quando o limite é atingido, a API responde com status 429, cabeçalho `Retry-After` e a mensagem única: Muitas tentativas. Aguarde alguns minutos e tente de novo. A mensagem não revela se a conta existe nem qual limite foi atingido.
+
+| Ponto protegido | Limite atual |
+| --- | --- |
+| Login | 8 senhas erradas por conta e IP em 15 minutos, e 25 por IP em 15 minutos |
+| Cadastro | 5 tentativas por IP por hora |
+| Código de convite de Espaço | 10 códigos errados por usuário e 20 por IP em 15 minutos |
+| Troca de e-mail ou senha | 8 senhas atuais erradas em 15 minutos |
+| Exclusão de conta | 5 senhas erradas em 15 minutos |
+| Pedido de recuperação | 1 a cada 2 minutos por conta e 10 por IP por hora |
+| Token de recuperação inválido | 10 por IP em 15 minutos |
+
+Limite conhecido: o contador fica em memória, por instância do servidor. Na Vercel, cada instância tem seu contador, então o limite real pode ser um pouco maior quando há várias instâncias ativas. Mesmo assim, ele corta força bruta simples. Se o app crescer, o próximo passo é contador compartilhado em banco ou Redis, mantendo a mesma interface interna.
+
+### 16.4 Cabeçalhos e cache
+
+O `next.config.js` aplica cabeçalhos de segurança em todas as respostas:
+
+- `X-Content-Type-Options: nosniff`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- `X-Frame-Options: SAMEORIGIN`
+- `Content-Security-Policy: frame-ancestors 'self'`
+- `Permissions-Policy` desligando câmera, microfone e geolocalização no MyFinzy
+
+Nas APIs, aplica `Cache-Control: no-store`, para dado financeiro e de conta não ficar guardado em cache de navegador ou proxy.
+
+Ainda não há CSP completa. A decisão atual foi não arriscar quebrar scripts e estilos do Next, o PDF ou o PWA. A CSP atual protege contra o app ser embutido em site de terceiros. CSP completa é melhoria futura, com teste cuidadoso.
+
+### 16.5 Validação e erros
+
+- Entradas têm limites básicos de tamanho e valor nas rotas sensíveis e financeiras.
+- Dias do mês são validados entre 1 e 31 quando aplicável.
+- Parcelas têm teto de 360.
+- Mês segue o formato `AAAA-MM` onde a rota valida esse campo.
+- Senha nova tem tamanho máximo controlado.
+- E-mail tem tamanho máximo controlado.
+- Nome de exibição é validado e normalizado.
+- Consultas usam Prisma parametrizado. Não há SQL cru montado com texto do usuário.
+- A interface usa React, que escapa texto por padrão. Não há uso de HTML cru inserido a partir de texto do usuário nas telas principais.
+- Erro interno devolve mensagem genérica para a pessoa e detalhe somente no log do servidor.
+
+### 16.6 Token do mercado
+
+O código de integração do mercado fica criptografado com AES-256-GCM e chave separada da sessão. Ele não aparece na tela, não volta nas respostas da API e não entra na exportação de dados.
+
+### 16.7 Pontos de atenção que continuam abertos
+
+- Verificação de e-mail no cadastro e na troca de e-mail.
+- Aposentar bootstrap de admin por e-mail quando o Premium pago existir.
+- Código de convite de Espaço mais longo, com expiração.
+- Esconder e-mails de participantes nos Espaços, usando somente nome de exibição.
+- Contador de limite de tentativas compartilhado entre instâncias.
+- CSP completa, com teste de Next, PDF e PWA.
+- Trilha de auditoria administrativa completa quando houver pagamento real.
+- Atualização de dependências e auditoria de pacotes fora do ambiente atual de desenvolvimento.
+- Definir a URL pública do app no ambiente de produção para o link de recuperação nascer sempre no domínio certo.
+
+## 17. Privacidade e LGPD
+
+O MyFinzy tem Política de Privacidade em `/privacidade` e Termos de Uso em `/termos`. As duas páginas usam a mesma moldura visual das páginas públicas e destacam que o app não pede CPF, identidade ou dados bancários.
+
+A versão legal registrada no código é `2026-12-10`, exibida como 10 de dezembro de 2026. O contato de privacidade padrão é o endereço configurado no código ou na variável pública correspondente. Antes de divulgar em escala, esse endereço precisa receber e-mail de verdade, com caixa criada ou troca por um endereço que já funcione.
+
+### 17.1 Cadastro e aceite
+
+No cadastro, a pessoa aceita os Termos e a Política. O servidor exige o aceite e guarda data e versão. Contas criadas antes dessa funcionalidade podem não ter aceite registrado.
+
+### 17.2 Exportar meus dados
+
+Em Configurações, na área de privacidade, a pessoa baixa um JSON com os próprios dados. A exportação inclui perfil, receitas, gastos, cartões cadastrados, metas, investimentos, estado da integração de mercado sem o código, e espaços dos quais participa com participantes identificados por nome.
+
+A exportação não inclui:
+
+- Senha nem hash de senha.
+- Código de integração do mercado.
+- E-mails de terceiros dos Espaços.
+- Número de cartão, porque o app não guarda esse dado.
+
+### 17.3 Excluir minha conta
+
+A exclusão pede senha atual e confirmação digitada `EXCLUIR`. Ela é irreversível e limpa a sessão.
+
+Regras dos Espaços na exclusão:
+
+- Espaço só da pessoa é excluído junto com a conta.
+- Espaço da pessoa com outros participantes passa a administração para o participante mais antigo, para o grupo não perder o planejamento.
+- Em espaços de outras pessoas, a pessoa sai, os aportes e pagamentos dela são removidos e as tarefas dela ficam sem responsável.
+
+### 17.4 Fornecedores que processam dados
+
+Pela arquitetura atual, dados do MyFinzy passam por fornecedores de infraestrutura:
+
+- Vercel, para hospedagem e execução do app.
+- Neon, para banco de dados PostgreSQL em produção.
+- Resend, para envio do e-mail de recuperação de senha.
+- App de mercado, somente quando a pessoa conecta a lista, para buscar nome da lista e total.
+
+Os textos legais são um modelo em português claro para revisão do responsável pelo produto. Eles não substituem revisão de advogado ou encarregado de proteção de dados antes de cobrar e divulgar em escala.
+
+## 18. Variáveis de ambiente
+
+Esta seção lista somente nomes e finalidade. Valores reais ficam no ambiente da Vercel ou no arquivo local de desenvolvimento e nunca devem entrar no código, em documentação, em print ou em conversa.
+
+| Variável | Obrigatória | Para que serve |
+| --- | --- | --- |
+| `DATABASE_URL` | Sim | Conexão PostgreSQL usada pelo app. Em produção, é a conexão pooled do Neon |
+| `DATABASE_URL_UNPOOLED` | Sim em produção | Conexão direta usada pelas migrations do Prisma |
+| `SESSION_SECRET` | Sim em produção | Assina o cookie de sessão e serve de base para derivar a chave do mercado quando não há chave própria |
+| `RESEND_API_KEY` | Para enviar e-mail | Chave do Resend para recuperação de senha |
+| `EMAIL_FROM` | Recomendada | Remetente verificado do e-mail de recuperação |
+| `APP_URL` | Recomendada | URL pública do app para montar o link de recuperação |
+| `MARKET_TOKEN_SECRET` | Não | Chave própria da integração com o app de mercado |
+| `LISTA_COMPRAS_URL` | Não | Endereço do app de mercado. Sem ela, o app usa o endereço oficial padrão |
+| `ADMIN_EMAIL` | Para bootstrap admin | E-mail do administrador padrão |
+| `ADMIN_INITIAL_PASSWORD` | Só na criação do admin | Senha inicial usada somente para criar a conta admin. Deve ser removida depois do primeiro acesso |
+| `ADMIN_EMAILS` | Não | Administradores adicionais, separados por vírgula |
+| `NEXT_PUBLIC_PRIVACY_EMAIL` | Não | E-mail público de contato de privacidade exibido nos textos legais |
+
+Cuidados:
+
+- Trocar `SESSION_SECRET` desloga todo mundo e pode afetar a leitura de códigos do mercado guardados sem chave própria. Não troque sem plano.
+- Se definir `MARKET_TOKEN_SECRET` depois de já haver códigos guardados, a leitura tenta as chaves conhecidas para ninguém precisar reconectar.
+- Nunca coloque senha, chave ou token no código.
+- Nunca suba arquivo de ambiente real para o GitHub.
+
+## 19. Como rodar localmente
+
+Pré-requisitos:
+
+- Node.js 18 ou mais novo.
+- Docker, para subir o banco local.
+- Git, se for clonar o repositório.
+
+Passo a passo:
+
+```bash
+cp .env.example .env
+docker compose up -d db
+npm install
+npx prisma migrate dev
+npm run dev
+```
+
+Depois abra `http://localhost:3000` e crie uma conta local de teste.
+
+Observações:
+
+- O Docker sobe somente o banco PostgreSQL. O app roda com `npm run dev`.
+- A porta do banco no computador é `55433`, para não brigar com outros PostgreSQL locais.
+- Rode `npm install` antes de `npx prisma migrate dev`. Sem isso, o `npx` pode baixar uma versão incompatível do Prisma.
+- O arquivo local de ambiente deve ficar fora do Git.
+- Para testar recuperação de senha de verdade, configure o Resend no ambiente local ou use uma conta de teste e confira os logs do servidor.
+- Para testar a integração com o mercado localmente, o app de mercado precisa estar acessível no endereço configurado para a integração.
+
+Scripts do projeto:
+
+| Comando | O que faz |
+| --- | --- |
+| `npm run dev` | Roda o app em desenvolvimento |
+| `npm run build` | Roda o build de produção com Prisma, migrations e Next |
+| `npm run start` | Roda o app já compilado |
+| `npm run lint` | Roda o lint do Next |
+
+## 20. Como publicar
+
+### 20.1 Fluxo normal
+
+1. Alterar o código localmente.
+2. Mostrar prévia para o Marcio quando a mudança for de aplicativo, tela, texto público ou comportamento visível.
+3. Publicar somente depois da aprovação explícita dele.
+4. Enviar somente os arquivos aprovados para a branch `main` do GitHub.
+5. A Vercel detecta o push e faz o deploy automaticamente.
+6. Conferir o deploy na Vercel e testar o endereço publicado.
+
+Não faça deploy manual na Vercel no fluxo normal. O push no GitHub é o gatilho.
+
+### 20.2 O que o build faz
+
+O comando de build é `node scripts/build.mjs`. Ele roda, nesta ordem:
+
+1. `prisma generate`, para gerar o Prisma Client.
+2. `prisma migrate deploy`, para aplicar migrations pendentes no banco de produção.
+3. `next build`, para compilar o aplicativo.
+
+As migrations usam a conexão direta do banco. Isso existe porque a conexão pooled do Neon pode dar timeout no bloqueio consultivo do Prisma. O script também desliga esse bloqueio como reforço e usa a conexão principal como reserva quando a direta não existe.
+
+Se uma migration falhar no build, o deploy falha em vez de publicar uma versão quebrada. Isso é proposital.
+
+### 20.3 O que nunca deve subir no push
+
+- Arquivo de ambiente real.
+- Senhas, chaves, tokens ou segredos.
+- Pastas de prévia visual.
+- `node_modules`.
+- Arquivos de build local.
+- Dados reais de usuários.
+- Prints com e-mail pessoal, código de convite ou valores privados sem necessidade.
+
+### 20.4 Domínios na Vercel e no Registro.br
+
+Os domínios do MyFinzy ficam ligados ao projeto na Vercel. O Registro.br guarda os registros DNS que apontam para a Vercel. O subdomínio do mercado aponta para o projeto do app de mercado, que é separado.
+
+Ao mexer em domínio:
+
+1. Adicione ou confira o domínio no projeto certo da Vercel.
+2. Crie ou confira o registro DNS exatamente como a Vercel mostrar.
+3. Aguarde a propagação.
+4. Confira se o HTTPS foi emitido.
+5. Teste landing, planos, app e mercado separadamente.
+
+### 20.5 Depois de publicar
+
+Confira pelo menos:
+
+- Landing abre sem faixa branca no topo e sem texto cortado.
+- Página de planos abre com valores certos.
+- Login funciona.
+- Balanço carrega.
+- Contas fixas e variáveis abrem.
+- Cartões abrem.
+- Espaços abrem.
+- Integração com o mercado sincroniza, se estiver conectada.
+- Mobile e desktop foram olhados quando a mudança é visual.
+
+## 21. Decisões de produto
+
+### 21.1 Sem documento e sem banco
+
+O MyFinzy não pede CPF, identidade, dados bancários, número de cartão nem senha de banco. Essa é uma decisão central de confiança e aparece na landing, nos planos, no cadastro e nos textos legais.
+
+### 21.2 Valores digitados pela pessoa
+
+O app organiza valores informados pela pessoa. Ele não lê banco nem fatura automaticamente hoje. A leitura de PDF de fatura já foi discutida como atualização futura, começando por bancos específicos e com arquivos de exemplo, mas ainda não está implementada.
+
+### 21.3 Fixas e variáveis separadas
+
+Contas fixas e gastos variáveis ficam em abas separadas dentro de Contas, porque são comportamentos diferentes. Fixa repete todo mês, tem vencimento e marcação de pago. Variável é gasto já feito naquele mês, sem vencimento e sem marcação de pago. As duas somam juntas no Balanço.
+
+### 21.4 Mercado opcional
+
+A integração com o app de mercado é opcional. Quem não quer conectar lança Mercado manualmente. Quem conecta ganha sincronização automática do total. Essa decisão evita forçar um segundo app em quem só quer organizar as finanças.
+
+### 21.5 Espaços fora do Balanço
+
+Espaços são planejamento em grupo, não finanças pessoais. Nada do espaço entra no Balanço, nas contas ou nos cartões. Essa separação protege a privacidade e evita misturar dinheiro do grupo com dinheiro pessoal.
+
+### 21.6 Premium com mercado junto
+
+A proposta comercial é plano Grátis útil de verdade e Premium com app de mercado conectado, metas e espaços ilimitados, investimentos, PDF completo e histórico. A ideia é a pessoa sentir valor no Grátis e assinar pelo pacote completo, não por uma função isolada.
+
+O app de mercado foi pensado para celular, dentro do mercado. Não há plano de fazer versão desktop dele. Quando o Premium existir, a intenção é o acesso ao mercado ser com a mesma conta do MyFinzy Premium, sem cadastro separado e sem recuperação de senha separada.
+
+### 21.7 Prévia antes de publicar
+
+Mudança de aplicativo só publica depois de prévia e aprovação explícita do Marcio. Isso vale para MyFinzy, app de mercado e outros apps dele. Depois da aprovação, publica e confere se subiu.
+
+### 21.8 Textos sem corte e sem travessão
+
+A interface evita texto cortado com reticências, botão espremido e quebra feia de linha. Quando o texto não cabe, a solução preferida é encurtar o texto, ajustar a fonte de forma adaptativa ou reorganizar o layout. Textos escritos para o produto e para conversa com o Marcio não devem usar travessão.
+
+### 21.9 Hospedagem gratuita por enquanto
+
+A decisão atual é manter Vercel e Neon nos planos gratuitos enquanto o app é aprimorado e usado por poucas pessoas. A migração para plano pago deve acontecer quando o app se sustentar, com assinantes pagando a conta, e não antes por ansiedade.
+
+## 22. Limites conhecidos
+
+| Limite | Impacto prático | Caminho de solução |
+| --- | --- | --- |
+| Sem verificação de e-mail | Conta pode ser criada com e-mail de outra pessoa e troca de e-mail pode prender a recuperação num endereço errado | Confirmar e-mail no cadastro e na troca, avisar o e-mail antigo |
+| Premium ainda sem cobrança | Página de planos existe, mas ninguém assina nem paga dentro do app | Implementar Asaas com Pix e cartão, webhook e bloqueio de recursos |
+| Recursos ainda não bloqueados por plano | Todo mundo usa tudo hoje | Ligar a divisão Grátis e Premium junto com o pagamento |
+| App de mercado com conta separada hoje | Pessoa pode ter cadastro diferente nos dois apps | Unificar acesso pela conta Premium do MyFinzy |
+| Código de convite de Espaço curto e sem expiração | Quem foi removido pode voltar se o código não mudar | Código mais longo, expiração e rotação mais clara |
+| E-mails de participantes nos Espaços | Participantes podem ver e-mail uns dos outros pela API e pela tela | Mostrar somente nome de exibição |
+| Limite de tentativas em memória | Em várias instâncias, o limite real pode ser maior que o configurado | Contador compartilhado em banco ou Redis |
+| Sem CSP completa | Menos uma camada contra injeção de conteúdo | Criar CSP com teste completo de Next, PDF e PWA |
+| Valores em Float | Risco de precisão em somas grandes | Avaliar centavos inteiros ou decimal |
+| Tela principal muito grande | Mudança visual ou de regra pede mais cuidado | Separar componentes aos poucos, sem mudar comportamento |
+| Sem testes automatizados no projeto | Regressão depende de teste manual e prévia | Criar testes das regras de cálculo, sessão e permissões |
+| Sem notificação fora do app | Vencimento só aparece ao abrir o MyFinzy | Avaliar notificação push ou e-mail de lembrete no futuro |
+| PDF gerado no aparelho | Depende do navegador da pessoa | Manter assim por privacidade e custo, testando navegadores principais |
+| Dependências não são as mais novas | Correções e recursos novos ficam para depois | Atualizar com calma e rodar auditoria de pacotes |
+
+## 23. Próximos passos planejados
+
+### 23.1 Premium com Asaas
+
+Próximo passo comercial planejado: implementar assinatura Premium com Asaas, escolhido por aceitar Pix e ter integração simples para assinatura no Brasil. O Stripe foi descartado como primeira opção por causa do Pix.
+
+O desenho esperado é:
+
+1. Pessoa escolhe mensal ou anual.
+2. Pessoa paga no ambiente do provedor, por Pix ou cartão.
+3. O provedor avisa o MyFinzy por webhook.
+4. O MyFinzy grava plano, início, vencimento e origem como pagamento.
+5. A função `isPremium` passa a liberar os recursos Premium.
+6. Se o pagamento vencer ou for cancelado, a conta volta para Grátis sem apagar dados.
+7. O app de mercado pausa a sincronização automática para quem sair do Premium, mantendo o lançamento manual.
+
+Antes de cobrar, também é preciso decidir e implementar:
+
+- Teste grátis de 7 dias sem cartão, como prometido na página de planos.
+- Bloqueio elegante dos recursos Premium, sem esconder nem apagar dado já cadastrado.
+- Limite de 1 meta e 1 espaço no Grátis, com aviso antes de bater no limite.
+- Tela de assinatura dentro do app, com plano atual, vencimento e cancelamento.
+- Trilha de auditoria administrativa e de pagamentos.
+- Revisão dos textos legais para pagamento real.
+
+### 23.2 Verificação de e-mail
+
+Implementar confirmação de e-mail no cadastro e na troca de e-mail. Na troca, confirmar o endereço novo antes de valer e avisar o endereço antigo. Isso protege recuperação de senha e prepara o app para cobrança.
+
+### 23.3 Conta única com o mercado
+
+Liberar o app de mercado somente para quem tem conta Premium no MyFinzy, com mesmo usuário e mesma senha. Com isso, o mercado não precisa de recuperação de senha própria e o Premium vira um pacote só de verdade.
+
+### 23.4 Segurança e privacidade, rodada seguinte
+
+- Aposentar bootstrap de admin por e-mail.
+- Código de convite de Espaço mais longo e com expiração.
+- Esconder e-mails de participantes nos Espaços.
+- Contador de limite de tentativas compartilhado.
+- CSP completa testada.
+- Caixa de privacidade funcionando ou troca do contato público.
+- Domínio de e-mail verificado no Resend para recuperação chegar a qualquer usuário.
+
+### 23.5 Produto, ideias já discutidas
+
+Ideias já conversadas e ainda não implementadas:
+
+- Leitura de PDF de fatura de cartão, começando por bancos específicos e com arquivos de exemplo.
+- Gráfico de evolução mês a mês.
+- Limites por categoria.
+- Repetir fatura anterior com um toque.
+- Notificações de vencimento no celular.
+- Finalizar compra no app de mercado com histórico integrado ao MyFinzy.
+- Modo mercado simplificado durante a compra.
+- Categorias com ícones e ordenação por corredor no app de mercado.
+- Alerta de variação de preço no app de mercado.
+- Modelos prontos de Espaço para casamento, viagem, reforma e festa.
+- Votação em orçamentos dos Espaços.
+
+## 24. Glossário rápido
+
+| Termo | Significado no MyFinzy |
+| --- | --- |
+| Balanço | Resumo do mês com entra, sai, guarda, sobra, pago, falta e vencimentos |
+| Conta fixa | Gasto que se repete todo mês e pode ser marcado como pago por mês |
+| Gasto variável | Gasto já feito naquele mês, sem vencimento e sem marcação de pago |
+| Fatura informada | Valor da fatura digitado pela pessoa, fora dos parcelamentos cadastrados |
+| Parcelamento | Compra dividida em parcelas que caem nas faturas dos meses seguintes |
+| Meta | Objetivo de economia com valor alvo, guardado e prazo opcional |
+| Investir | Acompanhamento manual de reservas e aportes mensais |
+| Espaço | Planejamento em grupo, separado das finanças pessoais |
+| Item do espaço | Parte do planejamento, como buffet, salão ou viagem |
+| Orçamento do espaço | Valor de fornecedor para um item, para comparar e escolher |
+| Poupança do espaço | Registro de quanto cada participante guardou para o objetivo do grupo |
+| Premium | Plano pago proposto, ainda sem cobrança automática implementada |
+| PWA | App web instalável na tela inicial do celular |
+| Migration | Alteração versionada do banco de dados |
+| Webhook | Aviso automático que um serviço manda para outro, como confirmação de pagamento |
+
+## 25. Checklist de manutenção
+
+### Antes de mexer no código
+
+- Confirmar qual app será alterado: MyFinzy, mercado ou outro.
+- Ressincronizar a cópia local com o head do repositório.
+- Não ler arquivo de ambiente real nem segredo.
+- Entender se a mudança é só funcionalidade, só visual ou as duas coisas.
+- Preservar a estética existente quando o pedido for somente funcionalidade.
+
+### Antes de publicar
+
+- Mostrar prévia e esperar aprovação explícita.
+- Conferir mobile e desktop.
+- Conferir texto cortado, quebra feia e botão espremido.
+- Conferir se nenhum travessão entrou nos textos novos.
+- Conferir se nenhum segredo, print privado ou pasta de prévia vai no push.
+- Se houver migration, revisar o SQL gerado antes de subir.
+
+### Depois de publicar
+
+- Conferir o commit no GitHub.
+- Conferir o deploy na Vercel.
+- Abrir o endereço publicado e testar o fluxo alterado.
+- Se algo quebrar, dizer com clareza o que aconteceu e corrigir sem esconder o erro.
+
+### Todo mês, quando o produto estiver no ar para outras pessoas
+
+- Conferir se o e-mail de recuperação continua chegando.
+- Conferir se a caixa de privacidade recebe mensagens.
+- Revisar usuários Premium vencendo.
+- Revisar dependências e avisos de segurança.
+- Conferir uso de Vercel e Neon para saber se o plano gratuito ainda aguenta.
+- Fazer backup ou exportação de segurança do banco conforme o plano contratado.
+
+---
+
+Fim da documentação.
