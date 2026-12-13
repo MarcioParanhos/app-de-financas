@@ -146,8 +146,8 @@ export default function MobileMenu({ links }: { links: MobileMenuLink[] }) {
         className="group relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white transition hover:bg-white/20 active:scale-95"
       >
         <span className="flex flex-col items-end gap-[5px]" aria-hidden="true">
-          <span className="block h-[2.5px] w-5 rounded-full bg-current transition-all duration-300 group-hover:w-4" />
-          <span className="block h-[2.5px] w-3.5 rounded-full bg-gradient-to-r from-[#ff7a1a] to-[#2dd4bf] transition-all duration-300 group-hover:w-5" />
+          <span className="block h-[2.5px] w-5 rounded-full bg-white transition-all duration-300 group-hover:w-4" />
+          <span className="block h-[2.5px] w-3.5 rounded-full bg-white transition-all duration-300 group-hover:w-5" />
         </span>
       </button>
 
