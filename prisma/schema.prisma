@@ -44,7 +44,7 @@ model User {
   // estar em ADMIN_EMAILS). plan: "free" | "premium".
   // premiumUntil null com plan premium = sem vencimento.
   // premiumSource: "manual" (concedido pelo admin) | "payment"
-  // (gateway, futuro) | "trial" (teste grátis, futuro).
+  // (gateway, futuro) | "trial" (teste grátis de 7 dias ao criar a conta).
   isAdmin          Boolean   @default(false)
   plan             String    @default("free")
   premiumSince     DateTime?

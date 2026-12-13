@@ -63,9 +63,11 @@ function Avatar({ email, name, size = 44 }: { email: string; name?: string | nul
 }
 
 function PlanBadge({ user, full = false }: { user: Any; full?: boolean }) {
-  const label = full
-    ? STATUS_LABEL[user.status] || user.status
-    : user.premium ? "Premium" : user.status === "vencido" ? "Premium vencido" : "Free";
+  const label = user.premium && user.premiumSource === "trial"
+    ? "Teste grátis"
+    : full
+      ? STATUS_LABEL[user.status] || user.status
+      : user.premium ? "Premium" : user.status === "vencido" ? "Premium vencido" : "Free";
   return (
     <span className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold ${
       user.premium
@@ -315,7 +317,7 @@ export default function Admin() {
               {[
                 ["Cadastro", fmtDate(detail.createdAt)],
                 ["Plano", detail.premium ? "Premium" : "Free"],
-                ["Origem do Premium", detail.premiumSource ? PREMIUM_SOURCE_LABEL[detail.premiumSource] || detail.premiumSource : "—"],
+                ["Origem", detail.premiumSource ? PREMIUM_SOURCE_LABEL[detail.premiumSource] || detail.premiumSource : "—"],
                 ["Início", fmtDate(detail.premiumSince)],
                 ["Vencimento", detail.plan === "premium" && !detail.premiumUntil ? "Sem vencimento" : fmtDate(detail.premiumUntil)],
                 ["Concedido em", fmtDate(detail.premiumGrantedAt)],

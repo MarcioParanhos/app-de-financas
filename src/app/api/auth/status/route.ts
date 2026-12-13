@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { currentUserId } from "@/lib/auth";
 import { isAdminUser } from "@/lib/admin";
 import { ensureAdminBootstrap } from "@/lib/admin-bootstrap";
-import { isPremium, premiumStatus } from "@/lib/plan";
+import { isPremium, isTrial, premiumStatus, trialDaysLeft } from "@/lib/plan";
 export const dynamic = "force-dynamic";
 export async function GET() {
   await ensureAdminBootstrap();
@@ -11,7 +11,7 @@ export async function GET() {
   if (!id) return NextResponse.json({ user: null });
   const found = await prisma.user.findUnique({
     where: { id },
-    select: { name: true, email: true, isAdmin: true, plan: true, premiumUntil: true },
+    select: { name: true, email: true, isAdmin: true, plan: true, premiumUntil: true, premiumSource: true },
   });
   if (!found) return NextResponse.json({ user: null });
   const user = {
@@ -22,6 +22,9 @@ export async function GET() {
     premium: isPremium(found),
     premiumStatus: premiumStatus(found),
     premiumUntil: found.premiumUntil,
+    premiumSource: found.premiumSource,
+    trial: isTrial(found),
+    trialDaysLeft: trialDaysLeft(found),
   };
   return NextResponse.json({ user });
 }

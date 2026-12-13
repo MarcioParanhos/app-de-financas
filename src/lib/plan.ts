@@ -22,7 +22,39 @@
 export type PlanUser = {
   plan?: string | null;
   premiumUntil?: Date | string | null;
+  premiumSource?: string | null;
 };
+
+// Teste grátis de quem cria a conta: 7 dias de Premium, sem cartão,
+// como a página de planos promete. Conta que já existia não ganha
+// teste retroativo. Ao vencer, isPremium() volta a ser false e a
+// pessoa fica no Free, sem apagar nem esconder nada do que cadastrou.
+export const TRIAL_DAYS = 7;
+
+export function trialPremiumFields(now = new Date()) {
+  return {
+    plan: "premium",
+    premiumSince: now,
+    premiumUntil: new Date(now.getTime() + TRIAL_DAYS * 24 * 60 * 60 * 1000),
+    premiumSource: "trial",
+  };
+}
+
+export function isTrial(user: PlanUser | null | undefined, now = new Date()): boolean {
+  return isPremium(user, now) && user?.premiumSource === "trial";
+}
+
+// Dias inteiros que faltam do teste, contando o dia atual: no dia da
+// criação faltam 7, no último dia falta 1.
+export function trialDaysLeft(user: PlanUser | null | undefined, now = new Date()): number {
+  if (!isTrial(user, now) || !user?.premiumUntil) return 0;
+  const ms = new Date(user.premiumUntil).getTime() - now.getTime();
+  return Math.max(1, Math.ceil(ms / (24 * 60 * 60 * 1000)));
+}
+
+export function trialDaysLabel(days: number): string {
+  return days === 1 ? "falta 1 dia" : `faltam ${days} dias`;
+}
 
 export function isPremium(user: PlanUser | null | undefined, now = new Date()): boolean {
   if (!user || user.plan !== "premium") return false;
@@ -64,27 +96,27 @@ export type PremiumFeature =
 export const PREMIUM_FEATURE_TEXT: Record<PremiumFeature, { title: string; text: string }> = {
   goals: {
     title: "Metas ilimitadas no Premium",
-    text: "No plano Grátis você tem 1 meta. Com o Premium, crie quantas metas quiser, sem apagar a que já existe.",
+    text: "No Grátis, 1 meta. No Premium, quantas quiser, sem apagar a atual.",
   },
   spaces: {
     title: "Espaços ilimitados no Premium",
-    text: "No plano Grátis você cria 1 espaço. Com o Premium, um espaço para cada planejamento. Entrar por convite continua grátis sempre.",
+    text: "No Grátis, 1 espaço. No Premium, um para cada plano. Convite é sempre grátis.",
   },
   investments: {
     title: "Investimentos no Premium",
-    text: "Caixinha, cofrinho e aportes mensais acompanhados no Balanço fazem parte do Premium. O que você já cadastrou continua visível aqui.",
+    text: "Caixinha, cofrinho e aportes no Balanço são Premium. O que você cadastrou segue visível.",
   },
   market: {
     title: "Mercado conectado no Premium",
-    text: "Com o Premium, o total da sua lista entra sozinho nos gastos variáveis. Sem ele, é só lançar o mercado manualmente.",
+    text: "No Premium, o total da lista entra sozinho nos variáveis. Sem ele, lance manualmente.",
   },
   pdf: {
     title: "PDF completo no Premium",
-    text: "O relatório detalhado e colorido do mês, pronto para baixar e guardar, faz parte do Premium.",
+    text: "O relatório completo e colorido do mês, pronto para baixar, é Premium.",
   },
   history: {
     title: "Histórico de gastos no Premium",
-    text: "Veja a evolução das suas saídas mês a mês e perceba para onde o dinheiro está indo ao longo do tempo.",
+    text: "Veja suas saídas mês a mês e para onde o dinheiro vai.",
   },
 };
 

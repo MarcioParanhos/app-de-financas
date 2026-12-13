@@ -211,7 +211,7 @@ export default function Page() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-4 pb-32 pt-5 sm:px-6 lg:mx-0 lg:ml-[264px] lg:w-[calc(100%-264px)] lg:max-w-none lg:px-10 lg:pb-10 lg:pt-8 lg:desktop-shell 2xl:px-14">
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[264px] flex-col border-r border-[var(--border)] bg-[var(--surface)] px-5 py-7 shadow-[24px_0_48px_-40px_rgba(0,0,0,0.55)] lg:flex">
-        <div className="flex min-w-0 items-center gap-2.5 px-1"><Logo size={40} /><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-x-1.5 gap-y-1"><span className="whitespace-nowrap text-lg font-bold leading-tight font-display">MyFinzy</span><PlanBadge premium={premium} /></div><div className="overflow-hidden whitespace-nowrap text-xs leading-snug text-[var(--dim)]" style={fitLine(user.name || user.email, 12, 300, 9.5)} title={user.email}>{user.name || user.email}</div></div></div>
+        <div className="flex min-w-0 items-center gap-2.5 px-1"><Logo size={40} /><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-x-1.5 gap-y-1"><span className="whitespace-nowrap text-lg font-bold leading-tight font-display">MyFinzy</span><PlanBadge premium={premium} trial={!!user.trial} trialDays={user.trialDaysLeft || 0} /></div><div className="overflow-hidden whitespace-nowrap text-xs leading-snug text-[var(--dim)]" style={fitLine(user.name || user.email, 12, 300, 9.5)} title={user.email}>{user.name || user.email}</div></div></div>
         <p className="mt-9 px-4 text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--dim)]/80">Menu principal</p>
         <nav aria-label="Seções do MyFinzy" className="mt-3 space-y-1.5">
           {tabs.map(([key, label, Icon]) => (
@@ -226,7 +226,7 @@ export default function Page() {
         </div>
       </aside>
       <header className="mb-5 flex items-center justify-between gap-1.5 lg:hidden">
-        <div className="flex min-w-0 flex-1 items-center gap-1.5"><Logo size={34} /><div className="min-w-0 flex-1"><h1 className="flex flex-wrap items-center gap-x-1.5 gap-y-1"><span className="whitespace-nowrap text-[17px] font-bold leading-tight font-display">MyFinzy</span><PlanBadge premium={premium} /></h1><p className="overflow-hidden whitespace-nowrap text-xs leading-snug text-[var(--dim)]" style={fitLine(user.name || user.email, 12, 300, 9.5)} title={user.email}>{user.name || user.email}</p></div></div>
+        <div className="flex min-w-0 flex-1 items-center gap-1.5"><Logo size={34} /><div className="min-w-0 flex-1"><h1 className="flex flex-wrap items-center gap-x-1.5 gap-y-1"><span className="whitespace-nowrap text-[17px] font-bold leading-tight font-display">MyFinzy</span><PlanBadge premium={premium} trial={!!user.trial} trialDays={user.trialDaysLeft || 0} /></h1><p className="overflow-hidden whitespace-nowrap text-xs leading-snug text-[var(--dim)]" style={fitLine(user.name || user.email, 12, 300, 9.5)} title={user.email}>{user.name || user.email}</p></div></div>
         <div className="flex shrink-0 gap-1">
           <button aria-label="Alternar tema" className="grid h-9 w-9 place-items-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--dim)]" onClick={() => { const d = !dark; setDark(d); document.documentElement.classList.toggle("dark", d); localStorage.setItem("financas-theme", d ? "dark" : "light"); }}>{dark ? <IconSun size={18} /> : <IconMoon size={18} />}</button>
           {user.isAdmin && <button aria-label="Administração" title="Administração" className={`grid h-9 w-9 place-items-center rounded-full border border-[var(--border)] ${tab === "admin" ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "bg-[var(--surface)] text-[var(--dim)]"}`} onClick={() => setTab(tab === "admin" ? "balanco" : "admin")}><IconAdmin size={18} /></button>}
@@ -451,8 +451,8 @@ export default function Page() {
               {data.goals.length === 0
                 ? "Plano Grátis: 1 meta. No Premium, metas ilimitadas."
                 : data.goals.length === 1
-                  ? "Você já usou a meta do plano Grátis. No Premium, metas ilimitadas."
-                  : "Suas metas continuam aqui, visíveis e editáveis. Criar novas é Premium."}
+                  ? "Meta do Grátis usada. No Premium, ilimitadas."
+                  : "Suas metas continuam aqui. Criar novas é Premium."}
             </LimitNote>
           )}
           <div className="space-y-4 empty:hidden lg:grid lg:grid-cols-2 lg:items-stretch lg:gap-6 lg:space-y-0">
@@ -483,8 +483,8 @@ export default function Page() {
           {!premium && (
             <LimitNote onPremium={() => openPremium("investments")}>
               {data.investments.length === 0
-                ? "Investimentos fazem parte do Premium: caixinha, cofrinho e aportes no Balanço."
-                : "Seus investimentos continuam visíveis aqui, em leitura. Mexer neles é Premium."}
+                ? "Investimentos são Premium: caixinha, cofrinho e aportes."
+                : "Seus investimentos seguem visíveis. Mexer neles é Premium."}
             </LimitNote>
           )}
           <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 lg:rounded-[28px] lg:p-7 lg:desktop-card">
@@ -633,6 +633,8 @@ export default function Page() {
         <SettingsModal
           premium={premium}
           premiumUntil={user.premiumUntil}
+          trial={!!user.trial}
+          trialDays={user.trialDaysLeft || 0}
           name={user.name}
           email={user.email}
           market={market}
@@ -892,7 +894,7 @@ function Row({ title, sub, subDesktop, value, paid, danger, tone, onToggle, onEd
   </div>;
 }
 
-function SettingsModal({ name, email, premium, premiumUntil, market, onMarketAction, onClose, onNameChanged, onEmailChanged, onLogout, onAccountDeleted }: Any) {
+function SettingsModal({ name, email, premium, premiumUntil, trial, trialDays, market, onMarketAction, onClose, onNameChanged, onEmailChanged, onLogout, onAccountDeleted }: Any) {
   const [settingsTab, setSettingsTab] = useState<"name" | "email" | "password" | "privacy">(name ? "email" : "name");
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deletePassword, setDeletePassword] = useState("");
@@ -926,16 +928,18 @@ function SettingsModal({ name, email, premium, premiumUntil, market, onMarketAct
           <p className="text-xs font-semibold text-[var(--dim)]">Conta</p>
           {name ? <p className="mt-0.5 break-words font-bold leading-snug text-[var(--text)] font-display" style={fitLine(name, 15, 430, 11)}>{name}</p> : null}
           <p className={`${name ? "mt-0.5 text-[var(--dim)]" : "mt-0.5 font-semibold text-[var(--text)]"} break-all leading-snug`} style={fitLine(email, name ? 13 : 14, 430, 10)}>{email}</p>
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-[var(--border)] pt-3">
-            <PlanBadge premium={premium} />
-            <p className="min-w-0 flex-1 text-[13px] leading-snug text-[var(--dim)]">
-              {premium
-                ? premiumUntil
-                  ? `Premium ativo até ${new Date(premiumUntil).toLocaleDateString("pt-BR")}.`
-                  : "Premium ativo, sem data de vencimento."
-                : "Plano Grátis. O Premium libera mercado conectado, investimentos e mais."}
+          <div className="mt-3 space-y-2.5 border-t border-[var(--border)] pt-3">
+            <PlanBadge premium={premium} trial={trial} trialDays={trialDays} />
+            <p className="text-balance text-[13px] leading-snug text-[var(--dim)]">
+              {premium && trial
+                ? `Teste grátis: ${trialDays === 1 ? "falta 1 dia" : `faltam ${trialDays} dias`}, até ${new Date(premiumUntil).toLocaleDateString("pt-BR")}. Sem cartão, nada é cobrado.`
+                : premium
+                  ? premiumUntil
+                    ? `Premium ativo até ${new Date(premiumUntil).toLocaleDateString("pt-BR")}.`
+                    : "Premium ativo, sem vencimento."
+                  : "Plano Grátis. O Premium libera mercado, investimentos e mais."}
             </p>
-            {!premium && (
+            {(!premium || trial) && (
               <a href="/planos" className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-3.5 text-[12.5px] font-bold text-[var(--on-accent)] font-display">
                 <IconCrown size={14} className="shrink-0" />
                 Ver os planos
@@ -1137,7 +1141,9 @@ function Auth({ onDone, installBanner }: Any) {
           backToLogin(); setSuccess("Senha redefinida. Entre com a nova senha.");
         } else {
           if (mode === "register" && !acceptedTerms) { setError("Para criar a conta, aceite os Termos de Uso e a Política de Privacidade."); return; }
-          const j = await api(`/api/auth/${mode}`, mode === "register" ? { name, email, password, acceptedTerms } : { email, password }); onDone({ name: j.name, email: j.email });
+          const j = await api(`/api/auth/${mode}`, mode === "register" ? { name, email, password, acceptedTerms } : { email, password });
+          const s = await fetch("/api/auth/status").then(r => r.json()).catch(() => null);
+          onDone(s?.user || { name: j.name, email: j.email });
         }
       } catch (err: Any) { setError(err.message); } finally { setBusy(false); }
     }}>
@@ -1163,6 +1169,12 @@ function Auth({ onDone, installBanner }: Any) {
             <input type="checkbox" aria-required="true" checked={acceptedTerms} onChange={e => setAcceptedTerms(e.target.checked)} className="!mt-0.5 h-5 w-5 shrink-0 !rounded-md !p-0 accent-[#e85d04]" />
             <span>Li e aceito os <a href="/termos" target="_blank" rel="noreferrer" className="font-semibold text-[var(--accent)] underline-offset-2 hover:underline">Termos de Uso</a> e a <a href="/privacidade" target="_blank" rel="noreferrer" className="font-semibold text-[var(--accent)] underline-offset-2 hover:underline">Política de Privacidade</a>.</span>
           </label>
+        )}
+        {mode === "register" && (
+          <p className="flex items-start gap-2 rounded-2xl bg-[var(--accent-soft)] px-4 py-3 text-[13px] font-semibold leading-snug text-[var(--accent)]">
+            <IconCrown size={17} className="mt-px shrink-0" />
+            <span className="text-balance">7 dias de Premium grátis, sem cartão.</span>
+          </p>
         )}
         {mode === "register" && (
           <p className="flex items-start gap-2 rounded-2xl bg-[var(--teal-soft)] px-4 py-3 text-[13px] font-semibold leading-snug text-[var(--teal)]">

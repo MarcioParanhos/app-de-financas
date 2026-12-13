@@ -564,7 +564,7 @@ A página de planos fica em `src/app/planos/page.tsx` e abre em `myfinzy.com.br/
 - Plano Grátis por R$ 0.
 - Plano Premium mensal por R$ 9,90 por mês.
 - Plano Premium anual por R$ 79,90 por ano, equivalente a R$ 6,66 por mês, com economia de 33 por cento em relação ao mensal.
-- Teste de 7 dias grátis, sem cartão, como proposta comercial apresentada na página.
+- Teste de 7 dias grátis, sem cartão, para contas novas, como apresentado na página e implementado no cadastro.
 - Tabela de comparação entre Grátis e Premium.
 - Destaques do Premium.
 - Garantias de privacidade e de que nada é apagado se o Premium acabar.
@@ -588,7 +588,7 @@ Divisão apresentada na página:
 | PDF completo do mês | Não | Sim |
 | Histórico e evolução de gastos | Não | Sim |
 
-Essa divisão está implementada no app, com trava na tela e no servidor. A cobrança automática ainda não foi implementada: por enquanto, o Premium é concedido manualmente na Administração, e o pagamento pelo Asaas é a próxima etapa.
+Essa divisão está implementada no app, com trava na tela e no servidor, e contas novas ganham 7 dias de Premium grátis sem cartão. A cobrança automática ainda não foi implementada: fora o teste grátis, o Premium é concedido manualmente na Administração, e o pagamento pelo Asaas é a próxima etapa.
 
 ## 10. Administração e planos Free e Premium
 
@@ -655,7 +655,15 @@ Regras de bloqueio:
 
 A trava também existe no servidor, em `src/lib/plan-server.ts`, e não só na tela. Criar meta além de 1, criar espaço além de 1, criar ou mexer em investimento e conectar ou sincronizar o mercado retornam erro 403 com código `premium_required` e o recurso, para a tela abrir o convite certo. Leitura e exclusão do próprio dado continuam liberadas em qualquer plano. O PDF e o histórico são gerados na tela com dados da própria pessoa, então a trava deles é de interface. Os componentes de selo, aviso de limite e convite ficam em `src/components/Premium.tsx`.
 
-### 10.5 Como alguém vira admin
+### 10.5 Teste grátis de 7 dias para contas novas
+
+Toda conta nova ganha 7 dias de Premium grátis, sem cartão, como prometido na página de planos. A concessão acontece só na criação da conta, na rota de cadastro, usando os campos que já existem: plano Premium, início agora, vencimento em 7 dias e origem `trial`, exibida como Teste grátis. Contas que já existiam não ganham teste retroativo.
+
+Durante o teste, o selo do plano no cabeçalho mobile e na barra lateral desktop mostra Teste com os dias restantes, e as Configurações mostram a data de vencimento e o aviso de que nada é cobrado. A tela de criar conta avisa antes que a conta nova ganha os 7 dias. Na Administração, a origem Teste grátis aparece na lista e no detalhe, junto com início e vencimento.
+
+Ao vencer, `isPremium` volta a ser falso e a conta fica no Free pelas regras de bloqueio acima: nada é apagado nem escondido, só param as criações além do limite e a sincronização do mercado.
+
+### 10.6 Como alguém vira admin
 
 Existem caminhos previstos no código:
 
@@ -817,10 +825,10 @@ Todas as rotas abaixo ficam sob `/api`. Respostas de API têm `Cache-Control: no
 
 | Rota | Método | O que faz | Acesso |
 | --- | --- | --- | --- |
-| `/api/auth/register` | POST | Cria conta com nome, e-mail, senha e aceite legal | Público, com limite por IP |
+| `/api/auth/register` | POST | Cria conta com nome, e-mail, senha e aceite legal, já com 7 dias de Premium grátis | Público, com limite por IP |
 | `/api/auth/login` | POST | Entra com e-mail e senha e cria a sessão | Público, com limite de tentativas |
 | `/api/auth/logout` | POST | Limpa o cookie de sessão | Logado ou não, apenas limpa |
-| `/api/auth/status` | GET | Diz quem está logado, nome, e-mail, admin e Premium | Sessão válida ou resposta de deslogado |
+| `/api/auth/status` | GET | Diz quem está logado, nome, e-mail, admin, Premium e teste grátis com dias restantes | Sessão válida ou resposta de deslogado |
 | `/api/auth/settings` | POST | Altera nome, e-mail ou senha conforme a ação enviada | Logado |
 | `/api/auth/forgot-password` | POST | Pede link de recuperação de senha | Público, resposta genérica |
 | `/api/auth/reset-password` | POST | Redefine a senha com token válido | Token de recuperação |
@@ -1258,7 +1266,6 @@ O desenho esperado é:
 
 Antes de cobrar, também é preciso decidir e implementar:
 
-- Teste grátis de 7 dias sem cartão, como prometido na página de planos.
 - Tela de assinatura dentro do app, com plano atual, vencimento e cancelamento.
 - Trilha de auditoria administrativa e de pagamentos.
 - Revisão dos textos legais para pagamento real.

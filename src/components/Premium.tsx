@@ -1,6 +1,6 @@
 "use client";
 import { IconCrown, IconSparkles, IconX } from "@tabler/icons-react";
-import { PREMIUM_FEATURE_TEXT, type PremiumFeature } from "@/lib/plan";
+import { PREMIUM_FEATURE_TEXT, trialDaysLabel, type PremiumFeature } from "@/lib/plan";
 
 // Peças da divisão Free/Premium na tela: selo discreto, aviso de
 // limite antes de encher e o convite elegante para assinar. O
@@ -20,7 +20,18 @@ export function PremiumBadge({ label = "Premium" }: { label?: string }) {
   );
 }
 
-export function PlanBadge({ premium }: { premium: boolean }) {
+export function PlanBadge({ premium, trial = false, trialDays = 0 }: { premium: boolean; trial?: boolean; trialDays?: number }) {
+  if (premium && trial) {
+    return (
+      <span
+        title={`Premium de teste grátis, ${trialDaysLabel(trialDays)}`}
+        className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full bg-[var(--teal-soft)] px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.04em] text-[var(--teal)] font-display"
+      >
+        <IconCrown size={11} className="shrink-0" />
+        Teste · {trialDays}d
+      </span>
+    );
+  }
   return premium ? (
     <PremiumBadge />
   ) : (
@@ -33,8 +44,8 @@ export function PlanBadge({ premium }: { premium: boolean }) {
 // Aviso curto de limite, mostrado antes de a pessoa bater nele.
 export function LimitNote({ children, onPremium }: { children: React.ReactNode; onPremium?: () => void }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 lg:rounded-3xl lg:px-5">
-      <p className="min-w-0 flex-1 text-[13px] leading-snug text-[var(--dim)]">{children}</p>
+    <div className="flex flex-col items-start gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5 lg:flex-row lg:items-center lg:gap-x-3 lg:rounded-3xl lg:px-5">
+      <p className="min-w-0 text-balance text-[13px] leading-snug text-[var(--dim)] lg:flex-1">{children}</p>
       {onPremium && (
         <button
           type="button"
@@ -97,16 +108,16 @@ export function PremiumInviteModal({
             </p>
             <h2
               id="premium-invite-title"
-              className="mt-1.5 text-[22px] font-extrabold leading-tight tracking-tight font-display lg:text-2xl"
+              className="mt-1.5 text-balance pr-8 text-[21px] font-extrabold leading-tight tracking-tight font-display lg:text-2xl"
             >
               {info.title}
             </h2>
           </div>
         </div>
         <div className="px-6 py-5 lg:px-8 lg:py-6 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-          <p className="text-sm leading-relaxed text-[var(--dim)]">{info.text}</p>
-          <p className="mt-3 rounded-2xl bg-[var(--teal-soft)] px-4 py-3 text-[13px] font-semibold leading-snug text-[var(--teal)]">
-            Nada do que você já cadastrou é apagado ou escondido, em nenhum plano.
+          <p className="text-pretty text-sm leading-relaxed text-[var(--dim)]">{info.text}</p>
+          <p className="mt-3 text-balance rounded-2xl bg-[var(--teal-soft)] px-4 py-3 text-[13px] font-semibold leading-snug text-[var(--teal)]">
+            Nada que você cadastrou some, em nenhum plano.
           </p>
           <p className="mt-4 whitespace-nowrap text-center text-sm text-[var(--dim)]">
             <strong className="text-base text-[var(--text)] font-display">R$ 9,90/mês</strong>

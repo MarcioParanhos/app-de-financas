@@ -178,8 +178,8 @@ export default function Spaces({ askConfirm, premium, onPremium }: Any) {
               {ownedCount === 0
                 ? "Plano Grátis: crie 1 espaço. Entrar por convite é sempre grátis."
                 : ownedCount === 1
-                  ? "Você já criou o espaço do plano Grátis. Entrar por convite continua grátis."
-                  : "Seus espaços continuam aqui. Criar novos é Premium, entrar por convite é grátis."}
+                  ? "Espaço do Grátis criado. Convite continua grátis."
+                  : "Seus espaços seguem aqui. Criar novos é Premium."}
             </LimitNote>
           )}
           {spaces.length === 0 ? (
