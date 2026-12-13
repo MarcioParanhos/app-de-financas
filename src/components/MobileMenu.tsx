@@ -25,6 +25,14 @@ export type MobileMenuLink = {
 // fixed, prendendo o painel na altura da navbar (foi o que quebrou no
 // celular real: só uma faixa no topo, sem itens). No body, fixed inset-0
 // cobre a tela inteira de verdade.
+//
+// Rolagem lateral: as auroras decorativas nascem fora das bordas (direita
+// e esquerda) para o brilho entrar na tela. Sem corte, elas criam área
+// rolável para o lado, porque painel com overflow-y auto ganha overflow-x
+// auto também, e o gesto do dedo arrastava o menu cortando os itens.
+// Por isso toda a decoração vive dentro de uma camada absolute inset-0
+// com overflow-hidden, o painel tem overflow-x-hidden e touch-pan-y, e
+// html e body ficam travados enquanto o menu está aberto.
 export default function MobileMenu({ links }: { links: MobileMenuLink[] }) {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -42,8 +50,10 @@ export default function MobileMenu({ links }: { links: MobileMenuLink[] }) {
 
   useEffect(() => {
     if (!open) return;
-    const previousOverflow = document.body.style.overflow;
+    const previousBodyOverflow = document.body.style.overflow;
+    const previousHtmlOverflow = document.documentElement.style.overflow;
     document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") close();
     };
@@ -56,7 +66,8 @@ export default function MobileMenu({ links }: { links: MobileMenuLink[] }) {
     document.addEventListener("keydown", onKey);
     window.addEventListener("resize", onResize);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      document.body.style.overflow = previousBodyOverflow;
+      document.documentElement.style.overflow = previousHtmlOverflow;
       document.removeEventListener("keydown", onKey);
       window.removeEventListener("resize", onResize);
     };
@@ -132,7 +143,7 @@ export default function MobileMenu({ links }: { links: MobileMenuLink[] }) {
           aria-modal="true"
           aria-label="Menu"
           onClick={close}
-          className={`mm-overlay fixed inset-0 z-[90] flex h-[100dvh] w-full flex-col overflow-y-auto overscroll-contain text-left ${
+          className={`mm-overlay fixed inset-0 z-[90] flex h-[100dvh] w-full max-w-full touch-pan-y flex-col overflow-x-hidden overflow-y-auto overscroll-contain text-left ${
             closing ? "mm-closing" : ""
           }`}
           style={{
@@ -142,18 +153,17 @@ export default function MobileMenu({ links }: { links: MobileMenuLink[] }) {
             paddingBottom: "env(safe-area-inset-bottom)",
           }}
         >
+          {/* Decoração cortada nas bordas da tela: nada vaza para os
+              lados, então não existe rolagem horizontal no menu */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 overflow-hidden"
+          >
           {/* Aurora da marca e grade */}
+          <div className="mm-aurora absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#ff7a1a]/35 blur-3xl" />
+          <div className="mm-aurora-late absolute -left-28 bottom-[8%] h-80 w-80 rounded-full bg-[#2dd4bf]/25 blur-3xl" />
           <div
-            aria-hidden="true"
-            className="mm-aurora pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#ff7a1a]/35 blur-3xl"
-          />
-          <div
-            aria-hidden="true"
-            className="mm-aurora-late pointer-events-none absolute -left-28 bottom-[8%] h-80 w-80 rounded-full bg-[#2dd4bf]/25 blur-3xl"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 opacity-[0.13]"
+            className="absolute inset-0 opacity-[0.13]"
             style={{
               backgroundImage:
                 "linear-gradient(rgba(244,241,234,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(244,241,234,0.5) 1px, transparent 1px)",
@@ -189,10 +199,11 @@ export default function MobileMenu({ links }: { links: MobileMenuLink[] }) {
             <circle cx="205" cy="105" r="5" fill="#ff7a1a" style={{ animationDelay: "0.95s" }} />
             <circle cx="340" cy="48" r="5" fill="#2dd4bf" style={{ animationDelay: "1.35s" }} />
           </svg>
+          </div>
 
           {/* Topo do menu: marca e fechar */}
           <div
-            className="relative flex items-center justify-between px-6 pt-5"
+            className="relative flex w-full min-w-0 items-center justify-between px-6 pt-5"
             onClick={(event) => event.stopPropagation()}
           >
             <span className="flex items-center gap-2.5">
@@ -229,7 +240,7 @@ export default function MobileMenu({ links }: { links: MobileMenuLink[] }) {
           {/* Itens grandes e numerados, em cascata */}
           <nav
             aria-label="Menu"
-            className="relative flex flex-1 flex-col justify-center px-6 py-6"
+            className="relative flex w-full min-w-0 flex-1 flex-col justify-center px-6 py-6"
             onClick={(event) => event.stopPropagation()}
           >
             <p
@@ -256,7 +267,7 @@ export default function MobileMenu({ links }: { links: MobileMenuLink[] }) {
                       setOpen(false);
                       setClosing(false);
                     }}
-                    className="mm-link group flex items-center gap-4 py-3"
+                    className="mm-link group flex w-full min-w-0 items-center gap-4 py-3"
                   >
                     <span
                       aria-hidden="true"
@@ -267,7 +278,7 @@ export default function MobileMenu({ links }: { links: MobileMenuLink[] }) {
                       {String(index + 1).padStart(2, "0")}
                     </span>
                     <span
-                      className={`mm-label font-display min-w-0 flex-1 whitespace-nowrap text-[clamp(1.3rem,5.7vw,2.15rem)] font-extrabold leading-tight ${
+                      className={`mm-label font-display min-w-0 flex-1 whitespace-nowrap text-[clamp(1.15rem,5.7vw,2.15rem)] font-extrabold leading-tight ${
                         link.current
                           ? "bg-gradient-to-r from-[#ff7a1a] via-[#ffb27a] to-[#2dd4bf] bg-clip-text text-transparent"
                           : "text-[#f4f1ea]"
@@ -294,7 +305,7 @@ export default function MobileMenu({ links }: { links: MobileMenuLink[] }) {
 
           {/* Assinatura da marca */}
           <div
-            className="mm-fade relative flex items-end justify-between gap-4 px-6 pb-7"
+            className="mm-fade relative flex w-full min-w-0 items-end justify-between gap-4 px-6 pb-7"
             style={{ animationDelay: `${0.22 + links.length * 0.055}s` }}
             onClick={(event) => event.stopPropagation()}
           >
