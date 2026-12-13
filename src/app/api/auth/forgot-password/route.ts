@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendPasswordResetEmail } from "@/lib/mail";
+import { attemptLimit, clientIp } from "@/lib/rate-limit";
 
 const GENERIC = { ok: true, message: "Se esse e-mail tiver conta no MyFinzy, enviamos as instruções para redefinir a senha. Confira sua caixa de entrada (e o spam)." };
 const TOKEN_TTL_MS = 45 * 60 * 1000; // 45 minutos
@@ -12,8 +13,13 @@ const MIN_INTERVAL_MS = 2 * 60 * 1000; // no máximo 1 pedido a cada 2 min por c
 // não, para não revelar quais e-mails estão cadastrados.
 export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
-  const email = String(body.email || "").trim().toLowerCase();
+  const email = String(body.email || "").trim().toLowerCase().slice(0, 254);
   if (!email.includes("@")) return NextResponse.json(GENERIC);
+  // Limite de pedidos por IP. A resposta continua a mesma mensagem
+  // genérica (não revela nada); só não envia e-mail além do limite.
+  if (attemptLimit(`forgot-password:${clientIp(req)}`, 10, 60 * 60 * 1000) > 0) {
+    return NextResponse.json(GENERIC);
+  }
 
   try {
     const user = await prisma.user.findUnique({ where: { email }, select: { id: true, email: true } });

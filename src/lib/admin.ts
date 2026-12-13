@@ -28,7 +28,7 @@ export function isAdminUser(user: { email?: string | null; isAdmin?: boolean | n
 // Usuário logado SOMENTE se for admin; null caso contrário.
 // Toda leitura/ação da área admin passa por aqui, no servidor.
 export async function requireAdmin() {
-  const id = currentUserId();
+  const id = await currentUserId();
   if (!id) return null;
   const user = await prisma.user.findUnique({
     where: { id },

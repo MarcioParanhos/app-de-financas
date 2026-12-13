@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { currentUserId } from "@/lib/auth";
 export const dynamic = "force-dynamic";
 export async function GET() {
-  const userId = currentUserId();
+  const userId = await currentUserId();
   if (!userId) return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
   const [incomes, cards, expenses, goals, investments] = await Promise.all([
     prisma.income.findMany({ where: { userId }, orderBy: { day: "asc" } }),

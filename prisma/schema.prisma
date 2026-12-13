@@ -19,6 +19,10 @@ model User {
   name         String?
   email        String       @unique
   passwordHash String
+  // Versão da sessão (revogação): vai dentro do cookie assinado.
+  // Trocar/redefinir a senha ou trocar o e-mail incrementa a versão
+  // e os cookies antigos param de valer em todos os aparelhos.
+  sessionVersion Int        @default(0)
   createdAt    DateTime     @default(now())
   // Aceite dos Termos/Privacidade no cadastro (LGPD): quando aceitou e
   // qual versão dos textos. Null nas contas criadas antes disso.
@@ -182,8 +186,9 @@ model InvestmentContribution {
 }
 
 /// Integração com o app de mercado (Lista de Compras).
-/// O código de integração fica criptografado (AES-256-GCM com a
-/// SESSION_SECRET) — nunca em texto claro no banco.
+/// O código de integração fica criptografado (AES-256-GCM com chave
+/// própria, separada da sessão — ver src/lib/market.ts) — nunca em
+/// texto claro no banco.
 model MarketIntegration {
   id             String    @id @default(cuid())
   userId         String    @unique

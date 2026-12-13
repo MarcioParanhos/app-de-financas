@@ -2,6 +2,15 @@ import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { currentUserId } from "@/lib/auth";
+import { errorResponse, userError } from "@/lib/errors";
+import {
+  checkLimit,
+  clearLimit,
+  clientIp,
+  hitLimit,
+  rateLimitHeaders,
+  RATE_LIMIT_MESSAGE,
+} from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -10,8 +19,10 @@ export const dynamic = "force-dynamic";
 // cartões, receitas ou o Balanço. Toda ação confere se o usuário é
 // membro do espaço antes de ler ou alterar qualquer dado dele.
 
-const num = (v: any) => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, n) : 0; };
-const str = (v: any) => String(v ?? "").trim();
+// Limites básicos de entrada: valores numa faixa sã e textos com
+// tamanho máximo (a interface já envia valores bem menores).
+const num = (v: any) => { const n = Number(v); return Number.isFinite(n) ? Math.min(999_999_999, Math.max(0, n)) : 0; };
+const str = (v: any, max = 120) => String(v ?? "").trim().slice(0, max);
 const STATUSES = ["pesquisando", "decidido", "pago"];
 const status = (v: any) => (STATUSES.includes(str(v)) ? str(v) : "pesquisando");
 // Data "YYYY-MM-DD" do formulário -> Date (meio-dia UTC p/ não virar o dia).
@@ -87,7 +98,7 @@ async function memberSpace(userId: string, spaceId: string) {
     where: { id: spaceId, members: { some: { userId } } },
     include: spaceInclude,
   });
-  if (!space) throw new Error("Espaço não encontrado");
+  if (!space) throw userError("Espaço não encontrado");
   return space;
 }
 
@@ -156,20 +167,20 @@ async function listSpaces(userId: string) {
 }
 
 export async function GET() {
-  const userId = currentUserId();
+  const userId = await currentUserId();
   if (!userId) return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
   return NextResponse.json({ spaces: await listSpaces(userId) });
 }
 
 export async function POST(req: Request) {
-  const userId = currentUserId();
+  const userId = await currentUserId();
   if (!userId) return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
   const { action, data = {} } = await req.json().catch(() => ({}));
   try {
     switch (action) {
       case "createSpace": {
         const name = str(data.name);
-        if (!name) throw new Error("Dê um nome ao espaço");
+        if (!name) throw userError("Dê um nome ao espaço");
         await prisma.sharedSpace.create({
           data: {
             name,
@@ -182,10 +193,26 @@ export async function POST(req: Request) {
         break;
       }
       case "joinSpace": {
-        const code = str(data.code).toUpperCase();
-        if (!code) throw new Error("Informe o código de convite");
+        const code = str(data.code, 32).toUpperCase();
+        if (!code) throw userError("Informe o código de convite");
+        // Limite de tentativas erradas do código (força bruta do
+        // convite), por usuário e por IP. Entrar certo limpa o do usuário.
+        const userKey = `join-space:${userId}`;
+        const ipKey = `join-space-ip:${clientIp(req)}`;
+        const retryAfter = Math.max(checkLimit(userKey, 10), checkLimit(ipKey, 20));
+        if (retryAfter > 0) {
+          return NextResponse.json(
+            { error: RATE_LIMIT_MESSAGE },
+            { status: 429, headers: rateLimitHeaders(retryAfter) }
+          );
+        }
         const space = await prisma.sharedSpace.findUnique({ where: { inviteCode: code } });
-        if (!space) throw new Error("Código não encontrado. Confira e tente de novo.");
+        if (!space) {
+          hitLimit(userKey, 15 * 60 * 1000);
+          hitLimit(ipKey, 15 * 60 * 1000);
+          throw userError("Código não encontrado. Confira e tente de novo.");
+        }
+        clearLimit(userKey);
         await prisma.spaceMember.upsert({
           where: { spaceId_userId: { spaceId: space.id, userId } },
           create: { spaceId: space.id, userId },
@@ -195,28 +222,28 @@ export async function POST(req: Request) {
       }
       case "renameSpace": {
         const space = await memberSpace(userId, str(data.spaceId));
-        if (space.ownerId !== userId) throw new Error("Só o dono pode renomear o espaço");
+        if (space.ownerId !== userId) throw userError("Só o dono pode renomear o espaço");
         const name = str(data.name);
-        if (!name) throw new Error("Dê um nome ao espaço");
+        if (!name) throw userError("Dê um nome ao espaço");
         await prisma.sharedSpace.update({ where: { id: space.id }, data: { name } });
         break;
       }
       case "regenerateCode": {
         const space = await memberSpace(userId, str(data.spaceId));
-        if (space.ownerId !== userId) throw new Error("Só o dono pode gerar um novo código");
+        if (space.ownerId !== userId) throw userError("Só o dono pode gerar um novo código");
         await prisma.sharedSpace.update({ where: { id: space.id }, data: { inviteCode: newInviteCode() } });
         break;
       }
       case "revokeCode": {
         const space = await memberSpace(userId, str(data.spaceId));
-        if (space.ownerId !== userId) throw new Error("Só o dono pode revogar o código");
+        if (space.ownerId !== userId) throw userError("Só o dono pode revogar o código");
         await prisma.sharedSpace.update({ where: { id: space.id }, data: { inviteCode: null } });
         break;
       }
       case "removeMember": {
         const space = await memberSpace(userId, str(data.spaceId));
-        if (space.ownerId !== userId) throw new Error("Só o dono pode remover participantes");
-        if (str(data.userId) === space.ownerId) throw new Error("O dono não pode ser removido");
+        if (space.ownerId !== userId) throw userError("Só o dono pode remover participantes");
+        if (str(data.userId) === space.ownerId) throw userError("O dono não pode ser removido");
         await prisma.spaceMember.deleteMany({ where: { spaceId: space.id, userId: str(data.userId) } });
         await prisma.spaceTask.updateMany({
           where: { spaceId: space.id, assigneeId: str(data.userId) },
@@ -226,7 +253,7 @@ export async function POST(req: Request) {
       }
       case "leaveSpace": {
         const space = await memberSpace(userId, str(data.spaceId));
-        if (space.ownerId === userId) throw new Error("Você é o dono: exclua o espaço ou remova os participantes");
+        if (space.ownerId === userId) throw userError("Você é o dono: exclua o espaço ou remova os participantes");
         await prisma.spaceMember.deleteMany({ where: { spaceId: space.id, userId } });
         await prisma.spaceTask.updateMany({
           where: { spaceId: space.id, assigneeId: userId },
@@ -236,14 +263,14 @@ export async function POST(req: Request) {
       }
       case "deleteSpace": {
         const space = await memberSpace(userId, str(data.spaceId));
-        if (space.ownerId !== userId) throw new Error("Só o dono pode excluir o espaço");
+        if (space.ownerId !== userId) throw userError("Só o dono pode excluir o espaço");
         await prisma.sharedSpace.delete({ where: { id: space.id } });
         break;
       }
       case "createItem": {
         const space = await memberSpace(userId, str(data.spaceId));
         const name = str(data.name);
-        if (!name) throw new Error("Dê um nome ao item");
+        if (!name) throw userError("Dê um nome ao item");
         await prisma.spaceItem.create({
           data: { spaceId: space.id, name, targetAmount: num(data.targetAmount), status: status(data.status) },
         });
@@ -253,9 +280,9 @@ export async function POST(req: Request) {
         const item = await prisma.spaceItem.findFirst({
           where: { id: str(data.id), space: { members: { some: { userId } } } },
         });
-        if (!item) throw new Error("Item não encontrado");
+        if (!item) throw userError("Item não encontrado");
         const name = str(data.name);
-        if (!name) throw new Error("Dê um nome ao item");
+        if (!name) throw userError("Dê um nome ao item");
         await prisma.spaceItem.update({
           where: { id: item.id },
           data: { name, targetAmount: num(data.targetAmount), status: status(data.status) },
@@ -267,7 +294,7 @@ export async function POST(req: Request) {
         const item = await prisma.spaceItem.findFirst({
           where: { id: str(data.id), space: { members: { some: { userId } } } },
         });
-        if (!item) throw new Error("Item não encontrado");
+        if (!item) throw userError("Item não encontrado");
         await prisma.spaceItem.delete({ where: { id: item.id } });
         break;
       }
@@ -275,10 +302,10 @@ export async function POST(req: Request) {
         const item = await prisma.spaceItem.findFirst({
           where: { id: str(data.itemId), space: { members: { some: { userId } } } },
         });
-        if (!item) throw new Error("Item não encontrado");
+        if (!item) throw userError("Item não encontrado");
         const supplier = str(data.supplier);
-        if (!supplier) throw new Error("Informe o fornecedor");
-        if (!num(data.amount)) throw new Error("Informe o valor do orçamento");
+        if (!supplier) throw userError("Informe o fornecedor");
+        if (!num(data.amount)) throw userError("Informe o valor do orçamento");
         await prisma.spaceQuote.create({
           data: { itemId: item.id, supplier, amount: num(data.amount) },
         });
@@ -288,7 +315,7 @@ export async function POST(req: Request) {
         const quote = await prisma.spaceQuote.findFirst({
           where: { id: str(data.id), item: { space: { members: { some: { userId } } } } },
         });
-        if (!quote) throw new Error("Orçamento não encontrado");
+        if (!quote) throw userError("Orçamento não encontrado");
         // Um escolhido por item; tocar de novo no escolhido desmarca.
         await prisma.$transaction([
           prisma.spaceQuote.updateMany({ where: { itemId: quote.itemId }, data: { chosen: false } }),
@@ -303,15 +330,15 @@ export async function POST(req: Request) {
         const quote = await prisma.spaceQuote.findFirst({
           where: { id: str(data.id), item: { space: { members: { some: { userId } } } } },
         });
-        if (!quote) throw new Error("Orçamento não encontrado");
+        if (!quote) throw userError("Orçamento não encontrado");
         await prisma.spaceQuote.delete({ where: { id: quote.id } });
         break;
       }
       case "createContribution": {
         const space = await memberSpace(userId, str(data.spaceId));
-        if (!num(data.amount)) throw new Error("Informe quanto você guardou");
+        if (!num(data.amount)) throw userError("Informe quanto você guardou");
         await prisma.spaceContribution.create({
-          data: { spaceId: space.id, userId, amount: num(data.amount), note: str(data.note) },
+          data: { spaceId: space.id, userId, amount: num(data.amount), note: str(data.note, 500) },
         });
         break;
       }
@@ -320,9 +347,9 @@ export async function POST(req: Request) {
           where: { id: str(data.id), space: { members: { some: { userId } } } },
           include: { space: { select: { ownerId: true } } },
         });
-        if (!contribution) throw new Error("Aporte não encontrado");
+        if (!contribution) throw userError("Aporte não encontrado");
         if (contribution.userId !== userId && contribution.space.ownerId !== userId) {
-          throw new Error("Só quem guardou (ou o dono) pode excluir este aporte");
+          throw userError("Só quem guardou (ou o dono) pode excluir este aporte");
         }
         await prisma.spaceContribution.delete({ where: { id: contribution.id } });
         break;
@@ -338,11 +365,11 @@ export async function POST(req: Request) {
       case "createTask":
       case "updateTask": {
         const space = await memberSpace(userId, str(data.spaceId));
-        const title = str(data.title);
-        if (!title) throw new Error("Dê um nome à tarefa");
+        const title = str(data.title, 160);
+        if (!title) throw userError("Dê um nome à tarefa");
         const assigneeId = str(data.assigneeId) || null;
         if (assigneeId && !space.members.some((m: any) => m.userId === assigneeId)) {
-          throw new Error("O responsável precisa participar do espaço");
+          throw userError("O responsável precisa participar do espaço");
         }
         const taskData = { title, assigneeId, dueDate: dateOrNull(data.dueDate) };
         if (action === "createTask") {
@@ -351,7 +378,7 @@ export async function POST(req: Request) {
           const task = await prisma.spaceTask.findFirst({
             where: { id: str(data.id), spaceId: space.id },
           });
-          if (!task) throw new Error("Tarefa não encontrada");
+          if (!task) throw userError("Tarefa não encontrada");
           await prisma.spaceTask.update({ where: { id: task.id }, data: taskData });
         }
         break;
@@ -360,7 +387,7 @@ export async function POST(req: Request) {
         const task = await prisma.spaceTask.findFirst({
           where: { id: str(data.id), space: { members: { some: { userId } } } },
         });
-        if (!task) throw new Error("Tarefa não encontrada");
+        if (!task) throw userError("Tarefa não encontrada");
         await prisma.spaceTask.update({ where: { id: task.id }, data: { done: !task.done } });
         break;
       }
@@ -368,7 +395,7 @@ export async function POST(req: Request) {
         const task = await prisma.spaceTask.findFirst({
           where: { id: str(data.id), space: { members: { some: { userId } } } },
         });
-        if (!task) throw new Error("Tarefa não encontrada");
+        if (!task) throw userError("Tarefa não encontrada");
         await prisma.spaceTask.delete({ where: { id: task.id } });
         break;
       }
@@ -376,10 +403,10 @@ export async function POST(req: Request) {
         const item = await prisma.spaceItem.findFirst({
           where: { id: str(data.itemId), space: { members: { some: { userId } } } },
         });
-        if (!item) throw new Error("Item não encontrado");
-        if (!num(data.amount)) throw new Error("Informe o valor pago");
+        if (!item) throw userError("Item não encontrado");
+        if (!num(data.amount)) throw userError("Informe o valor pago");
         await prisma.spaceItemPayment.create({
-          data: { itemId: item.id, userId, amount: num(data.amount), note: str(data.note) },
+          data: { itemId: item.id, userId, amount: num(data.amount), note: str(data.note, 500) },
         });
         await syncItemPaid(item.id);
         break;
@@ -389,9 +416,9 @@ export async function POST(req: Request) {
           where: { id: str(data.id), item: { space: { members: { some: { userId } } } } },
           include: { item: { include: { space: { select: { ownerId: true } } } } },
         });
-        if (!payment) throw new Error("Pagamento não encontrado");
+        if (!payment) throw userError("Pagamento não encontrado");
         if (payment.userId !== userId && payment.item.space.ownerId !== userId) {
-          throw new Error("Só quem pagou (ou o dono) pode excluir este pagamento");
+          throw userError("Só quem pagou (ou o dono) pode excluir este pagamento");
         }
         await prisma.spaceItemPayment.delete({ where: { id: payment.id } });
         await syncItemPaid(payment.itemId);
@@ -402,6 +429,6 @@ export async function POST(req: Request) {
     }
     return NextResponse.json({ spaces: await listSpaces(userId) });
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || "Erro" }, { status: 400 });
+    return errorResponse(e);
   }
 }

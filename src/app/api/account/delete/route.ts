@@ -2,6 +2,12 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { clearSession, currentUserId } from "@/lib/auth";
+import {
+  checkLimit,
+  hitLimit,
+  rateLimitHeaders,
+  RATE_LIMIT_MESSAGE,
+} from "@/lib/rate-limit";
 
 // Excluir minha conta (LGPD, art. 18): irreversível. Exige a senha
 // atual e a confirmação digitada "EXCLUIR".
@@ -15,7 +21,7 @@ import { clearSession, currentUserId } from "@/lib/auth";
 // O restante (perfil, receitas, despesas, cartões, metas,
 // investimentos, integração, tokens) apaga em cascata com o usuário.
 export async function POST(req: Request) {
-  const userId = currentUserId();
+  const userId = await currentUserId();
   if (!userId) return NextResponse.json({ error: "Sessão expirada. Entre de novo." }, { status: 401 });
 
   const body = await req.json().catch(() => ({}));
@@ -27,7 +33,17 @@ export async function POST(req: Request) {
 
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) return NextResponse.json({ error: "Conta não encontrada." }, { status: 404 });
-  if (!(await bcrypt.compare(currentPassword, user.passwordHash))) {
+  // Limite de tentativas erradas da senha na exclusão da conta.
+  const passwordKey = `delete-account:${userId}`;
+  const retryAfter = checkLimit(passwordKey, 5);
+  if (retryAfter > 0) {
+    return NextResponse.json(
+      { error: RATE_LIMIT_MESSAGE },
+      { status: 429, headers: rateLimitHeaders(retryAfter) }
+    );
+  }
+  if (!(await bcrypt.compare(currentPassword.slice(0, 4096), user.passwordHash))) {
+    hitLimit(passwordKey, 15 * 60 * 1000);
     return NextResponse.json({ error: "Senha atual incorreta." }, { status: 401 });
   }
 

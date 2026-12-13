@@ -1,28 +1,60 @@
 import crypto from "crypto";
 import { prisma } from "./prisma";
+import { sessionSecret } from "./auth";
+import { userError } from "./errors";
 
 // Integração com o app de mercado (Lista de Compras).
 // O código colado pelo usuário fica criptografado no banco
-// (AES-256-GCM, chave derivada da SESSION_SECRET) — nunca em texto claro.
+// (AES-256-GCM) — nunca em texto claro.
+//
+// A chave da integração é SEPARADA da chave de sessão: se a variável
+// MARKET_TOKEN_SECRET estiver definida, ela é a base da chave; senão,
+// a chave é derivada da SESSION_SECRET com um rótulo próprio
+// ("myfinzy-market-token:"), diferente do uso na sessão. Códigos
+// guardados no formato antigo (chave = SHA-256 da SESSION_SECRET, sem
+// prefixo) continuam sendo lidos: a descriptografia tenta o formato
+// novo ("v2.") e cai para o antigo, então ninguém precisa reconectar.
 
 const MARKET_URL = (process.env.LISTA_COMPRAS_URL || "https://lista-de-compras-nextjs.vercel.app").replace(/\/$/, "");
 
-function key() {
-  return crypto.createHash("sha256").update(process.env.SESSION_SECRET || "dev-secret-troque-em-producao").digest();
+function derivedKey(base: string) {
+  return crypto.createHash("sha256").update(`myfinzy-market-token:${base}`).digest();
+}
+function currentKey() {
+  const own = process.env.MARKET_TOKEN_SECRET;
+  if (own && own.trim()) return derivedKey(own);
+  return derivedKey(sessionSecret());
+}
+// Chaves aceitas na leitura, da mais nova para a mais antiga.
+function candidateKeys(): Buffer[] {
+  const keys = [currentKey()];
+  // Formato novo derivado da sessão (caso MARKET_TOKEN_SECRET tenha
+  // sido definida depois de códigos já guardados).
+  const fromSession = derivedKey(sessionSecret());
+  if (!keys[0].equals(fromSession)) keys.push(fromSession);
+  // Formato antigo: SHA-256 direto da SESSION_SECRET.
+  keys.push(crypto.createHash("sha256").update(sessionSecret()).digest());
+  return keys;
 }
 export function encryptToken(token: string): string {
   const iv = crypto.randomBytes(12);
-  const cipher = crypto.createCipheriv("aes-256-gcm", key(), iv);
+  const cipher = crypto.createCipheriv("aes-256-gcm", currentKey(), iv);
   const enc = Buffer.concat([cipher.update(token, "utf8"), cipher.final()]);
-  return [iv, cipher.getAuthTag(), enc].map(b => b.toString("base64url")).join(".");
+  return "v2." + [iv, cipher.getAuthTag(), enc].map(b => b.toString("base64url")).join(".");
 }
 export function decryptToken(stored: string): string | null {
-  try {
-    const [iv, tag, enc] = stored.split(".").map(s => Buffer.from(s, "base64url"));
-    const decipher = crypto.createDecipheriv("aes-256-gcm", key(), iv);
-    decipher.setAuthTag(tag);
-    return Buffer.concat([decipher.update(enc), decipher.final()]).toString("utf8");
-  } catch { return null; }
+  const parts = stored.split(".");
+  const payload = parts[0] === "v2" ? parts.slice(1) : parts;
+  if (payload.length !== 3) return null;
+  const [iv, tag, enc] = payload.map(s => Buffer.from(s, "base64url"));
+  for (const key of candidateKeys()) {
+    try {
+      const decipher = crypto.createDecipheriv("aes-256-gcm", key, iv);
+      decipher.setAuthTag(tag);
+      return Buffer.concat([decipher.update(enc), decipher.final()]).toString("utf8");
+    } catch { /* tenta a próxima chave */ }
+  }
+  return null;
 }
 
 export type MarketTotal = { listName: string; itemCount: number; totalCents: number };
@@ -33,14 +65,15 @@ export async function fetchMarketTotal(token: string): Promise<MarketTotal> {
     res = await fetch(`${MARKET_URL}/api/integration/total`, {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
+      signal: AbortSignal.timeout(8000),
     });
   } catch {
-    throw new Error("Não consegui falar com o app de mercado. Tente de novo.");
+    throw userError("Não consegui falar com o app de mercado. Tente de novo.");
   }
-  if (res.status === 401) throw new Error("Código inválido ou revogado. Gere um código novo no app de mercado.");
-  if (!res.ok) throw new Error("O app de mercado não respondeu. Tente de novo.");
+  if (res.status === 401) throw userError("Código inválido ou revogado. Gere um código novo no app de mercado.");
+  if (!res.ok) throw userError("O app de mercado não respondeu. Tente de novo.");
   const j = await res.json().catch(() => null);
-  if (!j || typeof j.totalCents !== "number") throw new Error("Resposta inesperada do app de mercado.");
+  if (!j || typeof j.totalCents !== "number") throw userError("Resposta inesperada do app de mercado.");
   return { listName: String(j.listName || "Mercado"), itemCount: Number(j.itemCount) || 0, totalCents: j.totalCents };
 }
 
@@ -59,9 +92,9 @@ export function currentMonthKey() {
  */
 export async function syncMarket(userId: string) {
   const integration = await prisma.marketIntegration.findUnique({ where: { userId } });
-  if (!integration) throw new Error("Mercado não conectado");
+  if (!integration) throw userError("Mercado não conectado");
   const token = decryptToken(integration.tokenEncrypted);
-  if (!token) throw new Error("Código guardado não pôde ser lido. Conecte de novo.");
+  if (!token) throw userError("Código guardado não pôde ser lido. Conecte de novo.");
   const { listName, totalCents } = await fetchMarketTotal(token);
   const amount = Math.round(totalCents) / 100;
   const month = currentMonthKey();

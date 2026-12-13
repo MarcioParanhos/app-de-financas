@@ -1,7 +1,14 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
-import { currentUserId } from "@/lib/auth";
+import { currentUserId, setSession } from "@/lib/auth";
+import {
+  checkLimit,
+  clearLimit,
+  hitLimit,
+  rateLimitHeaders,
+  RATE_LIMIT_MESSAGE,
+} from "@/lib/rate-limit";
 import { validateName } from "@/lib/user-name";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -11,7 +18,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Só a própria conta (sessão) é alterada.
 // Quem esqueceu a senha usa a recuperação por e-mail (forgot-password).
 export async function POST(req: Request) {
-  const userId = currentUserId();
+  const userId = await currentUserId();
   if (!userId) return NextResponse.json({ error: "Sessão expirada. Entre de novo." }, { status: 401 });
 
   const body = await req.json().catch(() => ({}));
@@ -28,9 +35,20 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, name: updated.name });
   }
 
-  if (!(await bcrypt.compare(currentPassword, user.passwordHash))) {
+  // Limite de tentativas erradas da senha atual (troca de e-mail/senha).
+  const passwordKey = `settings-password:${userId}`;
+  const retryAfter = checkLimit(passwordKey, 8);
+  if (retryAfter > 0) {
+    return NextResponse.json(
+      { error: RATE_LIMIT_MESSAGE },
+      { status: 429, headers: rateLimitHeaders(retryAfter) }
+    );
+  }
+  if (!(await bcrypt.compare(currentPassword.slice(0, 4096), user.passwordHash))) {
+    hitLimit(passwordKey, 15 * 60 * 1000);
     return NextResponse.json({ error: "Senha atual incorreta." }, { status: 401 });
   }
+  clearLimit(passwordKey);
 
   if (action === "changeEmail") {
     const email = String(body.email || "").trim().toLowerCase();
@@ -39,7 +57,14 @@ export async function POST(req: Request) {
     const taken = await prisma.user.findUnique({ where: { email }, select: { id: true } });
     if (taken && taken.id !== userId) return NextResponse.json({ error: "Já existe conta com esse e-mail." }, { status: 409 });
     try {
-      const updated = await prisma.user.update({ where: { id: userId }, data: { email }, select: { email: true } });
+      const updated = await prisma.user.update({
+        where: { id: userId },
+        // Revoga sessões de outros aparelhos; este aparelho recebe
+        // um cookie novo na versão atual e continua logado.
+        data: { email, sessionVersion: { increment: 1 } },
+        select: { email: true, sessionVersion: true },
+      });
+      setSession(userId, updated.sessionVersion);
       return NextResponse.json({ ok: true, email: updated.email });
     } catch {
       // Corrida com outro cadastro usando o mesmo e-mail (unique no banco).
@@ -50,8 +75,19 @@ export async function POST(req: Request) {
   if (action === "changePassword") {
     const newPassword = String(body.newPassword || "");
     if (newPassword.length < 8) return NextResponse.json({ error: "A nova senha precisa de pelo menos 8 caracteres." }, { status: 400 });
+    if (newPassword.length > 128) return NextResponse.json({ error: "A senha pode ter no máximo 128 caracteres." }, { status: 400 });
     if (newPassword === currentPassword) return NextResponse.json({ error: "A nova senha é igual à atual." }, { status: 400 });
-    await prisma.user.update({ where: { id: userId }, data: { passwordHash: await bcrypt.hash(newPassword, 10) } });
+    const updated = await prisma.user.update({
+      where: { id: userId },
+      // Revoga sessões de outros aparelhos; este aparelho recebe
+      // um cookie novo na versão atual e continua logado.
+      data: {
+        passwordHash: await bcrypt.hash(newPassword, 10),
+        sessionVersion: { increment: 1 },
+      },
+      select: { sessionVersion: true },
+    });
+    setSession(userId, updated.sessionVersion);
     return NextResponse.json({ ok: true });
   }
 

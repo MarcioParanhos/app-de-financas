@@ -7,7 +7,7 @@ import { isPremium } from "@/lib/plan";
 export const dynamic = "force-dynamic";
 export async function GET() {
   await ensureAdminBootstrap();
-  const id = currentUserId();
+  const id = await currentUserId();
   if (!id) return NextResponse.json({ user: null });
   const found = await prisma.user.findUnique({
     where: { id },

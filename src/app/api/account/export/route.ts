@@ -6,7 +6,7 @@ import { currentUserId } from "@/lib/auth";
 // usuário logado — só os dele. Nunca inclui senha (hash), token da
 // integração com o mercado nem e-mails de outros participantes.
 export async function GET() {
-  const userId = currentUserId();
+  const userId = await currentUserId();
   if (!userId) return NextResponse.json({ error: "Sessão expirada. Entre de novo." }, { status: 401 });
 
   const user = await prisma.user.findUnique({

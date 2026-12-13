@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { currentUserId } from "@/lib/auth";
 import { encryptToken, fetchMarketTotal, syncMarket } from "@/lib/market";
+import { errorResponse } from "@/lib/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -22,18 +23,18 @@ async function status(userId: string) {
 }
 
 export async function GET() {
-  const userId = currentUserId();
+  const userId = await currentUserId();
   if (!userId) return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
   return NextResponse.json(await status(userId));
 }
 
 export async function POST(req: Request) {
-  const userId = currentUserId();
+  const userId = await currentUserId();
   if (!userId) return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
   const { action, token } = await req.json().catch(() => ({}));
   try {
     if (action === "connect") {
-      const code = String(token ?? "").trim();
+      const code = String(token ?? "").trim().slice(0, 512);
       if (!code) return NextResponse.json({ error: "Cole o código gerado no app de mercado." }, { status: 400 });
       // Valida o código antes de guardar qualquer coisa.
       const { listName } = await fetchMarketTotal(code);
@@ -58,6 +59,6 @@ export async function POST(req: Request) {
     }
     return NextResponse.json({ error: "Ação inválida" }, { status: 400 });
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || "Erro na integração" }, { status: 400 });
+    return errorResponse(e, "Erro na integração. Tente de novo.");
   }
 }
