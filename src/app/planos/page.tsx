@@ -173,7 +173,7 @@ function ComparisonCell({ value, premium = false }: { value: boolean | string; p
 
 export default function PlanosPage() {
   return (
-    <main className="overflow-x-clip" style={{ background: "var(--bg)", color: "var(--text)" }}>
+    <main className="pl-page overflow-x-clip" style={{ background: "var(--bg)", color: "var(--text)" }}>
       <style>{`
         .pl-title{letter-spacing:-0.035em;text-wrap:balance}
         .pl-pretty{text-wrap:pretty}
@@ -194,17 +194,61 @@ export default function PlanosPage() {
         @keyframes pl-rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
         .pl-pulse{animation:pl-pulse 5s ease-in-out infinite}
         @keyframes pl-pulse{0%,100%{opacity:.55;transform:scale(1)}50%{opacity:.95;transform:scale(1.12)}}
-        .pl-nav{position:sticky;top:14px;z-index:40;border:1px solid rgba(255,255,255,.16);background:rgba(16,18,21,.72);backdrop-filter:blur(18px);border-radius:999px;padding:.65rem .65rem .65rem 1.1rem;box-shadow:0 24px 50px -24px rgba(0,0,0,.85),0 8px 28px -20px rgba(255,122,26,.7)}
+        .pl-page [id]{scroll-margin-top:96px}
+        .pl-nav{border:1px solid rgba(255,255,255,.16);background:rgba(16,18,21,.72);backdrop-filter:blur(18px);border-radius:999px;padding:.55rem .55rem .55rem 1rem;box-shadow:0 24px 50px -24px rgba(0,0,0,.85),0 8px 28px -20px rgba(255,122,26,.7)}
         @media (max-width:639px){
           .pl-card::before{opacity:.9}
           .pl-card{box-shadow:0 28px 52px -28px rgba(27,29,33,.6),0 14px 32px -20px rgba(232,93,4,.45)}
-          .pl-nav{top:10px}
         }
         @media (prefers-reduced-motion:reduce){.pl-btn::after,.pl-rise,.pl-pulse{animation:none}}
       `}</style>
 
-      {/* Topo escuro: navbar + chamada. pt-4 interno (não mt-4 na navbar)
-          para o fundo escuro encostar no topo, sem faixa branca. */}
+      {/* Navbar fora da seção do hero, filha direta da página: assim o
+          sticky acompanha a rolagem inteira, até o fim. Dentro do hero
+          ela parava no fim da primeira seção. A margem negativa puxa o
+          hero escuro para trás dela, sem faixa branca no topo. */}
+      <div className="sticky top-2.5 z-40 mx-auto -mb-16 w-full max-w-7xl px-5 sm:top-3.5">
+        <header className="pl-nav flex items-center justify-between gap-2">
+          <a href="/" className="flex min-w-0 items-center gap-2 sm:gap-2.5" aria-label="MyFinzy, página inicial">
+            <Logo size={40} />
+            <span className="font-display whitespace-nowrap text-lg font-extrabold max-[379px]:hidden sm:text-xl">MyFinzy</span>
+          </a>
+          <nav className="hidden items-center gap-8 text-sm font-semibold text-[#c9cdd6] lg:flex">
+            <a href="/" className="transition hover:text-white">
+              O app
+            </a>
+            <a href="/planos" aria-current="page" className="text-white">
+              Planos
+            </a>
+            <a href="#comparacao" className="transition hover:text-white">
+              Comparação
+            </a>
+            <a href="#duvidas" className="transition hover:text-white">
+              Dúvidas
+            </a>
+          </nav>
+          <div className="flex shrink-0 items-center gap-2">
+            <a
+              href={APP_URL}
+              className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-gradient-to-r from-[#ff7a1a] to-[#e85d04] px-3 py-2 text-xs font-semibold text-white shadow-[0_8px_20px_-8px_rgba(255,122,26,0.75)] transition hover:brightness-110 sm:px-4 sm:text-[13px]"
+            >
+              Abrir o app <IconArrowRight size={14} />
+            </a>
+            <MobileMenu
+              links={[
+                { label: "O app", href: "/" },
+                { label: "Planos", href: "/planos", current: true },
+                { label: "Comparação", href: "#comparacao" },
+                { label: "Dúvidas", href: "#duvidas" },
+              ]}
+            />
+          </div>
+        </header>
+      </div>
+
+      {/* Topo escuro com a chamada. A navbar fica fora desta seção (acima),
+          e a margem negativa dela puxa este fundo escuro para o topo,
+          sem faixa branca. */}
       <section
         className="relative text-[#f4f1ea]"
         style={{
@@ -225,45 +269,8 @@ export default function PlanosPage() {
         />
         <div aria-hidden="true" className="pl-pulse pointer-events-none absolute -right-24 top-24 h-72 w-72 rounded-full bg-[#ff7a1a]/35 blur-3xl lg:hidden" />
         <div aria-hidden="true" className="pl-pulse pointer-events-none absolute -left-28 top-[46%] h-72 w-72 rounded-full bg-[#2dd4bf]/25 blur-3xl lg:hidden" style={{ animationDelay: "1.6s" }} />
-        <div className="relative mx-auto w-full max-w-7xl px-5 pt-4">
-          <header className="pl-nav relative flex items-center justify-between gap-2">
-            <a href="/" className="flex min-w-0 items-center gap-2 sm:gap-2.5" aria-label="MyFinzy, página inicial">
-              <Logo size={40} />
-              <span className="font-display whitespace-nowrap text-lg font-extrabold max-[379px]:hidden sm:text-xl">MyFinzy</span>
-            </a>
-            <nav className="hidden items-center gap-8 text-sm font-semibold text-[#c9cdd6] lg:flex">
-              <a href="/" className="transition hover:text-white">
-                O app
-              </a>
-              <a href="/planos" aria-current="page" className="text-white">
-                Planos
-              </a>
-              <a href="#comparacao" className="transition hover:text-white">
-                Comparação
-              </a>
-              <a href="#duvidas" className="transition hover:text-white">
-                Dúvidas
-              </a>
-            </nav>
-            <div className="flex shrink-0 items-center gap-2">
-              <a
-                href={APP_URL}
-                className="pl-btn inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-gradient-to-r from-[#ff7a1a] to-[#e85d04] px-3.5 py-2.5 text-[13px] font-bold text-white shadow-[0_12px_30px_-10px_rgba(255,122,26,0.8)] transition hover:bg-[#ff8a3d] sm:px-5 sm:text-sm"
-              >
-                Abrir o app <IconArrowRight size={16} />
-              </a>
-              <MobileMenu
-                links={[
-                  { label: "O app", href: "/" },
-                  { label: "Planos", href: "/planos", current: true },
-                  { label: "Comparação", href: "#comparacao" },
-                  { label: "Dúvidas", href: "#duvidas" },
-                ]}
-              />
-            </div>
-          </header>
-
-          <div className="mx-auto max-w-3xl pb-16 pt-12 text-center sm:pt-16 lg:pb-20">
+        <div className="relative mx-auto w-full max-w-7xl px-5">
+          <div className="mx-auto max-w-3xl pb-16 pt-[122px] text-center sm:pt-[138px] lg:pb-20">
             <p className="pl-rise inline-flex max-w-full items-center gap-2 whitespace-nowrap rounded-full border border-[#2dd4bf]/50 bg-[#0c2b28]/85 px-4 py-2 text-xs font-bold text-[#5eead4] shadow-[0_12px_32px_-14px_rgba(45,212,191,0.8)] sm:text-sm">
               <IconSparkles size={16} /> 7 dias de Premium grátis · sem cartão
             </p>

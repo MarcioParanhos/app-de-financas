@@ -439,7 +439,7 @@ function SectionHeading({
 
 export default function LandingPage() {
   return (
-    <main className="overflow-x-clip" style={{ background: "var(--bg)", color: "var(--text)" }}>
+    <main className="lp-page overflow-x-clip" style={{ background: "var(--bg)", color: "var(--text)" }}>
       <style>{`
         .lp-title{letter-spacing:-0.035em;text-wrap:balance}
         .lp-eyebrow{display:inline-flex;align-items:center;gap:.5rem;border:1px solid color-mix(in srgb,var(--teal) 35%,transparent);background:color-mix(in srgb,var(--teal) 10%,transparent);border-radius:999px;padding:.45rem 1rem}
@@ -467,14 +467,73 @@ export default function LandingPage() {
         .lp-float-late{animation:lp-float 6s ease-in-out 1.2s infinite}
         @keyframes lp-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
         .lp-glass{background:linear-gradient(145deg,rgba(38,42,50,.88),rgba(22,25,31,.82));border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(16px);box-shadow:0 28px 55px -20px rgba(0,0,0,.8),0 10px 30px -18px rgba(255,122,26,.55),inset 0 1px 0 rgba(255,255,255,.16)}
-        .lp-nav{position:sticky;top:14px;z-index:40;border:1px solid rgba(255,255,255,.16);background:rgba(16,18,21,.72);backdrop-filter:blur(18px);border-radius:999px;padding:.65rem .65rem .65rem 1.1rem;box-shadow:0 24px 50px -24px rgba(0,0,0,.85),0 8px 28px -20px rgba(255,122,26,.7)}
+        .lp-page [id]{scroll-margin-top:96px}
+        .lp-nav{border:1px solid rgba(255,255,255,.16);background:rgba(16,18,21,.72);backdrop-filter:blur(18px);border-radius:999px;padding:.55rem .55rem .55rem 1rem;box-shadow:0 24px 50px -24px rgba(0,0,0,.85),0 8px 28px -20px rgba(255,122,26,.7)}
         @media (max-width:639px){
           .lp-card::before{opacity:.9}
           .lp-card{box-shadow:0 28px 52px -28px rgba(27,29,33,.6),0 14px 32px -20px rgba(232,93,4,.45)}
-          .lp-nav{top:10px}
         }
         @media (prefers-reduced-motion:reduce){.lp-marquee,.lp-float,.lp-float-late,.lp-btn::after,.lp-rise,.lp-orbit,.lp-pulse{animation:none}}
       `}</style>
+
+      {/* Navbar fora da seção do hero, filha direta da página: assim o
+          sticky acompanha a rolagem inteira, até o fim. Dentro do hero
+          ela parava no fim da primeira seção. A margem negativa puxa o
+          hero escuro para trás dela, sem faixa branca no topo. */}
+      <div className="sticky top-2.5 z-40 mx-auto -mb-16 w-full max-w-7xl px-5 sm:top-3.5">
+        <header className="lp-nav flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
+            <Logo size={40} />
+            <span className="font-display whitespace-nowrap text-lg font-extrabold max-[379px]:hidden sm:text-xl">MyFinzy</span>
+          </div>
+          <nav className="hidden items-center gap-5 text-sm font-semibold text-[#c9cdd6] lg:flex xl:gap-8">
+            <a href="#telas" className="transition hover:text-white">
+              O app
+            </a>
+            <a href="#mercado" className="transition hover:text-white">
+              Mercado
+            </a>
+            <a href="#espacos" className="transition hover:text-white">
+              Espaços
+            </a>
+            <a href="#desktop" className="transition hover:text-white">
+              No computador
+            </a>
+            <a href="#funcionalidades" className="transition hover:text-white">
+              Funcionalidades
+            </a>
+            <a href="/planos" className="transition hover:text-white">
+              Planos
+            </a>
+            <a href="#como-funciona" className="hidden transition hover:text-white xl:block">
+              Como funciona
+            </a>
+            <a href="#duvidas" className="transition hover:text-white">
+              Dúvidas
+            </a>
+          </nav>
+          <div className="flex shrink-0 items-center gap-2">
+            <a
+              href={APP_URL}
+              className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-gradient-to-r from-[#ff7a1a] to-[#e85d04] px-3 py-2 text-xs font-semibold text-white shadow-[0_8px_20px_-8px_rgba(255,122,26,0.75)] transition hover:brightness-110 sm:px-4 sm:text-[13px]"
+            >
+              Abrir o app <IconArrowRight size={14} />
+            </a>
+            <MobileMenu
+              links={[
+                { label: "O app", href: "#telas" },
+                { label: "Mercado", href: "#mercado" },
+                { label: "Espaços", href: "#espacos" },
+                { label: "No computador", href: "#desktop" },
+                { label: "Funcionalidades", href: "#funcionalidades" },
+                { label: "Planos", href: "/planos" },
+                { label: "Como funciona", href: "#como-funciona" },
+                { label: "Dúvidas", href: "#duvidas" },
+              ]}
+            />
+          </div>
+        </header>
+      </div>
 
       {/* Hero */}
       <section
@@ -498,64 +557,8 @@ export default function LandingPage() {
         {/* Glows reforçados no mobile, onde o hero precisa se impor sem hover */}
         <div aria-hidden="true" className="lp-pulse pointer-events-none absolute -right-24 top-24 h-72 w-72 rounded-full bg-[#ff7a1a]/35 blur-3xl lg:hidden" />
         <div aria-hidden="true" className="lp-pulse pointer-events-none absolute -left-28 top-[46%] h-72 w-72 rounded-full bg-[#2dd4bf]/25 blur-3xl lg:hidden" style={{ animationDelay: "1.6s" }} />
-        {/* pt-4 (não mt-4 na navbar): margem colapsaria através da seção e
-            empurraria o hero escuro para baixo, expondo o fundo claro do body
-            como uma faixa branca acima da navbar. */}
-        <div className="relative mx-auto w-full max-w-7xl px-5 pt-4">
-          <header className="lp-nav relative flex items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
-              <Logo size={40} />
-              <span className="font-display whitespace-nowrap text-lg font-extrabold max-[379px]:hidden sm:text-xl">MyFinzy</span>
-            </div>
-            <nav className="hidden items-center gap-5 text-sm font-semibold text-[#c9cdd6] lg:flex xl:gap-8">
-              <a href="#telas" className="transition hover:text-white">
-                O app
-              </a>
-              <a href="#mercado" className="transition hover:text-white">
-                Mercado
-              </a>
-              <a href="#espacos" className="transition hover:text-white">
-                Espaços
-              </a>
-              <a href="#desktop" className="transition hover:text-white">
-                No computador
-              </a>
-              <a href="#funcionalidades" className="transition hover:text-white">
-                Funcionalidades
-              </a>
-              <a href="/planos" className="transition hover:text-white">
-                Planos
-              </a>
-              <a href="#como-funciona" className="hidden transition hover:text-white xl:block">
-                Como funciona
-              </a>
-              <a href="#duvidas" className="transition hover:text-white">
-                Dúvidas
-              </a>
-            </nav>
-            <div className="flex shrink-0 items-center gap-2">
-              <a
-                href={APP_URL}
-                className="lp-btn inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-gradient-to-r from-[#ff7a1a] to-[#e85d04] px-3.5 py-2.5 text-[13px] font-bold text-white shadow-[0_12px_30px_-10px_rgba(255,122,26,0.8)] transition hover:bg-[#ff8a3d] sm:px-5 sm:text-sm"
-              >
-                Abrir o app <IconArrowRight size={16} />
-              </a>
-              <MobileMenu
-                links={[
-                  { label: "O app", href: "#telas" },
-                  { label: "Mercado", href: "#mercado" },
-                  { label: "Espaços", href: "#espacos" },
-                  { label: "No computador", href: "#desktop" },
-                  { label: "Funcionalidades", href: "#funcionalidades" },
-                  { label: "Planos", href: "/planos" },
-                  { label: "Como funciona", href: "#como-funciona" },
-                  { label: "Dúvidas", href: "#duvidas" },
-                ]}
-              />
-            </div>
-          </header>
-
-          <div className="grid items-center gap-14 pb-20 pt-8 lg:grid-cols-[1.05fr_0.95fr] lg:pb-28 lg:pt-14">
+        <div className="relative mx-auto w-full max-w-7xl px-5">
+          <div className="grid items-center gap-14 pb-20 pt-[108px] lg:grid-cols-[1.05fr_0.95fr] lg:pb-28 lg:pt-[132px]">
             <div className="text-center lg:text-left">
               <p className="lp-rise inline-flex items-center gap-2 rounded-full border border-[#2dd4bf]/50 bg-[#0c2b28]/85 px-4 py-2 text-xs font-bold text-[#5eead4] shadow-[0_12px_32px_-14px_rgba(45,212,191,0.8)] sm:text-sm">
                 <IconSparkles size={16} /> Grátis para começar · sem conectar no banco
