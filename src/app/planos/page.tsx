@@ -17,7 +17,7 @@ import {
 } from "@tabler/icons-react";
 
 export const metadata: Metadata = {
-  title: "Planos — MyFinzy",
+  title: "Planos do MyFinzy",
   description:
     "Comece grátis com Balanço, contas, cartões e alertas. No Premium, o app de mercado conectado, metas e espaços ilimitados, investimentos, PDF completo e histórico de gastos por R$ 9,90/mês ou R$ 79,90/ano.",
 };
@@ -121,7 +121,7 @@ const FAQS = [
   },
   {
     q: "Preciso conectar minha conta do banco?",
-    a: "Não. O MyFinzy nunca pede CPF, RG ou outro documento de identidade, dados bancários, número de cartão, senha do banco ou acesso à sua conta — em nenhum plano. Você só digita os valores que quiser acompanhar.",
+    a: "Não. O MyFinzy nunca pede CPF, RG ou outro documento de identidade, dados bancários, número de cartão, senha do banco ou acesso à sua conta, em nenhum plano. Você só digita os valores que quiser acompanhar.",
   },
 ];
 
@@ -226,7 +226,7 @@ export default function PlanosPage() {
         <div aria-hidden="true" className="pl-pulse pointer-events-none absolute -left-28 top-[46%] h-72 w-72 rounded-full bg-[#2dd4bf]/25 blur-3xl lg:hidden" style={{ animationDelay: "1.6s" }} />
         <div className="relative mx-auto w-full max-w-7xl px-5 pt-4">
           <header className="pl-nav flex items-center justify-between">
-            <a href="/" className="flex items-center gap-2.5" aria-label="MyFinzy — página inicial">
+            <a href="/" className="flex items-center gap-2.5" aria-label="MyFinzy, página inicial">
               <Logo size={40} />
               <span className="font-display text-xl font-extrabold">MyFinzy</span>
             </a>
@@ -264,7 +264,7 @@ export default function PlanosPage() {
             </h1>
             <p className="pl-rise pl-rise-2 pl-pretty mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-[#c9cdd6]">
               O plano Grátis já organiza o seu mês. O Premium conecta o app de mercado, libera metas e
-              espaços sem limite e mostra a evolução dos seus gastos — por menos do que um lanche no mês.
+              espaços sem limite e mostra a evolução dos seus gastos, por menos do que um lanche no mês.
             </p>
             <ul className="pl-rise pl-rise-3 mt-8 flex flex-col items-center gap-x-7 gap-y-2.5 text-sm font-medium text-[#c9cdd6] sm:flex-row sm:flex-wrap sm:justify-center">
               {["Sem conectar no banco", "Sem CPF nem documentos", "Cancele quando quiser"].map((item) => (
@@ -588,7 +588,7 @@ export default function PlanosPage() {
             </h2>
             <p className="pl-pretty mx-auto mt-4 max-w-xl text-lg leading-relaxed text-white/90">
               Sem cartão para testar. Depois, <span className="whitespace-nowrap">R$ 9,90 por mês</span> ou{" "}
-              <span className="whitespace-nowrap">R$ 79,90 por ano</span> — você escolhe.
+              <span className="whitespace-nowrap">R$ 79,90 por ano</span>. Você escolhe.
             </p>
             <a
               href={APP_URL}

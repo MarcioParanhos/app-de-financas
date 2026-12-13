@@ -24,7 +24,7 @@ import {
 } from "@tabler/icons-react";
 
 export const metadata: Metadata = {
-  title: "MyFinzy — suas finanças do mês, sem complicação",
+  title: "MyFinzy: suas finanças do mês, sem complicação",
   description:
     "Contas fixas e variáveis, cartões, metas, investimentos e espaços compartilhados para planejar em grupo. Veja quanto entra, quanto sai, onde você mais gasta e quanto guarda no mês.",
 };
@@ -59,7 +59,7 @@ const MOBILE_SHOTS = [
   {
     src: "/landing/mobile-contas.svg",
     title: "Fixas e variáveis",
-    caption: "Contas do mês numa aba, gastos do dia a dia na outra — tudo no Balanço.",
+    caption: "Contas do mês numa aba, gastos do dia a dia na outra, tudo no Balanço.",
     alt: "Tela de Contas do MyFinzy no celular, com as abas Fixas e Variáveis",
   },
   {
@@ -378,7 +378,7 @@ const DIFFERENTIALS = [
 const FAQS = [
   {
     q: "Preciso conectar minha conta do banco?",
-    a: "Não. O MyFinzy nunca pede CPF, RG ou outro documento de identidade, dados bancários, número de cartão, senha do banco ou acesso à sua conta. Você só digita os valores que quiser acompanhar — contas, faturas, metas e investimentos.",
+    a: "Não. O MyFinzy nunca pede CPF, RG ou outro documento de identidade, dados bancários, número de cartão, senha do banco ou acesso à sua conta. Você só digita os valores que quiser acompanhar: contas, faturas, metas e investimentos.",
   },
   {
     q: "Funciona no celular?",
@@ -547,13 +547,13 @@ export default function LandingPage() {
               </p>
               <h1 className="lp-rise lp-rise-1 font-display mx-auto mt-6 max-w-2xl lp-title text-[2.35rem] font-extrabold leading-[1.04] drop-shadow-[0_18px_36px_rgba(0,0,0,0.45)] sm:text-6xl sm:leading-[1.0] lg:mx-0 lg:text-[4.6rem]">
                 <span className="block lg:inline">Descubra para onde</span>{" "}
-                <span className="block lg:inline">seu dinheiro vai —</span>{" "}
+                <span className="block lg:inline">seu dinheiro vai</span>{" "}
                 <span className="block bg-gradient-to-r from-[#ff7a1a] via-[#ffb27a] to-[#2dd4bf] bg-clip-text text-transparent lg:inline">
                   e quanto sobra.
                 </span>
               </h1>
               <p className="lp-rise lp-rise-2 mx-auto mt-6 max-w-xl text-lg leading-relaxed text-[#c9cdd6] lg:mx-0">
-                Contas fixas e variáveis, cartões, metas e investimentos num só lugar — e espaços
+                Contas fixas e variáveis, cartões, metas e investimentos num só lugar, com espaços
                 compartilhados para planejar em grupo. O MyFinzy mostra quanto entra, quanto sai, onde você
                 mais gasta e quanto você guarda.
               </p>
@@ -743,7 +743,7 @@ export default function LandingPage() {
           <SectionHeading
             eyebrow="Novidade · planejamento em grupo"
             title="Espaços compartilhados para planejar juntos"
-            text="Casal, família ou amigos planejando casamento, viagem, reforma ou festa: itens, orçamentos, poupança e tarefas num espaço só do grupo — área separada, fora do Balanço, sem misturar com suas finanças pessoais."
+            text="Casal, família ou amigos planejando casamento, viagem, reforma ou festa: itens, orçamentos, poupança e tarefas num espaço só do grupo, em área separada, fora do Balanço, sem misturar com suas finanças pessoais."
           />
           <ul className="mx-auto mt-8 flex max-w-5xl flex-col items-center gap-x-8 gap-y-3 sm:flex-row sm:flex-wrap sm:justify-center">
             {[
@@ -809,13 +809,13 @@ export default function LandingPage() {
             text="No computador, o MyFinzy vira um sistema de verdade: menu lateral, tela cheia e todas as suas finanças distribuídas com espaço de sobra."
           />
           <p className="mt-6 flex items-center justify-center gap-2 text-center text-sm font-semibold text-[#5eead4]">
-            <IconDeviceDesktop size={18} /> Mesma conta, mesmos dados — no celular e no computador
+            <IconDeviceDesktop size={18} /> Mesma conta, mesmos dados no celular e no computador
           </p>
           <div className="mx-auto mt-12 max-w-5xl">
             <DesktopShot
               src="/landing/desktop-balanco.svg"
               title="Balanço do mês"
-              caption="A sobra prevista, quanto entra, quanto sai, quanto você guarda — e onde você mais gasta."
+              caption="A sobra prevista, quanto entra, quanto sai, quanto você guarda e onde você mais gasta."
               alt="Tela de Balanço do MyFinzy no computador, com a sobra prevista do mês e onde você mais gasta"
             />
           </div>
@@ -855,7 +855,7 @@ export default function LandingPage() {
                 </span>
                 <h3 className="font-display mt-5 text-2xl font-extrabold">Balanço do mês, sem conta de cabeça</h3>
                 <p className="mt-3 leading-relaxed text-[#c9cdd6]">
-                  Quanto entra, quanto sai e quanto você guarda, em caixinhas simples de entender — com a
+                  Quanto entra, quanto sai e quanto você guarda, em caixinhas simples de entender, com a
                   porcentagem da renda já comprometida, o ranking de onde você mais gasta e os próximos vencimentos.
                 </p>
               </div>
