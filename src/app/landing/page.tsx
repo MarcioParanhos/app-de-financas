@@ -32,6 +32,7 @@ export const metadata: Metadata = {
 };
 
 const APP_URL = "https://app.myfinzy.com.br";
+const MARKET_URL = "https://market.myfinzy.com.br";
 
 function Logo({ size = 40 }: { size?: number }) {
   return (
@@ -749,6 +750,15 @@ export default function LandingPage() {
         <p className="mt-12 text-center text-xs" style={{ color: "var(--dim)" }}>
           Telas reais do app de mercado e do MyFinzy conectados, com dados de uma conta de teste.
         </p>
+        <div className="mt-7 flex justify-center">
+          <a
+            href={MARKET_URL}
+            className="font-display inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full bg-gradient-to-r from-[#0d9488] to-[#14b8a6] px-6 py-3.5 text-sm font-extrabold text-white shadow-[0_18px_36px_-14px_rgba(13,148,136,0.85)] transition hover:-translate-y-0.5 hover:shadow-[0_24px_42px_-14px_rgba(13,148,136,0.9)] sm:px-7 sm:text-base"
+          >
+            <IconShoppingCart size={19} className="shrink-0" />
+            Abrir o app de mercado
+          </a>
+        </div>
       </section>
 
       {/* Espaços compartilhados */}
