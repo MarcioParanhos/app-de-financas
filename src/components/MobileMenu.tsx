@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { IconArrowUpRight, IconX } from "@tabler/icons-react";
 
@@ -33,20 +33,34 @@ export type MobileMenuLink = {
 // Por isso toda a decoração vive dentro de uma camada absolute inset-0
 // com overflow-hidden, o painel tem overflow-x-hidden e touch-pan-y, e
 // html e body ficam travados enquanto o menu está aberto.
+//
+// Fechamento sem piscar: a trava de rolagem depende só de `open`, nunca
+// de `closing`. Antes o efeito dependia dos dois, então ao começar a
+// fechar ele destravava e travava de novo (a barra de rolagem aparecia
+// e sumia: primeira piscada) e ao desmontar destravava outra vez
+// (segunda piscada). Agora a trava é aplicada uma vez ao abrir e
+// restaurada uma vez, só depois que o menu já saiu da tela. O `close`
+// é estável (guarda em ref, sem depender de estado) para o efeito não
+// rodar de novo a cada troca de estado. Os atrasos da cascata de
+// entrada vão numa variável CSS, para a animação de saída começar na
+// hora, sem herdar o atraso da entrada e sumir com os itens de uma vez.
 export default function MobileMenu({ links }: { links: MobileMenuLink[] }) {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [closing, setClosing] = useState(false);
+  const closingRef = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const close = () => {
-    if (closing) return;
+  const close = useCallback(() => {
+    if (closingRef.current) return;
+    closingRef.current = true;
     setClosing(true);
     timer.current = setTimeout(() => {
       setOpen(false);
       setClosing(false);
+      closingRef.current = false;
     }, 320);
-  };
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -59,6 +73,8 @@ export default function MobileMenu({ links }: { links: MobileMenuLink[] }) {
     };
     const onResize = () => {
       if (window.innerWidth >= 1024) {
+        if (timer.current) clearTimeout(timer.current);
+        closingRef.current = false;
         setOpen(false);
         setClosing(false);
       }
@@ -71,8 +87,7 @@ export default function MobileMenu({ links }: { links: MobileMenuLink[] }) {
       document.removeEventListener("keydown", onKey);
       window.removeEventListener("resize", onResize);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, closing]);
+  }, [open, close]);
 
   useEffect(
     () => () => {
@@ -89,14 +104,15 @@ export default function MobileMenu({ links }: { links: MobileMenuLink[] }) {
     <div className="lg:hidden">
       <style>{`
         .mm-overlay{clip-path:circle(0% at calc(100% - 46px) 46px);animation:mm-open .55s cubic-bezier(.22,1,.36,1) forwards}
-        .mm-overlay.mm-closing{animation:mm-close .32s cubic-bezier(.55,0,.55,.2) forwards}
+        .mm-overlay.mm-closing{animation:mm-close .32s cubic-bezier(.55,0,.55,.2) both}
         @keyframes mm-open{to{clip-path:circle(150% at calc(100% - 46px) 46px)}}
         @keyframes mm-close{from{clip-path:circle(150% at calc(100% - 46px) 46px)}to{clip-path:circle(0% at calc(100% - 46px) 46px)}}
-        .mm-item{opacity:0;animation:mm-item .55s cubic-bezier(.22,1,.36,1) forwards}
-        .mm-closing .mm-item{animation:mm-item-out .22s ease forwards}
+        .mm-item{opacity:0;animation:mm-item .55s cubic-bezier(.22,1,.36,1) forwards;animation-delay:var(--mm-delay,0s)}
+        .mm-closing .mm-item{animation:mm-item-out .2s ease both;animation-delay:0s}
         @keyframes mm-item{from{opacity:0;transform:translateY(26px);filter:blur(6px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
-        @keyframes mm-item-out{to{opacity:0;transform:translateY(12px)}}
-        .mm-fade{opacity:0;animation:mm-item .6s cubic-bezier(.22,1,.36,1) forwards}
+        @keyframes mm-item-out{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(12px)}}
+        .mm-fade{opacity:0;animation:mm-item .6s cubic-bezier(.22,1,.36,1) forwards;animation-delay:var(--mm-delay,0s)}
+        .mm-closing .mm-fade{animation:mm-item-out .2s ease both;animation-delay:0s}
         .mm-aurora{animation:mm-drift 9s ease-in-out infinite alternate}
         .mm-aurora-late{animation:mm-drift 11s ease-in-out -4s infinite alternate-reverse}
         @keyframes mm-drift{from{transform:translate(0,0) scale(1)}to{transform:translate(-36px,28px) scale(1.15)}}
@@ -245,7 +261,7 @@ export default function MobileMenu({ links }: { links: MobileMenuLink[] }) {
           >
             <p
               className="mm-fade mb-4 flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.32em] text-[#5eead4]"
-              style={{ animationDelay: "0.1s" }}
+              style={{ "--mm-delay": "0.1s" } as React.CSSProperties}
             >
               Menu
               <span
@@ -258,12 +274,14 @@ export default function MobileMenu({ links }: { links: MobileMenuLink[] }) {
                 <li
                   key={link.href + link.label}
                   className="mm-item border-b border-white/[0.07] last:border-b-0"
-                  style={{ animationDelay: `${0.16 + index * 0.055}s` }}
+                  style={{ "--mm-delay": `${0.16 + index * 0.055}s` } as React.CSSProperties}
                 >
                   <a
                     href={link.href}
                     aria-current={link.current ? "page" : undefined}
                     onClick={() => {
+                      if (timer.current) clearTimeout(timer.current);
+                      closingRef.current = false;
                       setOpen(false);
                       setClosing(false);
                     }}
@@ -306,7 +324,7 @@ export default function MobileMenu({ links }: { links: MobileMenuLink[] }) {
           {/* Assinatura da marca */}
           <div
             className="mm-fade relative flex w-full min-w-0 items-end justify-between gap-4 px-6 pb-7"
-            style={{ animationDelay: `${0.22 + links.length * 0.055}s` }}
+            style={{ "--mm-delay": `${0.22 + links.length * 0.055}s` } as React.CSSProperties}
             onClick={(event) => event.stopPropagation()}
           >
             <div>
