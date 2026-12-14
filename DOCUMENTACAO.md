@@ -68,7 +68,7 @@ O MyFinzy nasceu como um app de finanças pessoal e evoluiu para um produto com 
 - Não lê extrato bancário.
 - Não guarda número de cartão nem senha de banco.
 - Não faz pagamento de contas pela pessoa.
-- Hoje ainda não cobra assinatura dentro do app. A página de planos apresenta os valores e a base de Premium já existe, mas o gateway de pagamento ainda não foi implementado.
+- A assinatura Premium é paga no ambiente do Asaas, com Pix, boleto ou cartão. O MyFinzy não recebe CPF, número de cartão nem dado bancário do pagador.
 
 ## 2. Endereços e domínios
 
@@ -264,7 +264,7 @@ O banco é PostgreSQL. O schema fica em `prisma/schema.prisma`. As migrations fi
 | `SpaceItemPayment` | Pagamento parcial de um item | Pertence a um item e registra quem pagou |
 | `SpaceContribution` | Aporte na poupança do espaço | Pertence a um espaço e registra quem guardou |
 | `SpaceTask` | Tarefa do planejamento | Pertence a um espaço, pode ter responsável |
-| `MonitoringSample` | Medição leve de saúde do app para a Administração | Sem relação com usuário, guarda tempos e contadores |
+| `MonitoringSample`, `BillingAttempt`, `BillingPayment` e `AsaasWebhookEvent` | Medição leve de saúde do app para a Administração | Sem relação com usuário, guarda tempos e contadores |
 
 ### 6.2 Campos importantes do usuário
 
@@ -555,7 +555,7 @@ A navegação da landing e da página de planos usa o componente compartilhado `
 
 Na seção que apresenta o app de mercado, a landing tem um botão Abrir o app de mercado embaixo das telas reais. Ele leva direto para `market.myfinzy.com.br`, em degradê verde azulado com ícone de carrinho, no celular e no computador.
 
-A landing não deve prometer o que o app ainda não faz. Em especial, pagamento de Premium dentro do app ainda é próximo passo, mesmo com a página de planos publicada.
+A landing não deve prometer o que o app ainda não faz. A assinatura Premium abre pelo convite dentro do app e pelas Configurações, com pagamento na página do Asaas. Sem as variáveis do Asaas configuradas no ambiente, a tela mostra pagamento em breve e nada quebra.
 
 ### 9.2 Página de planos
 
@@ -588,7 +588,7 @@ Divisão apresentada na página:
 | PDF completo do mês | Não | Sim |
 | Histórico e evolução de gastos | Não | Sim |
 
-Essa divisão está implementada no app, com trava na tela e no servidor, e contas novas ganham 7 dias de Premium grátis sem cartão. A cobrança automática ainda não foi implementada: fora o teste grátis, o Premium é concedido manualmente na Administração, e o pagamento pelo Asaas é a próxima etapa.
+Essa divisão está implementada no app, com trava na tela e no servidor, e contas novas ganham 7 dias de Premium grátis sem cartão. A assinatura paga pelo Asaas está implementada: mensal de R$ 10,00 e anual de R$ 89,90, com os valores lidos das constantes de `src/lib/plan.ts`. Ela só abre para o público quando a conta Asaas estiver aprovada e as variáveis estiverem configuradas na Vercel. Até lá, o convite mostra pagamento em breve.
 
 ## 10. Administração e planos Free e Premium
 
@@ -637,7 +637,7 @@ A regra é:
 
 Os status possíveis são Free, Premium ativo, Premium sem vencimento e Premium vencido.
 
-Quando o gateway de pagamento entrar, ele deve gravar os mesmos campos do usuário: plano, início, vencimento e origem. O restante do app pergunta para `isPremium` e não precisa mudar de regra.
+O pagamento pelo Asaas grava os mesmos campos do usuário: plano, início, vencimento e origem `payment`, exibida como Pagamento. O restante do app pergunta para `isPremium` e não precisa mudar de regra.
 
 ### 10.4 Divisão Free e Premium implementada
 
@@ -663,7 +663,38 @@ Durante o teste, o selo do plano no cabeçalho mobile e na barra lateral desktop
 
 Ao vencer, `isPremium` volta a ser falso e a conta fica no Free pelas regras de bloqueio acima: nada é apagado nem escondido, só param as criações além do limite e a sincronização do mercado.
 
-### 10.6 Como alguém vira admin
+### 10.6 Assinatura paga pelo Asaas
+
+A assinatura Premium paga usa o Asaas, escolhido por aceitar Pix e ter integração simples para assinatura no Brasil. O Stripe foi descartado como primeira opção por causa do Pix.
+
+Como o MyFinzy promete não pedir CPF, o pagamento acontece numa página do próprio Asaas. O fluxo é:
+
+1. No convite Premium ou nas Configurações, a pessoa escolhe mensal de R$ 10,00 ou anual de R$ 89,90 e toca em Assinar Premium.
+2. O servidor, com a chave guardada na variável `ASAAS_API_KEY` e nunca exposta no navegador, cria um link de pagamento recorrente para aquela conta só, com limite de 1 venda e validade curta.
+3. A pessoa paga na página do Asaas, com Pix, boleto ou cartão, e informa o documento direto lá. O MyFinzy não recebe nem guarda CPF, cartão ou dado bancário.
+4. O Asaas cria o cliente e a assinatura e avisa o MyFinzy pelo webhook em `/api/webhooks/asaas`. O retorno do navegador nunca libera Premium sozinho.
+5. O webhook confere o token do header `asaas-access-token` contra `ASAAS_WEBHOOK_TOKEN`, confere o valor da cobrança contra o preço do plano e grava plano, início, vencimento e origem Pagamento. Na Administração, a origem aparece como Premium · Pagamento na lista e Pagamento no detalhe.
+6. Cada renovação paga soma um ciclo ao vencimento, sem comer dias de teste grátis ou de período já pago que ainda restem.
+
+Proteções e regras:
+
+- Sem `ASAAS_API_KEY` ou sem `ASAAS_WEBHOOK_TOKEN`, a assinatura não abre e a tela mostra pagamento em breve, sem quebrar nada.
+- O webhook é idempotente: evento repetido e cobrança repetida, como confirmação seguida de recebimento, liberam o Premium uma vez só. As tabelas `AsaasWebhookEvent` e `BillingPayment` guardam o que já foi processado.
+- A tentativa de checkout fica em `BillingAttempt`, ligando o link de pagamento à conta certa. Checkout recente ainda aberto é reaproveitado, para toque duplo não criar duas assinaturas.
+- Excluir a conta cancela a assinatura ativa no Asaas antes de apagar os dados. Se o cancelamento falhar, a exclusão para e a pessoa tenta de novo.
+- Cancelar nas Configurações encerra a recorrência no Asaas e remove cobranças pendentes ou vencidas dela. O Premium segue até o fim do período já pago e depois a conta volta ao Free, sem apagar dados.
+- Cobrança de renovação vencida marca a assinatura como em atraso nas Configurações, com botão para abrir a fatura quando ela existe. Se não for paga, o Premium vence na data já marcada.
+- Estorno ou chargeback de uma cobrança devolve o vencimento para a data daquela cobrança. Se era a primeira, a conta volta ao Free, sem apagar dados.
+- No usuário ficam só identificadores do Asaas e o estado da assinatura. Nenhum documento do pagador é guardado.
+
+Para ligar em produção, depois da aprovação da conta Asaas:
+
+1. Criar na Vercel as variáveis `ASAAS_API_KEY` e `ASAAS_WEBHOOK_TOKEN`, com valores diferentes. O token do webhook deve ter de 32 a 255 caracteres, sem espaços, e nunca ser a chave de API.
+2. Configurar no Asaas um webhook para `https://app.myfinzy.com.br/api/webhooks/asaas`, com os eventos de cobranças e de assinaturas e o mesmo token.
+3. Conferir o domínio comercial cadastrado na conta Asaas para o retorno automático depois do pagamento. Sem isso, o link nasce sem retorno e a pessoa volta ao app manualmente.
+4. Testar uma assinatura real de ponta a ponta: assinar, pagar, ver o Premium liberar, cancelar e conferir o vencimento. Para testar sem dinheiro real antes, usar conta sandbox do Asaas com `ASAAS_API_URL` apontando para o sandbox e chave de sandbox.
+
+### 10.7 Como alguém vira admin
 
 Existem caminhos previstos no código:
 
@@ -674,7 +705,7 @@ Existem caminhos previstos no código:
 
 O bootstrap funciona assim: se a conta do admin padrão ainda não existir, ela pode ser criada como admin com a senha inicial configurada no ambiente, guardada só como hash, e Premium sem vencimento. Se a conta já existir, ela é apenas promovida e a senha atual nunca é alterada. Depois do primeiro acesso, a senha inicial deve ser removida do ambiente.
 
-Recomendação registrada na análise de segurança: quando o Premium pago existir, aposentar o bootstrap por e-mail e deixar somente a flag `isAdmin` no banco como fonte de verdade. Isso evita que um e-mail registrado no futuro receba admin automaticamente.
+Recomendação registrada na análise de segurança: com o Premium pago implementado, aposentar o bootstrap por e-mail e deixar somente a flag `isAdmin` no banco como fonte de verdade. Isso evita que um e-mail registrado no futuro receba admin automaticamente. Isso ainda não foi feito e segue como passo antes de divulgar e cobrar em escala.
 
 ## 11. Integração com o app de mercado
 
@@ -925,7 +956,15 @@ Ações de `/api/spaces`:
 | `createItemPayment` | Registra pagamento parcial de item |
 | `deleteItemPayment` | Exclui pagamento, próprio ou pelo dono |
 
-### 15.5 Administração
+### 15.5 Assinatura Premium
+
+| Rota | Método | O que faz | Acesso |
+| --- | --- | --- | --- |
+| `/api/billing` | GET | Devolve estado da assinatura paga, sem identificadores do Asaas | Logado |
+| `/api/billing` | POST | Ação `subscribe` cria o checkout do plano escolhido. Ação `cancel` cancela a assinatura | Logado, com limite de tentativas |
+| `/api/webhooks/asaas` | POST | Recebe avisos do Asaas e libera, marca atraso, cancela ou estorna o Premium | Token do webhook no header |
+
+### 15.6 Administração
 
 | Rota | Método | O que faz | Acesso |
 | --- | --- | --- | --- |
@@ -1083,12 +1122,16 @@ Esta seção lista somente nomes e finalidade. Valores reais ficam no ambiente d
 | `ADMIN_INITIAL_PASSWORD` | Só na criação do admin | Senha inicial usada somente para criar a conta admin. Deve ser removida depois do primeiro acesso |
 | `ADMIN_EMAILS` | Não | Administradores adicionais, separados por vírgula |
 | `NEXT_PUBLIC_PRIVACY_EMAIL` | Não | E-mail público de contato de privacidade exibido nos textos legais |
+| `ASAAS_API_KEY` | Para cobrar Premium | Chave de API do Asaas, só no servidor. Nunca vai para o navegador nem para conversa |
+| `ASAAS_WEBHOOK_TOKEN` | Para cobrar Premium | Token que o Asaas envia no header do webhook. Valor diferente da chave, de 32 a 255 caracteres |
+| `ASAAS_API_URL` | Não | Endereço da API do Asaas. Sem ela, produção. Para teste, o endereço de sandbox com chave de sandbox |
 
 Cuidados:
 
 - Trocar `SESSION_SECRET` desloga todo mundo e pode afetar a leitura de códigos do mercado guardados sem chave própria. Não troque sem plano.
 - Se definir `MARKET_TOKEN_SECRET` depois de já haver códigos guardados, a leitura tenta as chaves conhecidas para ninguém precisar reconectar.
 - Nunca coloque senha, chave ou token no código.
+- Sem `ASAAS_API_KEY` e `ASAAS_WEBHOOK_TOKEN` juntas, a assinatura Premium mostra pagamento em breve e não cria cobrança nenhuma.
 - Nunca suba arquivo de ambiente real para o GitHub.
 
 ## 19. Como rodar localmente
@@ -1235,7 +1278,7 @@ A decisão atual é manter Vercel e Neon nos planos gratuitos enquanto o app é 
 | Limite | Impacto prático | Caminho de solução |
 | --- | --- | --- |
 | Sem verificação de e-mail | Conta pode ser criada com e-mail de outra pessoa e troca de e-mail pode prender a recuperação num endereço errado | Confirmar e-mail no cadastro e na troca, avisar o e-mail antigo |
-| Premium ainda sem cobrança | Divisão Free e Premium ativa, mas ninguém assina nem paga dentro do app | Implementar Asaas com Pix e cartão e webhook |
+| Cobrança Premium aguardando liberação | Integração com Asaas implementada, mas conta em análise e variáveis ainda não configuradas mostram pagamento em breve | Aprovar a conta, configurar as variáveis e o webhook, testar uma assinatura real |
 | App de mercado com conta separada hoje | Pessoa pode ter cadastro diferente nos dois apps | Unificar acesso pela conta Premium do MyFinzy |
 | Código de convite de Espaço curto e sem expiração | Quem foi removido pode voltar se o código não mudar | Código mais longo, expiração e rotação mais clara |
 | E-mails de participantes nos Espaços | Participantes podem ver e-mail uns dos outros pela API e pela tela | Mostrar somente nome de exibição |
@@ -1250,25 +1293,15 @@ A decisão atual é manter Vercel e Neon nos planos gratuitos enquanto o app é 
 
 ## 23. Próximos passos planejados
 
-### 23.1 Premium com Asaas
+### 23.1 Ligar a cobrança Premium
 
-Próximo passo comercial planejado: implementar assinatura Premium com Asaas, escolhido por aceitar Pix e ter integração simples para assinatura no Brasil. O Stripe foi descartado como primeira opção por causa do Pix.
+A integração com o Asaas está implementada, como descrito na seção da assinatura paga. O que falta para cobrar de verdade é operacional:
 
-O desenho esperado é:
-
-1. Pessoa escolhe mensal ou anual.
-2. Pessoa paga no ambiente do provedor, por Pix ou cartão.
-3. O provedor avisa o MyFinzy por webhook.
-4. O MyFinzy grava plano, início, vencimento e origem como pagamento.
-5. A função `isPremium`, que já libera os recursos Premium na divisão implementada, passa a responder também ao pagamento.
-6. Se o pagamento vencer ou for cancelado, a conta volta para Grátis sem apagar dados.
-7. O app de mercado pausa a sincronização automática para quem sair do Premium, mantendo o lançamento manual, como já acontece na divisão atual.
-
-Antes de cobrar, também é preciso decidir e implementar:
-
-- Tela de assinatura dentro do app, com plano atual, vencimento e cancelamento.
-- Trilha de auditoria administrativa e de pagamentos.
-- Revisão dos textos legais para pagamento real.
+1. Conta Asaas aprovada, com documentos analisados.
+2. Variáveis `ASAAS_API_KEY` e `ASAAS_WEBHOOK_TOKEN` criadas na Vercel pelo próprio Marcio, sem passar por conversa.
+3. Webhook configurado no Asaas para a rota do app, com eventos de cobranças e assinaturas.
+4. Teste de uma assinatura real de ponta a ponta, incluindo cancelamento.
+5. Revisão dos textos legais para pagamento real e trilha de auditoria de pagamentos mais completa.
 
 ### 23.2 Verificação de e-mail
 

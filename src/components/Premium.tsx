@@ -1,9 +1,18 @@
 "use client";
-import { IconCrown, IconSparkles, IconX } from "@tabler/icons-react";
+import { useState } from "react";
+import {
+  IconCheck,
+  IconCrown,
+  IconShieldCheck,
+  IconSparkles,
+  IconX,
+} from "@tabler/icons-react";
 import {
   PREMIUM_FEATURE_TEXT,
   PREMIUM_PRICE_MONTHLY_LABEL,
   PREMIUM_PRICE_YEARLY_LABEL,
+  PREMIUM_PRICE_YEARLY_MONTHLY_LABEL,
+  PREMIUM_YEARLY_SAVINGS_PERCENT,
   trialDaysLabel,
   type PremiumFeature,
 } from "@/lib/plan";
@@ -11,11 +20,19 @@ import {
 // Peças da divisão Free/Premium na tela: selo discreto, aviso de
 // limite antes de encher e o convite elegante para assinar. O
 // convite nunca é um erro: explica o recurso, lembra que nada do que
-// já foi cadastrado some e leva para a página de planos. A cobrança
-// pelo Asaas entra na próxima etapa, por isso o botão aponta para
-// /planos, onde os valores já estão publicados.
+// já foi cadastrado some e abre a assinatura. O pagamento acontece
+// na página do Asaas, com Pix, boleto ou cartão, e o documento do
+// pagador é informado direto lá. O MyFinzy não pede CPF nem cartão.
 
-export type PremiumInviteState = { feature: PremiumFeature } | null;
+export type PremiumInviteState = { feature?: PremiumFeature } | null;
+
+export type BillingInfo = {
+  configured?: boolean;
+  cycle?: string | null;
+  status?: string | null;
+  checkoutUrl?: string | null;
+  invoiceUrl?: string | null;
+} | null;
 
 export function PremiumBadge({ label = "Premium" }: { label?: string }) {
   return (
@@ -68,13 +85,96 @@ export function LimitNote({ children, onPremium }: { children: React.ReactNode; 
 
 export function PremiumInviteModal({
   invite,
+  billing,
   onClose,
 }: {
   invite: PremiumInviteState;
+  billing?: BillingInfo;
   onClose: () => void;
 }) {
+  const [cycle, setCycle] = useState<"monthly" | "yearly">("yearly");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   if (!invite) return null;
-  const info = PREMIUM_FEATURE_TEXT[invite.feature];
+  const info = invite.feature
+    ? PREMIUM_FEATURE_TEXT[invite.feature]
+    : {
+        title: "Assine o MyFinzy Premium",
+        text: "Mercado conectado, metas e espaços ilimitados, investimentos, PDF completo e histórico de gastos.",
+      };
+  const configured = Boolean(billing?.configured);
+  const pending = billing?.status === "PENDING" && billing?.checkoutUrl;
+
+  const subscribe = async () => {
+    if (pending && billing?.checkoutUrl) {
+      window.location.href = billing.checkoutUrl;
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/billing", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "subscribe", cycle }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.checkoutUrl) {
+        throw new Error(
+          data.error || "Não consegui abrir o pagamento agora. Tente de novo.",
+        );
+      }
+      window.location.href = data.checkoutUrl;
+    } catch (e: any) {
+      setError(e.message);
+      setBusy(false);
+    }
+  };
+
+  const planCard = (
+    value: "monthly" | "yearly",
+    label: string,
+    price: string,
+    hint: string,
+  ) => (
+    <button
+      type="button"
+      aria-pressed={cycle === value}
+      onClick={() => setCycle(value)}
+      className={`relative min-w-0 rounded-2xl border px-3.5 py-3.5 text-left transition ${
+        cycle === value
+          ? "border-[var(--accent)] bg-[var(--accent-soft)]"
+          : "border-[var(--border)] bg-[var(--surface-2)]"
+      }`}
+    >
+      {value === "yearly" && (
+        <span className="absolute -top-2.5 right-3 whitespace-nowrap rounded-full bg-[var(--teal)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#04211d]">
+          Economize {PREMIUM_YEARLY_SAVINGS_PERCENT}%
+        </span>
+      )}
+      <span className="flex items-center justify-between gap-2">
+        <span className="whitespace-nowrap text-[13px] font-bold font-display">
+          {label}
+        </span>
+        <span
+          className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ${
+            cycle === value
+              ? "bg-[var(--accent)] text-[var(--on-accent)]"
+              : "bg-[var(--surface)] text-transparent ring-1 ring-inset ring-[var(--border)]"
+          }`}
+        >
+          <IconCheck size={12} />
+        </span>
+      </span>
+      <span className="mt-1 block whitespace-nowrap text-lg font-extrabold leading-tight font-display">
+        {price}
+      </span>
+      <span className="mt-0.5 block whitespace-nowrap text-[11.5px] text-[var(--dim)]">
+        {hint}
+      </span>
+    </button>
+  );
+
   return (
     <div
       className="fixed inset-0 z-[80] grid place-items-center overflow-y-auto bg-black/55 p-4"
@@ -122,27 +222,72 @@ export function PremiumInviteModal({
         </div>
         <div className="px-6 py-5 lg:px-8 lg:py-6 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           <p className="text-pretty text-sm leading-relaxed text-[var(--dim)]">{info.text}</p>
-          <p className="mt-3 text-balance rounded-2xl bg-[var(--teal-soft)] px-4 py-3 text-[13px] font-semibold leading-snug text-[var(--teal)]">
+
+          {configured ? (
+            <>
+              <div className="mt-5 grid grid-cols-2 gap-2.5">
+                {planCard(
+                  "monthly",
+                  "Mensal",
+                  `${PREMIUM_PRICE_MONTHLY_LABEL}/mês`,
+                  "Renova todo mês",
+                )}
+                {planCard(
+                  "yearly",
+                  "Anual",
+                  `${PREMIUM_PRICE_YEARLY_LABEL}/ano`,
+                  `${PREMIUM_PRICE_YEARLY_MONTHLY_LABEL}/mês no ano`,
+                )}
+              </div>
+              <p className="mt-3.5 flex items-start gap-2 text-[12.5px] leading-snug text-[var(--dim)]">
+                <IconShieldCheck size={16} className="mt-px shrink-0 text-[var(--teal)]" />
+                <span>
+                  Pagamento no Asaas, com Pix, boleto ou cartão. O
+                  documento é informado direto lá. Aqui, sem CPF nem
+                  cartão. Cancele quando quiser nas Configurações.
+                </span>
+              </p>
+              {error && (
+                <p role="alert" className="mt-3 rounded-2xl bg-red-500/10 px-4 py-3 text-[13px] leading-snug text-[var(--danger)]">
+                  {error}
+                </p>
+              )}
+              <button
+                type="button"
+                disabled={busy}
+                onClick={subscribe}
+                className="mt-4 flex min-h-[50px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-[var(--accent)] px-4 text-[15px] font-bold text-[var(--on-accent)] disabled:opacity-50 font-display"
+              >
+                <IconCrown size={17} className="shrink-0" />
+                {busy
+                  ? "Abrindo pagamento…"
+                  : pending
+                    ? "Continuar pagamento"
+                    : "Assinar Premium"}
+              </button>
+            </>
+          ) : (
+            <p className="mt-4 rounded-2xl bg-[var(--teal-soft)] px-4 py-3.5 text-center text-[13px] font-semibold leading-snug text-[var(--teal)]">
+              Pagamento em breve. O Premium já está pronto e a
+              assinatura abre por aqui assim que for liberada.
+            </p>
+          )}
+
+          <p className="mt-3.5 text-balance text-center text-[12.5px] font-semibold leading-snug text-[var(--dim)]">
             Nada que você cadastrou some, em nenhum plano.
           </p>
-          <p className="mt-4 whitespace-nowrap text-center text-sm text-[var(--dim)]">
-            <strong className="text-base text-[var(--text)] font-display">{PREMIUM_PRICE_MONTHLY_LABEL}/mês</strong>
-            {" ou "}
-            <strong className="text-base text-[var(--text)] font-display">{PREMIUM_PRICE_YEARLY_LABEL}/ano</strong>
-          </p>
-          <div className="mt-4 grid grid-cols-[1fr_1.6fr] gap-2.5">
+          <div className="mt-4 grid grid-cols-2 gap-2.5">
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[46px] min-w-0 whitespace-nowrap rounded-xl bg-[var(--surface-2)] px-2 py-2.5 text-sm font-semibold text-[var(--dim)] font-display lg:min-h-[50px] lg:rounded-2xl"
+              className="min-h-[44px] min-w-0 whitespace-nowrap rounded-xl bg-[var(--surface-2)] px-2 py-2.5 text-sm font-semibold text-[var(--dim)] font-display lg:rounded-2xl"
             >
               Agora não
             </button>
             <a
               href="/planos"
-              className="flex min-h-[46px] min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[var(--accent)] px-2 py-2.5 text-sm font-bold text-[var(--on-accent)] font-display lg:min-h-[50px] lg:rounded-2xl"
+              className="flex min-h-[44px] min-w-0 items-center justify-center whitespace-nowrap rounded-xl bg-[var(--surface-2)] px-2 py-2.5 text-sm font-semibold text-[var(--text)] font-display lg:rounded-2xl"
             >
-              <IconCrown size={16} className="shrink-0" />
               Ver os planos
             </a>
           </div>

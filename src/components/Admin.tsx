@@ -65,6 +65,8 @@ function Avatar({ email, name, size = 44 }: { email: string; name?: string | nul
 function PlanBadge({ user, full = false }: { user: Any; full?: boolean }) {
   const label = user.premium && user.premiumSource === "trial"
     ? "Teste grátis"
+    : user.premium && user.premiumSource === "payment"
+      ? "Premium · Pagamento"
     : full
       ? STATUS_LABEL[user.status] || user.status
       : user.premium ? "Premium" : user.status === "vencido" ? "Premium vencido" : "Free";

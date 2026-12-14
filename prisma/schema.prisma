@@ -52,6 +52,18 @@ model User {
   premiumSource    String?
   premiumGrantedBy String?
   premiumGrantedAt DateTime?
+  // Assinatura paga no Asaas. Só identificadores e estado: nenhum
+  // CPF, cartão ou dado bancário passa pelo MyFinzy. O pagador
+  // informa os dados direto na página de pagamento do Asaas.
+  // asaasSubscriptionCycle: "MONTHLY" | "YEARLY".
+  // asaasSubscriptionStatus: "PENDING" | "ACTIVE" | "OVERDUE" |
+  // "CANCELLED" | "INACTIVE".
+  asaasCustomerId         String? @unique
+  asaasSubscriptionId     String? @unique
+  asaasSubscriptionCycle  String?
+  asaasSubscriptionStatus String?
+  billingAttempts BillingAttempt[]
+  billingPayments BillingPayment[]
   // Espaços compartilhados (casal, família, amigos): área separada,
   // sem nenhuma relação com as finanças pessoais acima.
   ownedSpaces       SharedSpace[]       @relation("SpaceOwner")
@@ -325,4 +337,49 @@ model MonitoringSample {
   records   Int
 
   @@index([createdAt])
+}
+
+// Tentativa de assinatura: link de pagamento recorrente criado pelo
+// servidor para um usuário só (limite de 1 venda no Asaas). É o que
+// liga o webhook da primeira cobrança à conta certa, sem pedir CPF
+// no MyFinzy. status: "PENDING" | "PAID" | "EXPIRED" | "CANCELLED".
+model BillingAttempt {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  paymentLinkId String   @unique
+  checkoutUrl   String
+  cycle         String
+  status        String   @default("PENDING")
+  invoiceUrl    String?
+  expiresAt     DateTime
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([userId, status, createdAt])
+}
+
+// Cobrança do Asaas já processada pelo webhook. Impede liberar o
+// Premium duas vezes pela mesma cobrança, por exemplo quando chegam
+// PAYMENT_CONFIRMED e depois PAYMENT_RECEIVED do mesmo pagamento.
+model BillingPayment {
+  paymentId      String    @id
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscriptionId String?
+  cycle          String
+  amount         Float
+  dueDate        DateTime
+  refundedAt     DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}
+
+// Evento de webhook do Asaas já recebido. O Asaas pode reenviar o
+// mesmo evento; o id único garante idempotência.
+model AsaasWebhookEvent {
+  id        String   @id
+  event     String
+  createdAt DateTime @default(now())
 }

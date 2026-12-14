@@ -4,6 +4,7 @@ import { currentUserId } from "@/lib/auth";
 import { isAdminUser } from "@/lib/admin";
 import { ensureAdminBootstrap } from "@/lib/admin-bootstrap";
 import { isPremium, isTrial, premiumStatus, trialDaysLeft } from "@/lib/plan";
+import { getBillingStatus } from "@/lib/billing";
 export const dynamic = "force-dynamic";
 export async function GET() {
   await ensureAdminBootstrap();
@@ -25,6 +26,7 @@ export async function GET() {
     premiumSource: found.premiumSource,
     trial: isTrial(found),
     trialDaysLeft: trialDaysLeft(found),
+    billing: await getBillingStatus(id),
   };
   return NextResponse.json({ user });
 }

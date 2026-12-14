@@ -8,6 +8,7 @@ import {
   rateLimitHeaders,
   RATE_LIMIT_MESSAGE,
 } from "@/lib/rate-limit";
+import { billingConfigured, cancelAsaasSubscription } from "@/lib/asaas";
 
 // Excluir minha conta (LGPD, art. 18): irreversível. Exige a senha
 // atual e a confirmação digitada "EXCLUIR".
@@ -45,6 +46,24 @@ export async function POST(req: Request) {
   if (!(await bcrypt.compare(currentPassword.slice(0, 4096), user.passwordHash))) {
     hitLimit(passwordKey, 15 * 60 * 1000);
     return NextResponse.json({ error: "Senha atual incorreta." }, { status: 401 });
+  }
+
+  // Assinatura paga ativa precisa ser cancelada no Asaas antes de
+  // excluir a conta, para a cobrança não continuar sem conta. Se o
+  // cancelamento falhar, a exclusão para e a pessoa tenta de novo.
+  if (
+    user.asaasSubscriptionId &&
+    user.asaasSubscriptionStatus !== "CANCELLED" &&
+    billingConfigured()
+  ) {
+    try {
+      await cancelAsaasSubscription(user.asaasSubscriptionId);
+    } catch {
+      return NextResponse.json(
+        { error: "Não consegui cancelar sua assinatura Premium agora. Tente de novo em alguns minutos." },
+        { status: 502 }
+      );
+    }
   }
 
   await prisma.$transaction(async (tx: any) => {

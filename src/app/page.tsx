@@ -627,14 +627,21 @@ export default function Page() {
         </div>
       )}
 
-      <PremiumInviteModal invite={premiumInvite} onClose={() => setPremiumInvite(null)} />
+      <PremiumInviteModal invite={premiumInvite} billing={user.billing} onClose={() => setPremiumInvite(null)} />
 
       {settingsOpen && (
         <SettingsModal
           premium={premium}
           premiumUntil={user.premiumUntil}
+          premiumSource={user.premiumSource}
+          billing={user.billing}
           trial={!!user.trial}
           trialDays={user.trialDaysLeft || 0}
+          onSubscribe={() => { setSettingsOpen(false); setPremiumInvite({}); }}
+          onPlanChanged={async () => {
+            const j = await fetch("/api/auth/status").then(r => r.json()).catch(() => null);
+            if (j?.user) setUser(j.user);
+          }}
           name={user.name}
           email={user.email}
           market={market}
@@ -894,7 +901,7 @@ function Row({ title, sub, subDesktop, value, paid, danger, tone, onToggle, onEd
   </div>;
 }
 
-function SettingsModal({ name, email, premium, premiumUntil, trial, trialDays, market, onMarketAction, onClose, onNameChanged, onEmailChanged, onLogout, onAccountDeleted }: Any) {
+function SettingsModal({ name, email, premium, premiumUntil, premiumSource, billing, trial, trialDays, market, onMarketAction, onSubscribe, onPlanChanged, onClose, onNameChanged, onEmailChanged, onLogout, onAccountDeleted }: Any) {
   const [settingsTab, setSettingsTab] = useState<"name" | "email" | "password" | "privacy">(name ? "email" : "name");
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deletePassword, setDeletePassword] = useState("");
@@ -908,6 +915,7 @@ function SettingsModal({ name, email, premium, premiumUntil, trial, trialDays, m
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [cancelConfirm, setCancelConfirm] = useState(false);
 
   const run = async (kind: string, fn: () => Promise<void>) => {
     setBusy(kind); setError(""); setSuccess("");
@@ -931,19 +939,68 @@ function SettingsModal({ name, email, premium, premiumUntil, trial, trialDays, m
           <div className="mt-3 space-y-2.5 border-t border-[var(--border)] pt-3">
             <PlanBadge premium={premium} trial={trial} trialDays={trialDays} />
             <p className="text-balance text-[13px] leading-snug text-[var(--dim)]">
-              {premium && trial
-                ? `Teste grátis: ${trialDays === 1 ? "falta 1 dia" : `faltam ${trialDays} dias`}, até ${new Date(premiumUntil).toLocaleDateString("pt-BR")}. Sem cartão, nada é cobrado.`
-                : premium
+              {billing?.status === "PENDING"
+                ? "Pagamento aguardando conclusão. Ao confirmar, o Premium libera sozinho."
+                : billing?.status === "OVERDUE"
                   ? premiumUntil
-                    ? `Premium ativo até ${new Date(premiumUntil).toLocaleDateString("pt-BR")}.`
-                    : "Premium ativo, sem vencimento."
-                  : "Plano Grátis. O Premium libera mercado, investimentos e mais."}
+                    ? `Pagamento em atraso. O Premium segue até ${new Date(premiumUntil).toLocaleDateString("pt-BR")}.`
+                    : "Pagamento em atraso. Regularize para manter o Premium."
+                  : billing?.status === "CANCELLED" && premium && premiumUntil
+                    ? `Assinatura cancelada. O Premium segue até ${new Date(premiumUntil).toLocaleDateString("pt-BR")}.`
+                    : premium && trial
+                      ? `Teste grátis: ${trialDays === 1 ? "falta 1 dia" : `faltam ${trialDays} dias`}, até ${new Date(premiumUntil).toLocaleDateString("pt-BR")}. Sem cartão, nada é cobrado.`
+                      : premium
+                        ? premiumUntil
+                          ? `Premium ativo até ${new Date(premiumUntil).toLocaleDateString("pt-BR")}${premiumSource === "payment" ? `, plano ${billing?.cycle === "YEARLY" ? "anual" : "mensal"}` : ""}.`
+                          : "Premium ativo, sem vencimento."
+                        : "Plano Grátis. O Premium libera mercado, investimentos e mais."}
             </p>
-            {(!premium || trial) && (
-              <a href="/planos" className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-3.5 text-[12.5px] font-bold text-[var(--on-accent)] font-display">
-                <IconCrown size={14} className="shrink-0" />
+            <div className="flex flex-wrap items-center gap-2">
+              {billing?.status === "PENDING" && billing?.checkoutUrl ? (
+                <a href={billing.checkoutUrl} className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-3.5 text-[12.5px] font-bold text-[var(--on-accent)] font-display">
+                  <IconCrown size={14} className="shrink-0" />
+                  Continuar pagamento
+                </a>
+              ) : billing?.status === "OVERDUE" && billing?.invoiceUrl ? (
+                <a href={billing.invoiceUrl} className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-3.5 text-[12.5px] font-bold text-[var(--on-accent)] font-display">
+                  <IconCrown size={14} className="shrink-0" />
+                  Abrir fatura
+                </a>
+              ) : (!premium || trial || billing?.status === "CANCELLED") && (
+                <button type="button" onClick={onSubscribe} className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-3.5 text-[12.5px] font-bold text-[var(--on-accent)] font-display">
+                  <IconCrown size={14} className="shrink-0" />
+                  Assinar Premium
+                </button>
+              )}
+              <a href="/planos" className="inline-flex min-h-[38px] shrink-0 items-center whitespace-nowrap rounded-full bg-[var(--surface)] px-3.5 text-[12.5px] font-bold text-[var(--dim)] ring-1 ring-inset ring-[var(--border)] font-display">
                 Ver os planos
               </a>
+              {(billing?.status === "ACTIVE" || billing?.status === "OVERDUE") && !cancelConfirm && (
+                <button type="button" onClick={() => { setCancelConfirm(true); setError(""); setSuccess(""); }} className="inline-flex min-h-[38px] shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[12.5px] font-bold text-[var(--danger)] font-display">
+                  Cancelar assinatura
+                </button>
+              )}
+            </div>
+            {cancelConfirm && (
+              <div className="rounded-2xl bg-[var(--surface)] px-4 py-3.5 ring-1 ring-inset ring-[var(--border)]">
+                <p className="text-[13px] leading-snug text-[var(--dim)]">
+                  Cancelar a assinatura? O Premium continua até o fim do
+                  período já pago e nada do que você cadastrou é apagado.
+                </p>
+                <div className="mt-3 grid grid-cols-2 gap-2.5">
+                  <button type="button" disabled={!!busy} onClick={() => setCancelConfirm(false)} className="min-h-[42px] min-w-0 whitespace-nowrap rounded-xl bg-[var(--surface-2)] px-2 text-[13px] font-semibold text-[var(--dim)] disabled:opacity-50 font-display">
+                    Manter Premium
+                  </button>
+                  <button type="button" disabled={!!busy} onClick={() => run("cancelPlan", async () => {
+                    await api("/api/billing", { action: "cancel" });
+                    setCancelConfirm(false);
+                    await onPlanChanged();
+                    setSuccess("Assinatura cancelada. O Premium segue até o fim do período pago.");
+                  })} className="min-h-[42px] min-w-0 whitespace-nowrap rounded-xl bg-red-500/10 px-2 text-[13px] font-bold text-[var(--danger)] disabled:opacity-50 font-display">
+                    {busy === "cancelPlan" ? "Cancelando…" : "Sim, cancelar"}
+                  </button>
+                </div>
+              </div>
             )}
           </div>
         </div>
