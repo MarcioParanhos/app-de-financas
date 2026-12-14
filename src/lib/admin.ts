@@ -1,28 +1,16 @@
 import { prisma } from "@/lib/prisma";
 import { currentUserId } from "@/lib/auth";
-import { isOwnerAdminEmail } from "@/lib/owner-admin";
 
-// Quem é administrador do MyFinzy:
-//  1. a conta proprietária, reconhecida pelo hash do e-mail
-//     (ver owner-admin.ts; o e-mail não fica em texto puro), ou
-//  2. e-mail listado na variável de ambiente ADMIN_EMAILS
-//     (separados por vírgula, ex.: ADMIN_EMAILS=voce@email.com), ou
-//  3. flag isAdmin = true no banco (para o futuro, sem mexer em env).
-export function adminEmails(): string[] {
-  const list = (process.env.ADMIN_EMAILS || "")
-    .split(",")
-    .map(e => e.trim().toLowerCase())
-    .filter(Boolean);
-  const single = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
-  if (single && !list.includes(single)) list.push(single);
-  return list;
-}
-
-export function isAdminUser(user: { email?: string | null; isAdmin?: boolean | null } | null | undefined): boolean {
-  if (!user) return false;
-  if (user.isAdmin) return true;
-  if (isOwnerAdminEmail(user.email)) return true;
-  return !!user.email && adminEmails().includes(user.email.toLowerCase());
+// Quem é administrador do MyFinzy: somente a conta com a marca
+// isAdmin = true no banco. O reconhecimento por e-mail e o
+// bootstrap por variáveis de ambiente foram aposentados no pacote
+// final de segurança: nenhum e-mail, variável ou cadastro novo
+// concede admin. A migração desse pacote gravou a marca na conta
+// proprietária uma única vez, para ninguém ficar trancado fora.
+export function isAdminUser(
+  user: { isAdmin?: boolean | null } | null | undefined,
+): boolean {
+  return !!user?.isAdmin;
 }
 
 // Usuário logado SOMENTE se for admin; null caso contrário.

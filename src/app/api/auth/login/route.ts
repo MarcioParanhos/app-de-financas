@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { setSession } from "@/lib/auth";
-import { ensureAdminBootstrap } from "@/lib/admin-bootstrap";
 import {
   checkLimit,
   clearLimit,
@@ -32,7 +31,6 @@ export async function POST(req: Request) {
       { status: 429, headers: rateLimitHeaders(retryAfter) }
     );
   }
-  await ensureAdminBootstrap();
   const user = await prisma.user.findUnique({ where: { email: e } });
   const pass = String(password || "").slice(0, 4096);
   const ok = await bcrypt.compare(pass, user?.passwordHash || DUMMY_HASH);

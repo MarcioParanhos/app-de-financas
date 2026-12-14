@@ -224,8 +224,9 @@ app-de-financas-nextjs/
       prisma.ts                Cliente Prisma compartilhado
       plan.ts                  Regra única de quem é Premium
       admin.ts                 Conferência de administrador
-      admin-bootstrap.ts       Criação e promoção do admin padrão
-      owner-admin.ts           Reconhecimento da conta proprietária
+      admin-bootstrap.ts       Aposentado, registro inerte sem função
+      owner-admin.ts           Aposentado, registro inerte sem função
+      email-verification.ts    Token e envio da confirmação de e-mail
       market.ts                Integração com o app de mercado
       mail.ts                  Envio de e-mail pelo Resend
       pdf.ts                   Geração do PDF do mês
@@ -247,6 +248,7 @@ O banco é PostgreSQL. O schema fica em `prisma/schema.prisma`. As migrations fi
 | --- | --- | --- |
 | `User` | Conta da pessoa | Tem receitas, cartões, gastos, metas, investimentos, tokens de recuperação, integração de mercado e participações em espaços |
 | `PasswordResetToken` | Token de recuperação de senha | Pertence a um usuário |
+| `EmailVerificationToken` | Token de confirmação de e-mail do cadastro e da troca | Pertence a um usuário |
 | `Income` | Receita recorrente ou de um mês só | Pertence a um usuário |
 | `Card` | Cartão de crédito cadastrado | Pertence a um usuário, tem faturas e parcelamentos |
 | `Bill` | Valor informado da fatura de um mês | Pertence a um cartão |
@@ -276,7 +278,9 @@ O modelo `User` guarda:
 - `sessionVersion`: versão da sessão. Serve para revogar cookies antigos quando a senha ou o e-mail muda.
 - `termsAcceptedAt` e `termsVersion`: quando a pessoa aceitou os Termos e a Política no cadastro e qual era a versão dos textos. Contas antigas podem ter esses campos nulos.
 - `marketCardDismissed`: indica se a pessoa dispensou o convite de conectar o app de mercado.
-- `isAdmin`: indica acesso à Administração.
+- `emailVerifiedAt`: quando o e-mail atual foi confirmado pelo link enviado a ele. Nulo em conta nova ainda não confirmada.
+- `pendingEmail`: endereço novo aguardando confirmação. Só vira o e-mail da conta depois do clique no link.
+- `isAdmin`: único critério de acesso à Administração.
 - `plan`: `free` ou `premium`.
 - `premiumSince`: quando o Premium começou.
 - `premiumUntil`: quando o Premium vence. Nulo com plano Premium significa sem vencimento.
@@ -315,6 +319,9 @@ Os valores são guardados como `Float` no Prisma. Isso funciona para o estágio 
 | `20261210180000_terms_acceptance` | Aceite de Termos e Política |
 | `20261213000000_session_version` | Revogação de sessão |
 | `20261213120000_monitoring_samples` | Histórico leve do monitoramento |
+| `20261214150000_asaas_premium` | Assinatura paga no Asaas |
+| `20261214180000_pix_premium` | Pagamento Pix avulso do Premium |
+| `20261214193000_email_verification_admin_flag` | Confirmação de e-mail e admin somente pela marca no banco |
 
 ## 7. Autenticação, conta e sessão
 
@@ -329,7 +336,7 @@ Regras principais:
 - Senha guardada só como hash bcrypt com custo 10.
 - Cadastro tem limite de tentativas por IP: 5 por hora.
 
-Limite conhecido: ainda não há verificação de e-mail no cadastro. A pessoa pode criar conta com um e-mail que não é dela. Isso está na lista de próximos passos antes de divulgar e cobrar em escala.
+A conta nova nasce sem o e-mail confirmado e já entra no app, usando normalmente os 7 dias de Premium grátis. O servidor envia um link de confirmação para o endereço cadastrado e a tela mostra um aviso com botão de reenviar enquanto a confirmação não acontece. Assinar o Premium e entrar no app de mercado pedem o e-mail confirmado. Contas criadas antes deste recurso foram marcadas como confirmadas na migração, para ninguém ser trancado de surpresa por uma regra nova.
 
 ### 7.2 Login
 
@@ -383,19 +390,32 @@ Limites do fluxo:
 
 Sem `RESEND_API_KEY`, o app não quebra. O pedido é aceito com a mesma resposta genérica, mas o e-mail não é enviado. Sem domínio verificado no Resend e sem `EMAIL_FROM` adequado, o envio pode ficar limitado ao e-mail dono da conta Resend.
 
-### 7.6 Configurações da conta
+### 7.6 Confirmação de e-mail
+
+O fluxo vale para o cadastro e para a troca de e-mail, no mesmo padrão seguro da recuperação de senha:
+
+1. O servidor cria um token aleatório de 32 bytes, guarda só o hash SHA-256 dele e envia o link pelo Resend para o endereço a confirmar.
+2. O link vale por 24 horas, é de uso único e um novo envio invalida os links anteriores da conta.
+3. Reenvio pelo aviso no app ou pelas Configurações, com intervalo mínimo de 2 minutos entre envios da mesma conta e limite de 5 reenvios por conta e IP por hora.
+4. Tentativas com link inválido têm limite de 10 por IP em 15 minutos, com mensagem genérica.
+5. Na troca, o endereço novo fica em `pendingEmail` e o e-mail atual continua valendo, com a sessão intacta, até o clique no link. Ao confirmar, o endereço novo vira o e-mail da conta, sessões de outros aparelhos são revogadas e quem confirmou logado continua dentro. Dá para cancelar a troca pendente nas Configurações, o que invalida o link enviado.
+6. Se outra conta passar a usar o endereço novo antes da confirmação, a troca é recusada na confirmação e o e-mail atual fica como está.
+
+Dependência operacional: para o link chegar a qualquer usuário, o domínio `myfinzy.com.br` precisa estar verificado no Resend e a variável `EMAIL_FROM` precisa apontar para um remetente desse domínio, por exemplo `MyFinzy <nao-responda@myfinzy.com.br>`. Sem isso, o envio pode ficar limitado ao e-mail dono da conta Resend. Também falta criar a caixa `privacidade@myfinzy.com.br` para receber mensagens, ou trocar o contato público pela variável `NEXT_PUBLIC_PRIVACY_EMAIL`.
+
+### 7.7 Configurações da conta
 
 Nas Configurações, a pessoa pode:
 
 - Alterar o nome de exibição.
-- Alterar o e-mail, informando a senha atual.
+- Pedir a troca de e-mail, informando a senha atual. A troca só vale depois de confirmar o endereço novo pelo link enviado a ele.
 - Alterar a senha, informando a senha atual e a nova senha com confirmação.
 - Gerenciar a opção do app de mercado, reativando o convite se ele foi dispensado.
 - Exportar os próprios dados.
 - Excluir a própria conta.
 - Sair da conta.
 
-Troca de e-mail e troca de senha exigem senha atual e têm limite de 8 senhas erradas em 15 minutos. Exclusão de conta exige senha atual, confirmação digitada `EXCLUIR` e tem limite de 5 senhas erradas em 15 minutos.
+Pedido de troca de e-mail e troca de senha exigem senha atual e têm limite de 8 senhas erradas em 15 minutos. Exclusão de conta exige senha atual, confirmação digitada `EXCLUIR` e tem limite de 5 senhas erradas em 15 minutos.
 
 Contas antigas sem nome veem um aviso discreto para adicionar o nome. O aviso não bloqueia o uso do app.
 
@@ -704,16 +724,9 @@ Para ligar em produção, depois da aprovação da conta Asaas:
 
 ### 10.7 Como alguém vira admin
 
-Existem caminhos previstos no código:
+Admin é somente a conta com o campo `isAdmin` verdadeiro no banco. Não há reconhecimento por e-mail, lista de e-mails em variável de ambiente nem bootstrap que crie ou promova admin. Nenhum cadastro novo recebe admin automaticamente, mesmo usando um e-mail que já foi do dono no passado.
 
-- Campo `isAdmin` verdadeiro no banco.
-- E-mail listado em variáveis de administração, conforme configuração do ambiente.
-- Bootstrap do admin padrão por variáveis de ambiente.
-- Reconhecimento da conta proprietária por hash do e-mail normalizado, sem guardar o e-mail em texto claro no código.
-
-O bootstrap funciona assim: se a conta do admin padrão ainda não existir, ela pode ser criada como admin com a senha inicial configurada no ambiente, guardada só como hash, e Premium sem vencimento. Se a conta já existir, ela é apenas promovida e a senha atual nunca é alterada. Depois do primeiro acesso, a senha inicial deve ser removida do ambiente.
-
-Recomendação registrada na análise de segurança: com o Premium pago implementado, aposentar o bootstrap por e-mail e deixar somente a flag `isAdmin` no banco como fonte de verdade. Isso evita que um e-mail registrado no futuro receba admin automaticamente. Isso ainda não foi feito e segue como passo antes de divulgar e cobrar em escala.
+A transição foi feita com cuidado para não trancar o dono fora: o caminho antigo já gravava `isAdmin` verdadeiro na conta proprietária ao abrir o app ou entrar, e a migração `20261214193000_email_verification_admin_flag` gravou a marca de novo, uma única vez, casando o hash do e-mail que o código antigo usava. Depois dessa migração, só a marca vale. As variáveis antigas de administração podem ser apagadas da Vercel, porque nenhum código lê mais esses nomes.
 
 ## 11. Integração com o app de mercado
 
@@ -758,7 +771,7 @@ Como funciona:
 1. No login do mercado, o servidor dele pergunta ao MyFinzy, na rota interna `POST /api/integration/market-auth`, se e-mail e senha conferem e se a conta é Premium. A chamada leva o segredo compartilhado `MARKET_AUTH_SECRET` no header `x-market-auth-secret`, o mesmo valor nas duas Vercel, com mínimo de 32 caracteres e comparação em tempo constante. Sem o segredo ou com segredo errado, a rota falha fechada.
 2. A resposta é mínima: válido, Premium, vencimento, se é teste grátis e nome. Nunca devolve hash de senha nem dado financeiro. A senha é conferida com o mesmo tempo exista a conta ou não, e a rota tem teto de tentativas por IP.
 3. Conta do mercado de mesmo e-mail é vinculada e preserva listas, compartilhamentos e integração. Conta nova nasce sombra, sem senha guardada no mercado, com a lista inicial Compras do mercado.
-4. Quem não é Premium, incluindo teste de 7 dias vencido, não entra. A tela explica que o mercado é benefício Premium, oferece o caminho para assinar no MyFinzy e garante que a lista continua guardada, sem apagar nada. O teste grátis vigente conta como Premium.
+4. Quem não é Premium, incluindo teste de 7 dias vencido, não entra. Conta Premium com e-mail ainda não confirmado também não entra no mercado até confirmar, embora use o teste normalmente no MyFinzy. A tela explica que o mercado é benefício Premium, oferece o caminho para assinar no MyFinzy e garante que a lista continua guardada, sem apagar nada. O teste grátis vigente conta como Premium.
 5. Sessão aberta revalida o Premium no MyFinzy a cada 15 minutos no servidor, sempre que o vencimento conhecido já passou, e a tela reconfere ao voltar para o app e a cada 5 minutos. Premium vencido fecha o acesso mesmo com a sessão aberta. Renovando, a mesma lista volta.
 6. Se o MyFinzy estiver fora do ar, login novo não é liberado por falha e a tela pede para tentar de novo em instantes. Sessão já conferida continua valendo até o vencimento conhecido, e a próxima chamada tenta revalidar de novo. Conta antiga, nunca conferida, precisa de uma conferência boa para entrar.
 
@@ -888,7 +901,9 @@ Todas as rotas abaixo ficam sob `/api`. Respostas de API têm `Cache-Control: no
 | `/api/auth/login` | POST | Entra com e-mail e senha e cria a sessão | Público, com limite de tentativas |
 | `/api/auth/logout` | POST | Limpa o cookie de sessão | Logado ou não, apenas limpa |
 | `/api/auth/status` | GET | Diz quem está logado, nome, e-mail, admin, Premium e teste grátis com dias restantes | Sessão válida ou resposta de deslogado |
-| `/api/auth/settings` | POST | Altera nome, e-mail ou senha conforme a ação enviada | Logado |
+| `/api/auth/settings` | POST | Altera nome ou senha e pede ou cancela a troca de e-mail conforme a ação enviada | Logado |
+| `/api/auth/verify-email` | POST | Confirma o e-mail do cadastro ou conclui a troca pelo token do link | Token de confirmação |
+| `/api/auth/resend-verification` | POST | Reenvia o link de confirmação para o e-mail pendente ou não confirmado | Logado, com limites |
 | `/api/auth/forgot-password` | POST | Pede link de recuperação de senha | Público, resposta genérica |
 | `/api/auth/reset-password` | POST | Redefine a senha com token válido | Token de recuperação |
 | `/api/account/export` | GET | Baixa os dados da própria conta em JSON | Logado |
@@ -899,7 +914,8 @@ Ações de `/api/auth/settings`:
 | Ação | O que faz |
 | --- | --- |
 | `changeName` | Altera o nome de exibição |
-| `changeEmail` | Altera o e-mail exigindo a senha atual e revoga sessões antigas |
+| `changeEmail` | Registra o e-mail novo como pendente exigindo a senha atual e envia o link de confirmação a ele |
+| `cancelEmailChange` | Cancela a troca pendente e invalida o link enviado |
 | `changePassword` | Altera a senha exigindo a senha atual e revoga sessões antigas |
 
 ### 15.2 Dados e itens financeiros
@@ -1031,6 +1047,8 @@ Esta seção resume as proteções que existem hoje no código. Ela não substit
 - Sessão de 30 dias com revogação por versão ao trocar senha ou e-mail.
 - Login com tempo de resposta parecido exista a conta ou não.
 - Recuperação de senha com token forte, somente hash no banco, validade de 45 minutos e uso único.
+- Confirmação de e-mail com token forte, somente hash no banco, validade de 24 horas e uso único. Assinar e entrar no mercado pedem e-mail confirmado.
+- Admin somente pela marca `isAdmin` no banco, sem reconhecimento por e-mail nem bootstrap por ambiente.
 
 ### 16.3 Limite de tentativas
 
@@ -1045,6 +1063,8 @@ O limite de tentativas fica em `src/lib/rate-limit.ts`. Quando o limite é ating
 | Exclusão de conta | 5 senhas erradas em 15 minutos |
 | Pedido de recuperação | 1 a cada 2 minutos por conta e 10 por IP por hora |
 | Token de recuperação inválido | 10 por IP em 15 minutos |
+| Reenvio de confirmação de e-mail | Intervalo mínimo de 2 minutos por conta e 5 por conta e IP por hora |
+| Link de confirmação inválido | 10 por IP em 15 minutos |
 
 Limite conhecido: o contador fica em memória, por instância do servidor. Na Vercel, cada instância tem seu contador, então o limite real pode ser um pouco maior quando há várias instâncias ativas. Mesmo assim, ele corta força bruta simples. Se o app crescer, o próximo passo é contador compartilhado em banco ou Redis, mantendo a mesma interface interna.
 
@@ -1081,8 +1101,6 @@ O código de integração do mercado fica criptografado com AES-256-GCM e chave 
 
 ### 16.7 Pontos de atenção que continuam abertos
 
-- Verificação de e-mail no cadastro e na troca de e-mail.
-- Aposentar bootstrap de admin por e-mail quando o Premium pago existir.
 - Código de convite de Espaço mais longo, com expiração.
 - Esconder e-mails de participantes nos Espaços, usando somente nome de exibição.
 - Contador de limite de tentativas compartilhado entre instâncias.
@@ -1142,14 +1160,11 @@ Esta seção lista somente nomes e finalidade. Valores reais ficam no ambiente d
 | `DATABASE_URL` | Sim | Conexão PostgreSQL usada pelo app. Em produção, é a conexão pooled do Neon |
 | `DATABASE_URL_UNPOOLED` | Sim em produção | Conexão direta usada pelas migrations do Prisma |
 | `SESSION_SECRET` | Sim em produção | Assina o cookie de sessão e serve de base para derivar a chave do mercado quando não há chave própria |
-| `RESEND_API_KEY` | Para enviar e-mail | Chave do Resend para recuperação de senha |
-| `EMAIL_FROM` | Recomendada | Remetente verificado do e-mail de recuperação |
-| `APP_URL` | Recomendada | URL pública do app para montar o link de recuperação |
+| `RESEND_API_KEY` | Para enviar e-mail | Chave do Resend para recuperação de senha e confirmação de e-mail |
+| `EMAIL_FROM` | Recomendada | Remetente verificado dos e-mails, no domínio confirmado no Resend |
+| `APP_URL` | Recomendada | URL pública do app para montar os links de recuperação e confirmação |
 | `MARKET_TOKEN_SECRET` | Não | Chave própria da integração com o app de mercado |
 | `LISTA_COMPRAS_URL` | Não | Endereço do app de mercado. Sem ela, o app usa o endereço oficial padrão |
-| `ADMIN_EMAIL` | Para bootstrap admin | E-mail do administrador padrão |
-| `ADMIN_INITIAL_PASSWORD` | Só na criação do admin | Senha inicial usada somente para criar a conta admin. Deve ser removida depois do primeiro acesso |
-| `ADMIN_EMAILS` | Não | Administradores adicionais, separados por vírgula |
 | `NEXT_PUBLIC_PRIVACY_EMAIL` | Não | E-mail público de contato de privacidade exibido nos textos legais |
 | `ASAAS_API_KEY` | Para cobrar Premium | Chave de API do Asaas, só no servidor. Nunca vai para o navegador nem para conversa |
 | `ASAAS_WEBHOOK_TOKEN` | Para cobrar Premium | Token que o Asaas envia no header do webhook. Valor diferente da chave, de 32 a 255 caracteres |
@@ -1307,9 +1322,7 @@ A decisão atual é manter Vercel e Neon nos planos gratuitos enquanto o app é 
 
 | Limite | Impacto prático | Caminho de solução |
 | --- | --- | --- |
-| Sem verificação de e-mail | Conta pode ser criada com e-mail de outra pessoa e troca de e-mail pode prender a recuperação num endereço errado | Confirmar e-mail no cadastro e na troca, avisar o e-mail antigo |
-| Cobrança Premium aguardando liberação | Integração com Asaas implementada, mas conta em análise e variáveis ainda não configuradas mostram pagamento em breve | Aprovar a conta, configurar as variáveis e o webhook, testar uma assinatura real |
-| App de mercado com conta separada hoje | Pessoa pode ter cadastro diferente nos dois apps | Unificar acesso pela conta Premium do MyFinzy |
+| Cobrança Premium em teste real | Pix avulso já testado de ponta a ponta com liberação automática | Testar cartão ou boleto recorrente e cancelamento |
 | Código de convite de Espaço curto e sem expiração | Quem foi removido pode voltar se o código não mudar | Código mais longo, expiração e rotação mais clara |
 | E-mails de participantes nos Espaços | Participantes podem ver e-mail uns dos outros pela API e pela tela | Mostrar somente nome de exibição |
 | Limite de tentativas em memória | Em várias instâncias, o limite real pode ser maior que o configurado | Contador compartilhado em banco ou Redis |
@@ -1335,7 +1348,7 @@ A integração com o Asaas está implementada, como descrito na seção da assin
 
 ### 23.2 Verificação de e-mail
 
-Implementar confirmação de e-mail no cadastro e na troca de e-mail. Na troca, confirmar o endereço novo antes de valer e avisar o endereço antigo. Isso protege recuperação de senha e prepara o app para cobrança.
+Confirmação de e-mail implementada no cadastro e na troca, como descrito na seção de autenticação. O que falta é operacional: verificar o domínio `myfinzy.com.br` no Resend, apontar `EMAIL_FROM` para um remetente desse domínio e criar a caixa `privacidade@myfinzy.com.br` ou trocar o contato público.
 
 ### 23.3 Conta única com o mercado
 
@@ -1343,7 +1356,6 @@ Liberar o app de mercado somente para quem tem conta Premium no MyFinzy, com mes
 
 ### 23.4 Segurança e privacidade, rodada seguinte
 
-- Aposentar bootstrap de admin por e-mail.
 - Código de convite de Espaço mais longo e com expiração.
 - Esconder e-mails de participantes nos Espaços.
 - Contador de limite de tentativas compartilhado.

@@ -25,7 +25,7 @@ Abra http://localhost:3000 e crie sua conta.
 1. Envie este projeto para um repositório no GitHub.
 2. Na Vercel, clique em **Add New → Project** e importe o repositório.
 3. Em **Settings → Environment Variables**, adicione:
-   - `SESSION_SECRET` — uma frase longa e aleatória (ex.: gerada em um gerador de senhas).
+   - `SESSION_SECRET`: uma frase longa e aleatória (ex.: gerada em um gerador de senhas).
 4. Na aba **Storage** do projeto na Vercel, crie um banco **Neon Postgres** e conecte ao projeto. Isso cria as variáveis `DATABASE_URL` (pooled, usada pelo app) e `DATABASE_URL_UNPOOLED` (direta, usada pelas migrations) automaticamente.
 5. Faça o deploy. O comando de build (`node scripts/build.mjs`) gera o Prisma Client, aplica as migrations pela conexão direta e compila o Next.js, criando as tabelas no banco durante o build.
 
@@ -59,7 +59,7 @@ O link "Esqueci minha senha" envia um e-mail com link válido por 45 minutos (us
 1. Crie uma conta gratuita em resend.com.
 2. No painel do Resend, vá em **API Keys → Create API Key**, copie a chave (começa com `re_`).
 3. Na Vercel, em **Settings → Environment Variables** do projeto, adicione `RESEND_API_KEY` com essa chave e faça um novo deploy (ou redeploy).
-4. Para enviar para qualquer pessoa (não só para o seu e-mail), verifique um domínio seu no Resend (**Domains → Add Domain**, seguindo os registros DNS que ele mostra) e adicione na Vercel a variável `EMAIL_FROM` com um remetente desse domínio, ex.: `MyFinzy <nao-responda@seudominio.com>`. Sem domínio verificado, o Resend só entrega para o e-mail dono da conta Resend — suficiente para testar com a sua própria conta.
+4. Para enviar para qualquer pessoa (não só para o seu e-mail), verifique um domínio seu no Resend (**Domains → Add Domain**, seguindo os registros DNS que ele mostra) e adicione na Vercel a variável `EMAIL_FROM` com um remetente desse domínio, ex.: `MyFinzy <nao-responda@seudominio.com>`. Sem domínio verificado, o Resend só entrega para o e-mail dono da conta Resend: suficiente para testar com a sua própria conta.
 
 Sem `RESEND_API_KEY`, o app não quebra: o pedido é aceito e a resposta continua genérica, mas nenhum e-mail é enviado.
 
@@ -75,28 +75,14 @@ Free; quem concedeu e quando fica registrado. Ainda não há gateway de
 pagamento: quando ele entrar, grava os mesmos campos do usuário e a
 origem passa a ser "Pagamento".
 
-### Como virar admin (usuário admin padrão, sem senha no código)
+### Quem é admin
 
-Na Vercel, em **Settings → Environment Variables**, adicione:
-
-| Variável | Valor |
-| --- | --- |
-| `ADMIN_EMAIL` | seu e-mail de administrador |
-| `ADMIN_INITIAL_PASSWORD` | uma senha forte (mínimo 8 caracteres), só para criar a conta |
-
-Depois faça um redeploy e abra o app (ou tente entrar):
-
-- Se a conta do `ADMIN_EMAIL` **ainda não existir**, ela é criada como
-  admin com essa senha inicial (guardada só como hash) e Premium sem
-  vencimento. Entre com esse e-mail e senha.
-- Se a conta **já existir**, ela é apenas promovida a admin — a senha
-  atual nunca é alterada.
-
-Depois do primeiro acesso, **apague `ADMIN_INITIAL_PASSWORD`** da
-Vercel (mantenha `ADMIN_EMAIL`). Administradores adicionais podem ser
-listados em `ADMIN_EMAILS` (e-mails separados por vírgula). Usuário
-comum não vê nem acessa a área: o servidor confere o admin em toda
-leitura e ação.
+Admin é somente a conta com a marca `isAdmin` verdadeira no banco.
+Não há reconhecimento por e-mail nem bootstrap por variáveis de
+ambiente: nenhum cadastro novo e nenhuma variável concedem admin.
+A migração do pacote final de segurança gravou a marca na conta
+proprietária uma única vez. Usuário comum não vê nem acessa a
+área: o servidor confere a marca em toda leitura e ação.
 
 ## Variáveis de ambiente
 
@@ -105,20 +91,17 @@ leitura e ação.
 | `DATABASE_URL` | Conexão PostgreSQL do app (local via Docker ou Neon pooled na Vercel) |
 | `DATABASE_URL_UNPOOLED` | Conexão direta usada pelas migrations (local: mesma URL do Docker; na Vercel a integração do Neon cria sozinha) |
 | `SESSION_SECRET` | Segredo usado para assinar o cookie de sessão |
-| `RESEND_API_KEY` | Chave da API do Resend para enviar o e-mail de recuperação de senha (sem ela, o e-mail não sai) |
-| `EMAIL_FROM` | Remetente do e-mail de recuperação, ex.: `MyFinzy <nao-responda@seudominio.com>` (domínio verificado no Resend) |
-| `ADMIN_EMAIL` | E-mail do administrador padrão (cria/promove a conta admin) |
-| `ADMIN_INITIAL_PASSWORD` | Senha inicial do admin, só para criar a conta; apague após o 1º acesso |
-| `ADMIN_EMAILS` | Administradores adicionais, separados por vírgula (opcional) |
-| `APP_URL` | URL pública do app para montar o link de recuperação (opcional) |
+| `RESEND_API_KEY` | Chave da API do Resend para recuperação de senha e confirmação de e-mail (sem ela, o e-mail não sai) |
+| `EMAIL_FROM` | Remetente dos e-mails, ex.: `MyFinzy <nao-responda@myfinzy.com.br>` (domínio verificado no Resend) |
+| `APP_URL` | URL pública do app para montar os links de recuperação e confirmação (opcional) |
 
 ## Estrutura
 
-- `src/app/page.tsx` — interface (abas Balanço, Contas, Cartões, Metas, Investir, Receitas)
-- `src/app/api/` — rotas de autenticação, dados e CRUD
-- `src/lib/` — Prisma client e sessão (cookie assinado)
-- `prisma/` — schema e migrations
-- `public/` — manifest, service worker e ícones do PWA
+- `src/app/page.tsx`: interface (abas Balanço, Contas, Cartões, Metas, Investir, Receitas)
+- `src/app/api/`: rotas de autenticação, dados e CRUD
+- `src/lib/`: Prisma client e sessão (cookie assinado)
+- `prisma/`: schema e migrations
+- `public/`: manifest, service worker e ícones do PWA
 
 ## Integração com o app de mercado
 
@@ -134,7 +117,7 @@ no banco. `LISTA_COMPRAS_URL` é opcional (o padrão é o endereço oficial).
 ## Espaços compartilhados
 
 Na aba **Espaços**, crie um espaço de planejamento em grupo (casal, família,
-amigos — ex.: "Nosso casamento") e convide pelo código (ex.: `ABCD-1234`);
+amigos: ex.: "Nosso casamento") e convide pelo código (ex.: `ABCD-1234`);
 quem recebe entra em **Entrar com código**. Dentro do espaço há itens do
 planejamento (buffet, espaço…) com valor médio pretendido, orçamentos de
 fornecedores para comparar e escolher, status (pesquisando/decidido/pago) e
@@ -142,7 +125,7 @@ uma poupança do espaço, onde cada participante registra quanto guardou.
 O espaço pode ter uma **data alvo** (contagem regressiva e quanto guardar
 por mês e por pessoa), **tarefas** com responsável e prazo, e cada item
 aceita **pagamentos parciais** (entrada/parcelas), mostrando quanto já foi
-pago e quanto falta — ao quitar, o item vira "pago".
+pago e quanto falta: ao quitar, o item vira "pago".
 É uma área totalmente separada: nada entra no Balanço nem mistura com as
 finanças pessoais, e só os membros veem os dados daquele espaço. O dono pode
 remover participantes, gerar/revogar o código e excluir o espaço; quem entrou

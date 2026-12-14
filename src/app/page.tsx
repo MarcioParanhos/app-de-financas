@@ -61,6 +61,10 @@ export default function Page() {
   const [marketMsg, setMarketMsg] = useState("");
   const [confirmState, setConfirmState] = useState<Any>(null);
   const [premiumInvite, setPremiumInvite] = useState<PremiumInviteState>(null);
+  const [verifyMsg, setVerifyMsg] = useState("");
+  const [verifyError, setVerifyError] = useState(false);
+  const [resendBusy, setResendBusy] = useState(false);
+  const [resendMsg, setResendMsg] = useState("");
 
   useEffect(() => {
     const saved = localStorage.getItem("financas-theme");
@@ -77,6 +81,23 @@ export default function Page() {
     mq.addEventListener?.("change", checkInstalled);
     fetch("/api/auth/status").then(r => r.json()).then(j => setUser(j.user)).catch(() => setUser(null));
     return () => { window.removeEventListener("beforeinstallprompt", h); window.removeEventListener("appinstalled", onInstalled); mq.removeEventListener?.("change", checkInstalled); };
+  }, []);
+
+  // Link de confirmação de e-mail (?verifyToken=...): confirma na
+  // abertura, limpa o endereço e recarrega o estado da conta.
+  // Vale logado ou não: quem confirma a troca continua na conta.
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get("verifyToken");
+    if (!t) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    api("/api/auth/verify-email", { token: t })
+      .then(async j => {
+        setVerifyError(false);
+        setVerifyMsg(j.message || "E-mail confirmado.");
+        const st = await fetch("/api/auth/status").then(r => r.json()).catch(() => null);
+        if (st?.user) setUser(st.user);
+      })
+      .catch(e => { setVerifyError(true); setVerifyMsg(e.message); });
   }, []);
 
   const load = useCallback(async () => { setData(await api("/api/data", undefined, "GET")); }, []);
@@ -198,7 +219,7 @@ export default function Page() {
   );
 
   if (user === undefined) return <main className="grid min-h-dvh place-items-center px-4 text-sm text-[var(--dim)]">Carregando…</main>;
-  if (!user) return <Auth onDone={setUser} installBanner={installBanner} />;
+  if (!user) return <Auth onDone={setUser} installBanner={installBanner} verifyMsg={verifyMsg} verifyError={verifyError} />;
 
   const tabs = [
     ["balanco", "Balanço", IconChartBar], ["contas", "Contas", IconListCheck], ["cartoes", "Cartões", IconCreditCard],
@@ -235,6 +256,37 @@ export default function Page() {
       </header>
 
       {installBanner}
+      {verifyMsg && (
+        <div role="status" className={`mb-4 flex items-start gap-3 rounded-3xl border p-4 ${verifyError ? "border-red-500/30 bg-red-500/5" : "border-[var(--border)] bg-[var(--surface)]"}`}>
+          <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl ${verifyError ? "bg-red-500/10 text-[var(--danger)]" : "bg-[var(--teal-soft)] text-[var(--teal)]"}`}>{verifyError ? <IconAlertTriangle size={19} /> : <IconCheck size={19} />}</span>
+          <p className="min-w-0 flex-1 text-sm font-semibold leading-snug">{verifyMsg}</p>
+          <button aria-label="Fechar aviso" onClick={() => setVerifyMsg("")} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[var(--dim)] hover:bg-[var(--surface-2)]"><IconX size={15} /></button>
+        </div>
+      )}
+      {(!user.emailVerified || user.pendingEmail) && (
+        <div className="mb-4 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 lg:max-w-2xl">
+          <div className="flex items-start gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]"><IconMail size={19} /></span>
+            <div className="min-w-0 flex-1">
+              <p className="text-balance text-sm font-bold leading-snug font-display">{user.pendingEmail ? "Confirme seu novo e-mail" : "Confirme seu e-mail"}</p>
+              <p className="mt-0.5 text-balance text-[13px] leading-snug text-[var(--dim)]">
+                {user.pendingEmail
+                  ? <>Enviamos um link para <strong className="break-all">{user.pendingEmail}</strong>. A troca só vale depois de confirmar por lá.</>
+                  : "Você já usa o app e o teste grátis. Confirmar libera assinar o Premium e entrar no app de mercado."}
+              </p>
+              {resendMsg && <p role="status" className="mt-2 text-[13px] font-semibold leading-snug text-[var(--teal)]">{resendMsg}</p>}
+            </div>
+          </div>
+          <button disabled={resendBusy} onClick={async () => {
+            setResendBusy(true); setResendMsg("");
+            try { const j = await api("/api/auth/resend-verification", {}); setResendMsg(j.message || "Link enviado."); }
+            catch (e: Any) { setResendMsg(e.message); }
+            finally { setResendBusy(false); }
+          }} className="ml-[52px] mt-3 inline-flex min-h-[40px] shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-[var(--accent)] px-4 text-[13px] font-semibold text-[var(--on-accent)] disabled:opacity-50 font-display">
+            {resendBusy ? "Enviando…" : "Reenviar link"}
+          </button>
+        </div>
+      )}
       {tab === "balanco" && !user.name && !namePromptDismissed && (
         <div className="relative mb-4 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-3.5 sm:flex sm:items-center sm:gap-4 sm:p-4 sm:pr-12 lg:max-w-2xl">
           <div className="flex min-w-0 flex-1 items-start gap-3 pr-8 sm:pr-0">
@@ -644,11 +696,13 @@ export default function Page() {
           }}
           name={user.name}
           email={user.email}
+          emailVerified={!!user.emailVerified}
+          pendingEmail={user.pendingEmail || null}
           market={market}
           onMarketAction={async (action: string) => { setMarket(await api("/api/integration/market", { action })); }}
           onClose={() => setSettingsOpen(false)}
           onNameChanged={(name: string) => setUser({ ...user, name })}
-          onEmailChanged={(email: string) => setUser({ ...user, email })}
+          onEmailChanged={(patch: Any) => setUser({ ...user, ...patch })}
           onLogout={async () => { await api("/api/auth/logout"); setSettingsOpen(false); setUser(null); setData(null); }}
           onAccountDeleted={() => { setSettingsOpen(false); setUser(null); setData(null); }}
         />
@@ -901,7 +955,7 @@ function Row({ title, sub, subDesktop, value, paid, danger, tone, onToggle, onEd
   </div>;
 }
 
-function SettingsModal({ name, email, premium, premiumUntil, premiumSource, billing, trial, trialDays, market, onMarketAction, onSubscribe, onPlanChanged, onClose, onNameChanged, onEmailChanged, onLogout, onAccountDeleted }: Any) {
+function SettingsModal({ name, email, emailVerified, pendingEmail, premium, premiumUntil, premiumSource, billing, trial, trialDays, market, onMarketAction, onSubscribe, onPlanChanged, onClose, onNameChanged, onEmailChanged, onLogout, onAccountDeleted }: Any) {
   const [settingsTab, setSettingsTab] = useState<"name" | "email" | "password" | "privacy">(name ? "email" : "name");
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deletePassword, setDeletePassword] = useState("");
@@ -941,6 +995,15 @@ function SettingsModal({ name, email, premium, premiumUntil, premiumSource, bill
           <p className="text-xs font-semibold text-[var(--dim)]">Conta</p>
           {name ? <p className="mt-0.5 break-words font-bold leading-snug text-[var(--text)] font-display" style={fitLine(name, 15, 430, 11)}>{name}</p> : null}
           <p className={`${name ? "mt-0.5 text-[var(--dim)]" : "mt-0.5 font-semibold text-[var(--text)]"} break-all leading-snug`} style={fitLine(email, name ? 13 : 14, 430, 10)}>{email}</p>
+          <p className="mt-1.5 flex items-center gap-1.5 text-[12px] font-semibold leading-snug">
+            {pendingEmail ? (
+              <span className="text-[var(--accent)]">Troca aguardando confirmação: <span className="break-all">{pendingEmail}</span></span>
+            ) : emailVerified ? (
+              <span className="flex items-center gap-1.5 text-[var(--teal)]"><IconCheck size={14} className="shrink-0" />E-mail confirmado</span>
+            ) : (
+              <span className="text-[var(--accent)]">E-mail ainda não confirmado</span>
+            )}
+          </p>
           <div className="mt-3 space-y-2.5 border-t border-[var(--border)] pt-3">
             <PlanBadge premium={premium} trial={trial} trialDays={trialDays} />
             <p className="text-balance text-[13px] leading-snug text-[var(--dim)]">
@@ -1042,11 +1105,40 @@ function SettingsModal({ name, email, premium, premiumUntil, premiumSource, bill
         ) : settingsTab === "email" ? (
           <form className="space-y-4" onSubmit={e => { e.preventDefault(); run("email", async () => {
             const j = await api("/api/auth/settings", { action: "changeEmail", email: newEmail, currentPassword: emailPassword });
-            onEmailChanged(j.email); setNewEmail(""); setEmailPassword(""); setSuccess("E-mail atualizado.");
+            onEmailChanged({ pendingEmail: j.pendingEmail }); setNewEmail(""); setEmailPassword(""); setSuccess(j.message || "Link de confirmação enviado.");
           }); }}>
             <div><label>Novo e-mail</label><input required type="email" autoComplete="email" placeholder="novo@email.com" value={newEmail} onChange={e => setNewEmail(e.target.value)} /></div>
             <div><label>Senha atual</label><input required type="password" autoComplete="current-password" value={emailPassword} onChange={e => setEmailPassword(e.target.value)} /></div>
-            <button disabled={!!busy} className="min-h-[44px] w-full rounded-xl bg-[var(--accent)] py-2.5 text-sm font-semibold text-[var(--on-accent)] disabled:opacity-50 font-display">{busy === "email" ? "Salvando…" : "Salvar novo e-mail"}</button>
+            <p className="text-balance text-xs leading-snug text-[var(--dim)]">Enviamos um link para o novo endereço. A troca só vale depois de confirmar por lá, sem perder dados nem plano.</p>
+            <button disabled={!!busy} className="min-h-[44px] w-full whitespace-nowrap rounded-xl bg-[var(--accent)] py-2.5 text-sm font-semibold text-[var(--on-accent)] disabled:opacity-50 font-display">{busy === "email" ? "Enviando…" : "Enviar link de confirmação"}</button>
+            {pendingEmail && (
+              <div className="rounded-2xl bg-[var(--surface-2)] px-4 py-3.5">
+                <p className="text-balance text-[13px] leading-snug text-[var(--dim)]">Aguardando confirmação de <strong className="break-all text-[var(--text)]">{pendingEmail}</strong>. O e-mail atual continua valendo até lá.</p>
+                <div className="mt-3 grid grid-cols-2 gap-2.5">
+                  <button type="button" disabled={!!busy} onClick={() => run("resendEmail", async () => {
+                    const j = await api("/api/auth/resend-verification", {});
+                    setSuccess(j.message || "Link enviado.");
+                  })} className="min-h-[42px] min-w-0 whitespace-nowrap rounded-xl bg-[var(--surface)] px-2 text-[13px] font-semibold text-[var(--dim)] ring-1 ring-inset ring-[var(--border)] disabled:opacity-50 font-display">
+                    {busy === "resendEmail" ? "Enviando…" : "Reenviar link"}
+                  </button>
+                  <button type="button" disabled={!!busy} onClick={() => run("cancelEmail", async () => {
+                    await api("/api/auth/settings", { action: "cancelEmailChange" });
+                    onEmailChanged({ pendingEmail: null });
+                    setSuccess("Troca de e-mail cancelada.");
+                  })} className="min-h-[42px] min-w-0 whitespace-nowrap rounded-xl bg-red-500/10 px-2 text-[13px] font-bold text-[var(--danger)] disabled:opacity-50 font-display">
+                    {busy === "cancelEmail" ? "Cancelando…" : "Cancelar troca"}
+                  </button>
+                </div>
+              </div>
+            )}
+            {!emailVerified && !pendingEmail && (
+              <button type="button" disabled={!!busy} onClick={() => run("resendEmail", async () => {
+                const j = await api("/api/auth/resend-verification", {});
+                setSuccess(j.message || "Link enviado.");
+              })} className="min-h-[44px] w-full whitespace-nowrap rounded-xl bg-[var(--surface-2)] py-2.5 text-sm font-semibold text-[var(--dim)] disabled:opacity-50 font-display">
+                {busy === "resendEmail" ? "Enviando…" : "Reenviar link para meu e-mail"}
+              </button>
+            )}
           </form>
         ) : settingsTab === "password" ? (
           <>
@@ -1144,7 +1236,7 @@ function SettingsModal({ name, email, premium, premiumUntil, premiumSource, bill
   );
 }
 
-function Auth({ onDone, installBanner }: Any) {
+function Auth({ onDone, installBanner, verifyMsg, verifyError }: Any) {
   const [mode, setMode] = useState<"login" | "register" | "forgot" | "reset">("login");
   const [name, setName] = useState(""); const [email, setEmail] = useState(""); const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState(""); const [resetToken, setResetToken] = useState("");
@@ -1227,6 +1319,12 @@ function Auth({ onDone, installBanner }: Any) {
       <h1 className="mt-5 text-[28px] font-extrabold leading-tight tracking-tight font-display lg:mt-0 lg:text-[32px]">{titles[mode][0]}</h1>
       <p className="mb-6 mt-1.5 whitespace-nowrap text-[13px] leading-relaxed text-[var(--dim)] sm:text-sm">{titles[mode][1]}</p>
       {installBanner}
+      {verifyMsg && (
+        <p role="status" className={`mb-5 flex items-start gap-2 rounded-2xl px-4 py-3 text-sm font-semibold leading-snug ${verifyError ? "bg-red-500/10 text-[var(--danger)]" : "bg-[var(--teal-soft)] text-[var(--teal)]"}`}>
+          {verifyError ? <IconAlertTriangle size={16} className="mt-0.5 shrink-0" /> : <IconCheck size={16} className="mt-0.5 shrink-0" />}
+          {verifyMsg}
+        </p>
+      )}
       {(mode === "login" || mode === "register") && (
         <div className="mb-6 grid grid-cols-2 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] p-1">
           {(["login", "register"] as const).map(m => <button type="button" key={m} aria-pressed={mode === m} onClick={() => switchMode(m)} className={`min-h-[44px] whitespace-nowrap rounded-xl py-2 text-sm font-semibold font-display ${mode === m ? "bg-[var(--accent)] text-[var(--on-accent)] shadow-[0_8px_20px_-8px_rgba(255,122,26,0.9)]" : "text-[var(--dim)] hover:text-[var(--text)]"}`}>{m === "login" ? "Entrar" : "Criar conta"}</button>)}
@@ -1246,7 +1344,7 @@ function Auth({ onDone, installBanner }: Any) {
         {mode === "register" && (
           <p className="flex items-start gap-2 rounded-2xl bg-[var(--accent-soft)] px-4 py-3 text-[13px] font-semibold leading-snug text-[var(--accent)]">
             <IconCrown size={17} className="mt-px shrink-0" />
-            <span className="text-balance">7 dias de Premium grátis, sem cartão.</span>
+            <span className="text-balance">7 dias de Premium grátis, sem cartão. Enviamos um link para confirmar seu e-mail.</span>
           </p>
         )}
         {mode === "register" && (

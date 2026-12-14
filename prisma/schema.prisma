@@ -28,20 +28,32 @@ model User {
   // qual versão dos textos. Null nas contas criadas antes disso.
   termsAcceptedAt DateTime?
   termsVersion    String?
+  // Confirmação de e-mail: quando o endereço atual foi confirmado
+  // pelo link enviado a ele. Null = conta nova ainda não confirmada
+  // (usa o app e o teste normalmente; assinar e entrar no mercado
+  // pedem a confirmação). Contas anteriores a este recurso foram
+  // marcadas como confirmadas na migração, para ninguém ser
+  // trancado de surpresa.
+  emailVerifiedAt DateTime?
+  // Troca de e-mail aguardando confirmação: o endereço novo só vira
+  // o e-mail da conta depois do clique no link enviado a ele.
+  pendingEmail    String?
   incomes      Income[]
   cards        Card[]
   expenses     Expense[]
   goals        Goal[]
   investments  Investment[]
   passwordResetTokens PasswordResetToken[]
+  emailVerificationTokens EmailVerificationToken[]
   marketIntegration MarketIntegration?
   // Integração com o app de mercado é opcional: quem dispensar o card
   // em Contas → Variáveis não vê mais o convite (pode reativar nas
   // Configurações). Lançar "Mercado" manualmente segue normal.
   marketCardDismissed Boolean @default(false)
-  // Administração e plano (base para o Premium futuro).
-  // isAdmin: acesso à área de administração (também vale o e-mail
-  // estar em ADMIN_EMAILS). plan: "free" | "premium".
+  // Administração e plano.
+  // isAdmin: único critério de acesso à área de administração.
+  // Não há reconhecimento por e-mail nem bootstrap por ambiente.
+  // plan: "free" | "premium".
   // premiumUntil null com plan premium = sem vencimento.
   // premiumSource: "manual" (concedido pelo admin) | "payment"
   // (gateway, futuro) | "trial" (teste grátis de 7 dias ao criar a conta).
@@ -80,6 +92,25 @@ model PasswordResetToken {
   userId    String
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}
+
+// Token de confirmação de e-mail (cadastro e troca de e-mail):
+// guardamos só o hash SHA-256 do token enviado, com expiração e
+// uso único, no mesmo padrão da recuperação de senha.
+// purpose: "signup" (confirmar o e-mail da conta nova) |
+// "change" (confirmar o pendingEmail antes de ele valer).
+model EmailVerificationToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  email     String
+  purpose   String
   expiresAt DateTime
   usedAt    DateTime?
   createdAt DateTime  @default(now())

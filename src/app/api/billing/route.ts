@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { currentUserId } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
 import { errorResponse, userError } from "@/lib/errors";
 import { parseCycle, parseMethod, AsaasError } from "@/lib/asaas";
 import {
@@ -50,6 +51,18 @@ export async function POST(req: Request) {
     }
     const body = await req.json().catch(() => ({}));
     if (body?.action === "subscribe") {
+      // Assinar pede e-mail confirmado: é o endereço que recebe
+      // avisos da cobrança e prova que a conta é da pessoa.
+      const account = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { emailVerifiedAt: true },
+      });
+      if (!account?.emailVerifiedAt) {
+        return NextResponse.json(
+          { error: "Confirme seu e-mail antes de assinar. O link está na sua caixa de entrada.", code: "email_unverified" },
+          { status: 403 },
+        );
+      }
       const cycle = parseCycle(body.cycle);
       if (!cycle) throw userError("Escolha o plano mensal ou o anual.");
       const method = parseMethod(body.method) || "RECURRENT";

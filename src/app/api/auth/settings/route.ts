@@ -10,6 +10,7 @@ import {
   RATE_LIMIT_MESSAGE,
 } from "@/lib/rate-limit";
 import { validateName } from "@/lib/user-name";
+import { issueEmailVerification } from "@/lib/email-verification";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -35,6 +36,19 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, name: updated.name });
   }
 
+  if (action === "cancelEmailChange") {
+    // Desiste da troca pendente: limpa o endereço aguardando e
+    // invalida o link já enviado. O e-mail atual não muda.
+    await prisma.$transaction([
+      prisma.user.update({ where: { id: userId }, data: { pendingEmail: null } }),
+      prisma.emailVerificationToken.updateMany({
+        where: { userId, usedAt: null },
+        data: { usedAt: new Date() },
+      }),
+    ]);
+    return NextResponse.json({ ok: true, pendingEmail: null });
+  }
+
   // Limite de tentativas erradas da senha atual (troca de e-mail/senha).
   const passwordKey = `settings-password:${userId}`;
   const retryAfter = checkLimit(passwordKey, 8);
@@ -56,20 +70,20 @@ export async function POST(req: Request) {
     if (email === user.email) return NextResponse.json({ error: "Esse já é o e-mail da sua conta." }, { status: 400 });
     const taken = await prisma.user.findUnique({ where: { email }, select: { id: true } });
     if (taken && taken.id !== userId) return NextResponse.json({ error: "Já existe conta com esse e-mail." }, { status: 409 });
-    try {
-      const updated = await prisma.user.update({
-        where: { id: userId },
-        // Revoga sessões de outros aparelhos; este aparelho recebe
-        // um cookie novo na versão atual e continua logado.
-        data: { email, sessionVersion: { increment: 1 } },
-        select: { email: true, sessionVersion: true },
-      });
-      setSession(userId, updated.sessionVersion);
-      return NextResponse.json({ ok: true, email: updated.email });
-    } catch {
-      // Corrida com outro cadastro usando o mesmo e-mail (unique no banco).
-      return NextResponse.json({ error: "Já existe conta com esse e-mail." }, { status: 409 });
-    }
+    // A troca só vale depois de confirmar o endereço novo pelo
+    // link enviado a ele. Até lá, o e-mail atual continua valendo,
+    // a sessão não cai e nenhum dado muda.
+    await prisma.user.update({ where: { id: userId }, data: { pendingEmail: email } });
+    const sent = await issueEmailVerification(req, userId, email, "change").catch(() => false);
+    return NextResponse.json({
+      ok: true,
+      email: user.email,
+      pendingEmail: email,
+      verificationSent: sent,
+      message: sent
+        ? "Enviamos um link para o novo e-mail. A troca só vale depois de confirmar por lá."
+        : "Pedido registrado, mas o e-mail não saiu agora. Use Reenviar link nas Configurações.",
+    });
   }
 
   if (action === "changePassword") {

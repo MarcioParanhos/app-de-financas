@@ -66,6 +66,7 @@ export async function POST(req: Request) {
           name: true,
           passwordHash: true,
           plan: true,
+          emailVerifiedAt: true,
           premiumUntil: true,
           premiumSource: true,
         },
@@ -90,7 +91,11 @@ export async function POST(req: Request) {
 
   return NextResponse.json({
     valid: true,
-    premium: isPremium(user),
+    // O mercado é benefício Premium e pede e-mail confirmado:
+    // conta nova usa o teste no MyFinzy, mas só entra no mercado
+    // depois de confirmar o endereço.
+    premium: isPremium(user) && !!user.emailVerifiedAt,
+    emailVerified: !!user.emailVerifiedAt,
     premiumUntil: user.premiumUntil ? user.premiumUntil.toISOString() : null,
     trial: isTrial(user),
     name: user.name,
