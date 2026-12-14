@@ -34,7 +34,7 @@ const SECTIONS: LegalSection[] = [
       "Espaços compartilhados: nome do espaço, itens do planejamento, orçamentos, aportes, pagamentos e tarefas que você e os outros participantes registram. Seu nome aparece para os participantes do espaço.",
       "Integração com o app de mercado (opcional): se você conectar, guardamos o código de integração de forma criptografada, o nome da lista e o total sincronizado.",
       "Plano da conta: se sua conta é gratuita ou Premium e o registro da assinatura (sem dados do seu cartão de pagamento, que ficam com o provedor de pagamento).",
-      "Dados técnicos mínimos: cookie de sessão para manter você conectado e preferência de tema salva no seu aparelho. Não usamos cookies de publicidade nem rastreamento de terceiros.",
+      "Dados técnicos mínimos: cookie de sessão para manter você conectado e preferência de tema salva no seu aparelho. Também medimos os acessos ao site de forma agregada e sem cookies, para saber quantas visitas recebemos, sem identificar você. Não usamos cookies de publicidade.",
     ],
   },
   {
@@ -61,7 +61,7 @@ const SECTIONS: LegalSection[] = [
       "Não vendemos seus dados e não compartilhamos suas finanças com anunciantes. Para o app funcionar, usamos fornecedores que processam dados em nosso nome, só para as finalidades desta política:",
     ],
     bullets: [
-      "Vercel — hospedagem do aplicativo;",
+      "Vercel — hospedagem do aplicativo e medição agregada de acessos ao site, sem cookies;",
       "Neon — banco de dados onde sua conta e seus lançamentos ficam guardados;",
       "Resend — envio de e-mails do serviço, como recuperação de senha;",
       "Provedor de pagamento — processa o pagamento do Premium; os dados exigidos para o pagamento são informados diretamente a ele e os dados do seu cartão ficam com ele, não com o MyFinzy.",
@@ -105,9 +105,10 @@ const SECTIONS: LegalSection[] = [
     ],
   },
   {
-    title: "Cookies e armazenamento local",
+    title: "Cookies, armazenamento local e medição de acessos",
     paragraphs: [
-      "Usamos um cookie essencial de sessão (para manter você conectado com segurança) e guardamos sua preferência de tema claro/escuro no armazenamento local do seu navegador. Não usamos cookies de publicidade, pixels de rastreamento ou ferramentas de análise de terceiros.",
+      "Usamos um cookie essencial de sessão (para manter você conectado com segurança) e guardamos sua preferência de tema claro/escuro no armazenamento local do seu navegador. Não usamos cookies de publicidade nem pixels de rastreamento.",
+      "Para saber quantas pessoas visitam o site, usamos a medição de acessos da Vercel, que funciona sem cookies e mostra apenas números agregados, como total de visitas, páginas mais acessadas, origem do tráfego, país e tipo de aparelho. Essa medição não identifica você, não acompanha sua navegação em outros sites e nunca tem acesso às suas finanças.",
     ],
   },
   {

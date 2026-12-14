@@ -1144,12 +1144,20 @@ Regras dos Espaços na exclusão:
 
 Pela arquitetura atual, dados do MyFinzy passam por fornecedores de infraestrutura:
 
-- Vercel, para hospedagem e execução do app.
+- Vercel, para hospedagem, execução do app e medição agregada de acessos ao site, sem cookies.
 - Neon, para banco de dados PostgreSQL em produção.
 - Resend, para envio do e-mail de recuperação de senha.
 - App de mercado, somente quando a pessoa conecta a lista, para buscar nome da lista e total.
 
 Os textos legais são um modelo em português claro para revisão do responsável pelo produto. Eles não substituem revisão de advogado ou encarregado de proteção de dados antes de cobrar e divulgar em escala.
+
+### 17.5 Medição de acessos ao site
+
+O MyFinzy usa o Vercel Web Analytics para saber quantas pessoas visitam o site. O pacote `@vercel/analytics` está instalado e o componente `Analytics`, importado de `@vercel/analytics/next`, fica no layout raiz, cobrindo landing, páginas públicas e app. A mudança é invisível na tela.
+
+A medição funciona sem cookies e mostra apenas números agregados na aba Analytics do projeto na Vercel: total de visitas, visualizações de página, páginas mais acessadas, origem do tráfego, país e tipo de aparelho. Ela não identifica a pessoa, não acompanha a navegação em outros sites e nunca tem acesso às finanças de ninguém. A Política de Privacidade menciona essa medição nas seções de dados coletados, fornecedores e cookies.
+
+Para a coleta valer, o Web Analytics também precisa estar ligado no painel da Vercel, no projeto `app-de-financas`, aba Analytics, botão Enable. A contagem começa no deploy seguinte à ativação, sem recuperar acessos anteriores. No plano gratuito, o limite é de 50 mil eventos por mês somando os projetos da conta, com janela de relatório de 1 mês e sem eventos personalizados. Se o limite passar, a coleta pausa e volta no ciclo seguinte, sem cobrança surpresa no plano Hobby.
 
 ## 18. Variáveis de ambiente
 
