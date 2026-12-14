@@ -893,6 +893,10 @@ Todo esse acabamento vive somente no breakpoint desktop, a partir de 1024px de l
 
 A regra de produto é manter mobile e desktop completos. Mudança de funcionalidade deve funcionar nos dois, salvo quando a própria funcionalidade for só de celular, como instalar o app.
 
+### 14.5 Ícones
+
+A interface usa ícones SVG do Tabler Icons por padrão, no mobile, no desktop, na landing e nas páginas públicas. Emoji não é usado como ícone nem como enfeite em textos da interface. Mensagens de estado, como tudo pago no mês, nada pendente, fatura paga e tarefas concluídas, usam o ícone SVG correspondente ao lado do texto, com tamanho e cor coerentes com o restante da tela. Em texto puro, como assunto e corpo de e-mail, o texto fica limpo, sem emoji e sem forçar ícone onde ele não cabe.
+
 ## 15. Rotas de API
 
 Todas as rotas abaixo ficam sob `/api`. Respostas de API têm `Cache-Control: no-store`. Erro interno devolve mensagem genérica para a tela e guarda o detalhe somente no log do servidor.

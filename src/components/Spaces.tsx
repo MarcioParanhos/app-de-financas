@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  IconCalendarEvent, IconCashBanknoteHeart, IconCheck, IconChevronLeft,
+  IconCalendarEvent, IconCashBanknoteHeart, IconCheck, IconChevronLeft, IconConfetti,
   IconCopy, IconCrown, IconDoorExit, IconDots, IconLayoutDashboard, IconClipboardList, IconListCheck, IconPencil, IconPlus,
   IconReceipt, IconRefresh, IconTarget, IconTrash, IconUnlink,
   IconUserPlus, IconUsers, IconX,
@@ -576,7 +576,7 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
             <button onClick={() => setTab("tarefas")} className="shrink-0 whitespace-nowrap rounded-full bg-[var(--surface-2)] px-3 py-1.5 text-[11.5px] font-semibold text-[var(--dim)] font-display">Ver tarefas</button>
           </div>
           {pendingTasks.length === 0 ? (
-            <p className="text-sm leading-snug text-[var(--dim)]">{space.tasks.length ? "Tudo feito por aqui. 🎉" : "Nenhuma tarefa ainda. Ex.: “Pedir orçamento do buffet”."}</p>
+            <p className="flex items-center gap-1.5 text-sm leading-snug text-[var(--dim)]">{space.tasks.length ? <><IconConfetti size={17} className="shrink-0 text-[var(--teal)]" />Tudo feito por aqui.</> : "Nenhuma tarefa ainda. Ex.: “Pedir orçamento do buffet”."}</p>
           ) : (
             <div className="space-y-2">
               {pendingTasks.map((task: Any) => (

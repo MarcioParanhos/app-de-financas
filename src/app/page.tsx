@@ -6,7 +6,7 @@ import Admin from "@/components/Admin";
 import { LimitNote, PlanBadge, PremiumBadge, PremiumInviteModal, type PremiumInviteState } from "@/components/Premium";
 import { FREE_LIMITS, type PremiumFeature } from "@/lib/plan";
 import { NO_DOCUMENTS_OR_BANK_DATA_SHORT } from "@/lib/legal";
-import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown, IconFileTypePdf, IconAlertTriangle, IconChevronLeft, IconChevronRight, IconPencil, IconDots, IconSettings, IconMail, IconLock, IconEye, IconEyeOff, IconArrowRight, IconShieldCheck, IconShoppingCart, IconRefresh, IconLink, IconUnlink, IconUsers, IconUser, IconShieldCheck as IconAdmin, IconFileExport, IconFileText, IconCrown } from "@tabler/icons-react";
+import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown, IconFileTypePdf, IconAlertTriangle, IconChevronLeft, IconChevronRight, IconPencil, IconDots, IconSettings, IconMail, IconLock, IconEye, IconEyeOff, IconArrowRight, IconShieldCheck, IconShoppingCart, IconRefresh, IconLink, IconUnlink, IconUsers, IconUser, IconShieldCheck as IconAdmin, IconFileExport, IconFileText, IconCrown, IconConfetti, IconBulb } from "@tabler/icons-react";
 
 type Any = any;
 const CATEGORIES = ["Contas da casa", "Mercado", "Transporte", "Saúde", "Lazer", "Educação", "Assinaturas", "Outros"];
@@ -342,7 +342,7 @@ export default function Page() {
           <SpendingCard spending={calc.spending} total={calc.out} />
           <HistoryCard data={data} month={month} premium={premium} onPremium={() => openPremium("history")} />
           <Card title="Próximos vencimentos">
-            {calc.due.length === 0 ? <Empty text="Nada pendente neste mês. 🎉" /> : <div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0 2xl:grid-cols-3">{calc.due.slice(0, 6).map((d: Any, i: number) => (
+            {calc.due.length === 0 ? <Empty text="Nada pendente neste mês." icon={<IconConfetti size={19} className="shrink-0 text-[var(--teal)]" />} /> : <div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0 2xl:grid-cols-3">{calc.due.slice(0, 6).map((d: Any, i: number) => (
               <Row key={i} title={d.name} sub={`Vence dia ${d.day}${d.status ? ` · ${d.status}` : ""}`} danger={!!d.status} value={fmt(d.amount)} />
             ))}</div>}
           </Card>
@@ -427,7 +427,7 @@ export default function Page() {
             <div className="flex items-end justify-between gap-6">
               <div><p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--dim)]">Progresso de pagamentos</p>
               <p className="mt-2 text-lg font-bold font-display">{fixed.filter((e: Any) => e.paid).length} de {fixed.length} contas fixas pagas</p>
-              <p className="mt-1 text-sm text-[var(--dim)]">{fixed.filter((e: Any) => !e.paid).length === 0 ? "Tudo pago neste mês. 🎉" : `Ainda faltam ${fixed.filter((e: Any) => !e.paid).length} conta(s) fixa(s) para pagar.`}</p></div>
+              <p className="mt-1 flex items-center gap-1.5 text-sm text-[var(--dim)]">{fixed.filter((e: Any) => !e.paid).length === 0 ? <><IconConfetti size={17} className="shrink-0 text-[var(--teal)]" />Tudo pago neste mês.</> : `Ainda faltam ${fixed.filter((e: Any) => !e.paid).length} conta(s) fixa(s) para pagar.`}</p></div>
               <div className="shrink-0 text-right"><div className="text-3xl font-extrabold text-[var(--teal)] font-display">{sum(fixed) ? Math.round((sum(fixed, (e: Any) => e.paid) / sum(fixed)) * 100) : 0}%</div><div className="text-xs text-[var(--dim)]">do total fixo pago</div></div>
             </div>
             <div className="mt-5 h-3 overflow-hidden rounded-full bg-[var(--accent-soft)]"><div className="h-full rounded-full bg-[var(--teal)]" style={{ width: `${sum(fixed) ? Math.min(100, (sum(fixed, (e: Any) => e.paid) / sum(fixed)) * 100) : 0}%` }} /></div>
@@ -463,7 +463,7 @@ export default function Page() {
                   </div>
                   <div className="mt-5 flex items-end justify-between gap-3">
                     <CardChip />
-                    <span className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold font-display ${r.paid ? "bg-[#0d9488] text-white" : "bg-black/25 text-white"}`}>{r.paid ? "Fatura paga ✓" : "Em aberto"}</span>
+                    <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold font-display ${r.paid ? "bg-[#0d9488] text-white" : "bg-black/25 text-white"}`}>{r.paid ? <><IconCheck size={12} stroke={3} className="shrink-0" />Fatura paga</> : "Em aberto"}</span>
                   </div>
                   <p className="mt-4 overflow-hidden whitespace-nowrap text-[12px] font-semibold uppercase tracking-[0.14em] opacity-75" style={fitLine(`Fatura de ${monthLabel(month)}`, 12, 360, 9)}>Fatura de {monthLabel(month)}</p>
                   <p className="overflow-hidden whitespace-nowrap font-extrabold leading-tight tracking-tight font-display" style={fitLine(fmt(r.total), 34, 520, 18)}>{fmt(r.total)}</p>
@@ -488,7 +488,7 @@ export default function Page() {
                 <div className="grid grid-cols-3 gap-1.5 lg:gap-2">
                   <button className="min-h-[44px] min-w-0 whitespace-nowrap rounded-xl bg-[var(--surface-2)] px-1 py-2.5 text-[12px] font-semibold tracking-tight text-[var(--text)] font-display lg:min-h-[48px] lg:rounded-2xl lg:text-[13px]" onClick={() => open("bill", { cardId: r.card.id, cardName: r.card.name, month, amount: r.bill?.amount ?? "" })}>Informar fatura</button>
                   <button className="min-h-[44px] min-w-0 whitespace-nowrap rounded-xl bg-[var(--surface-2)] px-1 py-2.5 text-[12px] font-semibold tracking-tight text-[var(--text)] font-display lg:min-h-[48px] lg:rounded-2xl lg:text-[13px]" onClick={() => open("installment", { cardId: r.card.id, cardName: r.card.name, startMonth: month, count: 10 })}>Parcelamento</button>
-                  <button className={`min-h-[44px] min-w-0 whitespace-nowrap rounded-xl px-1 py-2.5 text-[12px] font-semibold tracking-tight font-display lg:min-h-[48px] lg:rounded-2xl lg:text-[13px] ${r.paid ? "bg-[var(--teal)] text-[#04211d]" : "bg-[var(--accent)] text-[var(--on-accent)]"}`} onClick={() => post("toggleBillPaid", { cardId: r.card.id, month })}>{r.paid ? "Paga ✓" : "Marcar paga"}</button>
+                  <button className={`inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl px-1 py-2.5 text-[12px] font-semibold tracking-tight font-display lg:min-h-[48px] lg:rounded-2xl lg:text-[13px] ${r.paid ? "bg-[var(--teal)] text-[#04211d]" : "bg-[var(--accent)] text-[var(--on-accent)]"}`} onClick={() => post("toggleBillPaid", { cardId: r.card.id, month })}>{r.paid ? <><IconCheck size={14} stroke={3} className="shrink-0" />Paga</> : "Marcar paga"}</button>
                 </div>
               </div>
             </article>); })}
@@ -776,7 +776,7 @@ function SpendingCard({ spending, total }: Any) {
   const top = spending?.[0];
   const pct = (v: number) => total ? Math.round((v / total) * 100) : 0;
   return <Card title="Onde você mais gasta">
-    {!top ? <Empty text="Cadastre contas ou gastos para ver onde seu dinheiro está indo. 💡" /> : (
+    {!top ? <Empty text="Cadastre contas ou gastos para ver onde seu dinheiro está indo." icon={<IconBulb size={19} className="shrink-0 text-[var(--accent)]" />} /> : (
       <div className="lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-10">
         <div className="min-w-0 overflow-hidden rounded-2xl bg-[var(--accent-soft)] px-4 py-4 lg:rounded-[24px] lg:px-8 lg:py-8 lg:desktop-spending-top">
           <p className="whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--accent)]">Maior gasto do mês</p>
@@ -892,7 +892,7 @@ function HistoryCard({ data, month, premium, onPremium }: Any) {
 
 function Card({ title, action, children }: Any) { return <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 lg:col-span-12 lg:rounded-[28px] lg:p-8 lg:desktop-card"><div className="mb-2 flex min-h-[40px] flex-wrap items-center justify-between gap-x-2 gap-y-1 lg:mb-5"><h2 className="whitespace-nowrap text-[15px] font-bold leading-tight font-display sm:text-base lg:text-[21px] lg:desktop-section-title">{title}</h2>{action}</div>{children}</div>; }
 function SectionHeader({ title, subtitle, action }: Any) { return <div className="px-1 lg:col-span-full lg:px-0"><div className="flex min-h-[40px] flex-wrap items-center justify-between gap-x-2 gap-y-1"><h2 className="whitespace-nowrap text-[15px] font-bold leading-tight font-display sm:text-base lg:text-[23px] lg:desktop-section-title">{title}</h2>{action}</div>{subtitle && <p className="mt-1 whitespace-nowrap leading-snug text-[var(--dim)]" style={{ fontSize: subtitle.length > 44 ? 11 : 12 }}>{subtitle}</p>}</div>; }
-function Empty({ text }: Any) { return <p className="rounded-2xl border border-dashed border-[var(--border)] px-4 py-5 text-center text-sm leading-snug text-[var(--dim)] lg:rounded-3xl lg:bg-[var(--surface)]/60 lg:px-6 lg:py-10 lg:text-[15px]">{text}</p>; }
+function Empty({ text, icon }: Any) { return <p className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-[var(--border)] px-4 py-5 text-center text-sm leading-snug text-[var(--dim)] lg:rounded-3xl lg:bg-[var(--surface)]/60 lg:px-6 lg:py-10 lg:text-[15px]">{icon}<span className="min-w-0">{text}</span></p>; }
 function AddBtn({ label, onClick }: Any) { return <button onClick={onClick} className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[var(--accent)] px-3 text-[12.5px] font-semibold text-[var(--on-accent)] font-display lg:min-h-[46px] lg:rounded-2xl lg:px-5 lg:text-sm lg:transition-transform lg:hover:-translate-y-0.5 lg:desktop-primary-btn"><IconPlus size={14} />{label}</button>; }
 function RowMenu({ title, onEdit, onDelete, onDisconnect, onCard }: Any) {
   const [open, setOpen] = useState(false);
