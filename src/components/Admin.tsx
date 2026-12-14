@@ -164,7 +164,7 @@ export default function Admin() {
   return (
     <section className="space-y-4">
       {/* Cabeçalho */}
-      <div className="relative overflow-hidden rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+      <div className="relative overflow-hidden rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 lg:p-8 lg:desktop-hero">
         <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-[var(--accent)] opacity-[0.13] blur-3xl" />
         <div aria-hidden className="pointer-events-none absolute -bottom-24 right-32 h-40 w-40 rounded-full bg-[var(--teal)] opacity-[0.10] blur-3xl" />
         <div className="relative flex items-center gap-4">
@@ -211,7 +211,7 @@ export default function Admin() {
       </div>
 
       {/* Lista de usuários */}
-      <div className="rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
+      <div className="rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 lg:p-7 lg:desktop-card">
         <div className="flex items-baseline justify-between gap-3 px-1">
           <h3 className="text-base font-bold tracking-tight font-display">Usuários</h3>
           <span className="shrink-0 whitespace-nowrap text-xs font-medium text-[var(--dim)]">

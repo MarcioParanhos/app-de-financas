@@ -230,19 +230,19 @@ export default function Page() {
   const open = (m: string, init: Any = {}) => { setForm(init); setModal(m); };
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-4 pb-32 pt-5 sm:px-6 lg:mx-0 lg:ml-[264px] lg:w-[calc(100%-264px)] lg:max-w-none lg:px-10 lg:pb-10 lg:pt-8 lg:desktop-shell 2xl:px-14">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[264px] flex-col border-r border-[var(--border)] bg-[var(--surface)] px-5 py-7 shadow-[24px_0_48px_-40px_rgba(0,0,0,0.55)] lg:flex">
-        <div className="flex min-w-0 items-center gap-2.5 px-1"><Logo size={40} /><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-x-1.5 gap-y-1"><span className="whitespace-nowrap text-lg font-bold leading-tight font-display">MyFinzy</span><PlanBadge premium={premium} trial={!!user.trial} trialDays={user.trialDaysLeft || 0} /></div><div className="overflow-hidden whitespace-nowrap text-xs leading-snug text-[var(--dim)]" style={fitLine(user.name || user.email, 12, 300, 9.5)} title={user.email}>{user.name || user.email}</div></div></div>
-        <p className="mt-9 px-4 text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--dim)]/80">Menu principal</p>
+    <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-4 pb-32 pt-5 sm:px-6 lg:mx-0 lg:ml-[264px] lg:w-[calc(100%-264px)] lg:max-w-none lg:px-10 lg:pb-12 lg:pt-9 lg:desktop-shell 2xl:px-14 min-[1750px]:px-24">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[264px] flex-col bg-[var(--surface)] px-5 py-7 lg:flex lg:desktop-sidebar">
+        <div className="flex min-w-0 items-center gap-2.5 px-1 lg:desktop-brand"><Logo size={42} /><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-x-1.5 gap-y-1"><span className="whitespace-nowrap text-lg font-bold leading-tight font-display">MyFinzy</span><PlanBadge premium={premium} trial={!!user.trial} trialDays={user.trialDaysLeft || 0} /></div><div className="overflow-hidden whitespace-nowrap text-xs leading-snug text-[var(--dim)]" style={fitLine(user.name || user.email, 12, 300, 9.5)} title={user.email}>{user.name || user.email}</div></div></div>
+        <p className="mt-8 px-4 text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--dim)]/80 lg:desktop-nav-label">Menu principal</p>
         <nav aria-label="Seções do MyFinzy" className="mt-3 space-y-1.5">
           {tabs.map(([key, label, Icon]) => (
-            <button key={key} onClick={() => setTab(key)} aria-current={tab === key ? "page" : undefined} className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-[15px] font-semibold transition-all hover:translate-x-0.5 font-display ${tab === key ? "bg-[var(--accent-soft)] text-[var(--accent)] shadow-sm ring-1 ring-[var(--accent)]/15" : "text-[var(--dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"}`}><Icon size={21} className="shrink-0" /><span className="min-w-0 flex-1 truncate text-left">{label}</span>{key === "investir" && !premium && <IconCrown size={15} className="shrink-0 text-[var(--accent)]" aria-label="Recurso Premium" />}</button>
+            <button key={key} onClick={() => setTab(key)} aria-current={tab === key ? "page" : undefined} className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-[15px] font-semibold transition-all hover:translate-x-0.5 font-display lg:desktop-nav ${tab === key ? "bg-[var(--accent-soft)] text-[var(--accent)] shadow-sm ring-1 ring-[var(--accent)]/15 lg:desktop-nav-active" : "text-[var(--dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"}`}><Icon size={21} className="shrink-0" /><span className="min-w-0 flex-1 truncate text-left">{label}</span>{key === "investir" && !premium && <IconCrown size={15} className="shrink-0 text-[var(--accent)]" aria-label="Recurso Premium" />}</button>
           ))}
         </nav>
-        <div className="mt-auto space-y-1.5 border-t border-[var(--border)] pt-5">
-          <button className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-[15px] font-semibold text-[var(--dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] font-display" onClick={() => { const d = !dark; setDark(d); document.documentElement.classList.toggle("dark", d); localStorage.setItem("financas-theme", d ? "dark" : "light"); }}>{dark ? <IconSun size={20} className="shrink-0" /> : <IconMoon size={20} className="shrink-0" />}{dark ? "Tema claro" : "Tema escuro"}</button>
-          {user.isAdmin && <button onClick={() => setTab("admin")} aria-current={tab === "admin" ? "page" : undefined} className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-[15px] font-semibold font-display ${tab === "admin" ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "text-[var(--dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"}`}><IconAdmin size={20} className="shrink-0" />Administração</button>}
-          <button className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-[15px] font-semibold text-[var(--dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] font-display" onClick={() => setSettingsOpen(true)}><IconSettings size={20} className="shrink-0" />Configurações</button>
+        <div className="mt-auto space-y-1.5 border-t border-[var(--border)] pt-5 lg:desktop-sidebar-foot">
+          <button className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-[15px] font-semibold text-[var(--dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] font-display lg:desktop-nav" onClick={() => { const d = !dark; setDark(d); document.documentElement.classList.toggle("dark", d); localStorage.setItem("financas-theme", d ? "dark" : "light"); }}>{dark ? <IconSun size={20} className="shrink-0" /> : <IconMoon size={20} className="shrink-0" />}{dark ? "Tema claro" : "Tema escuro"}</button>
+          {user.isAdmin && <button onClick={() => setTab("admin")} aria-current={tab === "admin" ? "page" : undefined} className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-[15px] font-semibold font-display lg:desktop-nav ${tab === "admin" ? "bg-[var(--accent-soft)] text-[var(--accent)] lg:desktop-nav-active" : "text-[var(--dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"}`}><IconAdmin size={20} className="shrink-0" />Administração</button>}
+          <button className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-[15px] font-semibold text-[var(--dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] font-display lg:desktop-nav" onClick={() => setSettingsOpen(true)}><IconSettings size={20} className="shrink-0" />Configurações</button>
           <p className="px-4 pt-4 text-[10px] leading-none text-[var(--dim)]/70">Developer by Marcio Paranhos</p>
         </div>
       </aside>
@@ -302,12 +302,12 @@ export default function Page() {
       )}
       <div className="hidden lg:flex lg:h-[72px] lg:items-center lg:pr-[468px]">
         <div className="min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--accent)]">MyFinzy · {monthLabel(month)}</p>
-          <h1 className="mt-1 truncate text-[28px] font-extrabold leading-none tracking-tight font-display">{{ balanco: "Balanço", contas: "Contas", cartoes: "Cartões", metas: "Metas", investir: "Investir", receitas: "Receitas", espacos: "Espaços", admin: "Administração" }[tab]}</h1>
-          <p className="mt-1.5 truncate text-sm text-[var(--dim)]">{{ balanco: "Acompanhe sua sobra, pagamentos e próximos vencimentos.", contas: "Contas fixas e gastos variáveis do dia a dia, separados em abas.", cartoes: "Faturas, parcelamentos e vencimentos dos seus cartões.", metas: "Acompanhe o progresso dos seus objetivos.", investir: "Aportes mensais e saldo das suas reservas.", receitas: "Salário e rendas extras que entram no mês.", espacos: "Planejamento em grupo, separado das suas finanças pessoais.", admin: "Usuários e planos, sem mostrar as finanças de ninguém." }[tab]}</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--accent)] lg:desktop-eyebrow">MyFinzy · {monthLabel(month)}</p>
+          <h1 className="mt-1 truncate text-[28px] font-extrabold leading-none tracking-tight font-display lg:desktop-title">{{ balanco: "Balanço", contas: "Contas", cartoes: "Cartões", metas: "Metas", investir: "Investir", receitas: "Receitas", espacos: "Espaços", admin: "Administração" }[tab]}</h1>
+          <p className="mt-1.5 truncate text-sm text-[var(--dim)] lg:desktop-subtitle">{{ balanco: "Acompanhe sua sobra, pagamentos e próximos vencimentos.", contas: "Contas fixas e gastos variáveis do dia a dia, separados em abas.", cartoes: "Faturas, parcelamentos e vencimentos dos seus cartões.", metas: "Acompanhe o progresso dos seus objetivos.", investir: "Aportes mensais e saldo das suas reservas.", receitas: "Salário e rendas extras que entram no mês.", espacos: "Planejamento em grupo, separado das suas finanças pessoais.", admin: "Usuários e planos, sem mostrar as finanças de ninguém." }[tab]}</p>
         </div>
       </div>
-      {tab !== "espacos" && tab !== "admin" && <div className="sticky top-3 z-40 mb-5 flex items-center justify-between gap-2 rounded-3xl border border-[var(--border)] bg-[color-mix(in_srgb,var(--surface)_70%,transparent)] p-2 shadow-md backdrop-blur-xl backdrop-saturate-150 lg:static lg:bg-[var(--surface)] lg:backdrop-blur-none lg:-mt-[72px] lg:mb-8 lg:ml-auto lg:w-[440px] lg:rounded-2xl lg:p-2.5 lg:shadow-[0_16px_36px_-28px_rgba(0,0,0,0.55)]">
+      {tab !== "espacos" && tab !== "admin" && <div className="sticky top-3 z-40 mb-5 flex items-center justify-between gap-2 rounded-3xl border border-[var(--border)] bg-[color-mix(in_srgb,var(--surface)_70%,transparent)] p-2 shadow-md backdrop-blur-xl backdrop-saturate-150 lg:static lg:backdrop-blur-none lg:-mt-[72px] lg:mb-9 lg:ml-auto lg:w-[440px] lg:rounded-[20px] lg:p-2.5 lg:desktop-monthbar">
         <button aria-label="Mês anterior" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)]" onClick={() => setMonth(addMonths(month, -1))}><IconChevronLeft size={20} /></button>
         <div className="min-w-0 flex-1 text-center"><div className="truncate font-bold font-display">{monthLabel(month)}</div><div className="h-4 text-xs font-medium text-[var(--teal)]">{month === monthKey() ? "mês atual" : ""}</div></div>
         <button aria-label="Próximo mês" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)]" onClick={() => setMonth(addMonths(month, 1))}><IconChevronRight size={20} /></button>
@@ -315,28 +315,28 @@ export default function Page() {
       {error && <p role="alert" className="mb-4 rounded-2xl border border-[var(--danger)]/30 bg-red-500/10 px-4 py-3 text-sm leading-snug text-[var(--danger)]">{error}</p>}
       {!calc ? <p className="py-10 text-center text-sm text-[var(--dim)]">Carregando dados…</p> : <>
         {tab === "balanco" && <section className="space-y-4 lg:grid lg:grid-cols-12 lg:gap-6 lg:space-y-0">
-          {calc.due.some((d: Any) => d.status) && (() => { const n = calc.due.filter((d: Any) => d.status).length; const late = calc.due.some((d: Any) => d.status === "atrasado"); return <div role="alert" className="flex items-center gap-2.5 rounded-2xl bg-[var(--accent-soft)] px-4 py-3 text-[13px] font-semibold leading-snug text-[var(--accent)] lg:col-span-12"><IconAlertTriangle size={18} className="shrink-0" /><span className="min-w-0">{n} {n === 1 ? "conta" : "contas"} {late ? "atrasada(s) ou vencendo" : "vencendo em até 3 dias"}</span></div>; })()}
+          {calc.due.some((d: Any) => d.status) && (() => { const n = calc.due.filter((d: Any) => d.status).length; const late = calc.due.some((d: Any) => d.status === "atrasado"); return <div role="alert" className="flex items-center gap-2.5 rounded-2xl bg-[var(--accent-soft)] px-4 py-3 text-[13px] font-semibold leading-snug text-[var(--accent)] lg:col-span-12 lg:rounded-[20px] lg:px-5 lg:py-3.5 lg:text-sm lg:desktop-alert"><IconAlertTriangle size={18} className="shrink-0" /><span className="min-w-0">{n} {n === 1 ? "conta" : "contas"} {late ? "atrasada(s) ou vencendo" : "vencendo em até 3 dias"}</span></div>; })()}
           <SectionHeader title="Resumo do mês" action={<button disabled={pdfBusy} onClick={async () => { if (!premium) { openPremium("pdf"); return; } setPdfBusy(true); setPdfMsg(""); try { const { downloadMonthPdf } = await import("@/lib/pdf"); await downloadMonthPdf({ user, month, calc, goals: data.goals }); setPdfMsg("PDF gerado com sucesso."); setTimeout(() => setPdfMsg(""), 5000); } catch { setError("Não consegui gerar o PDF. Tente de novo."); } finally { setPdfBusy(false); } }} className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--teal-soft)] px-3.5 text-[13px] font-semibold text-[var(--teal)] disabled:opacity-50 font-display"><IconFileTypePdf size={16} />{pdfBusy ? "Gerando…" : "PDF do mês"}{!premium && <IconCrown size={13} className="shrink-0" aria-label="Recurso Premium" />}</button>} />
           {pdfMsg && <p role="status" aria-live="polite" className="flex items-center gap-2 rounded-2xl bg-[var(--teal-soft)] px-4 py-3 text-sm font-semibold text-[var(--teal)] lg:col-span-12"><IconCheck size={16} className="shrink-0" />{pdfMsg}</p>}
-          <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 lg:col-span-7 lg:rounded-[28px] lg:p-8 lg:desktop-card xl:col-span-8">
-            <p className="text-sm text-[var(--dim)]">Sobra prevista no mês</p>
-            <p className="whitespace-nowrap font-extrabold text-[var(--teal)] font-display" style={fit(fmt(calc.remaining), 40)}>{fmt(calc.remaining)}</p>
+          <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 lg:col-span-7 lg:rounded-[28px] lg:p-9 lg:desktop-hero xl:col-span-8">
+            <p className="text-sm text-[var(--dim)] lg:text-[11px] lg:font-bold lg:uppercase lg:tracking-[0.18em]">Sobra prevista no mês</p>
+            <p className="whitespace-nowrap font-extrabold text-[var(--teal)] font-display lg:mt-1.5 lg:desktop-hero-value" style={fit(fmt(calc.remaining), 40)}>{fmt(calc.remaining)}</p>
             <div className="mt-3 grid grid-cols-3 gap-2 text-center">
               {[["Entra", calc.incomeTotal], ["Sai", calc.out], ["Você guarda", calc.investPlanned]].map(([label, v]: Any) => (
-                <div key={label} className="min-w-0 overflow-hidden rounded-2xl bg-[var(--surface-2)] px-2 py-2.5 lg:rounded-3xl lg:px-4 lg:py-4 lg:desktop-stat"><div className="text-[11px] text-[var(--dim)]">{label}</div><div className="whitespace-nowrap font-bold font-display" style={fit(fmt(v), 14)}>{fmt(v)}</div></div>
+                <div key={label} className="min-w-0 overflow-hidden rounded-2xl bg-[var(--surface-2)] px-2 py-2.5 lg:rounded-[20px] lg:px-5 lg:py-4 lg:desktop-tile lg:desktop-stat"><div className="text-[11px] text-[var(--dim)]">{label}</div><div className="whitespace-nowrap font-bold font-display" style={fit(fmt(v), 14)}>{fmt(v)}</div></div>
               ))}
             </div>
             <p className="mt-2 text-xs text-[var(--dim)]">Contas e aportes usam {calc.incomeTotal ? Math.round(((calc.out + calc.investPlanned) / calc.incomeTotal) * 100) : 0}% da sua renda.</p>
             <div className="mt-4 flex justify-between gap-2 text-sm"><span className="whitespace-nowrap text-[var(--teal)]">Pago: {fmt(calc.paid)}</span><span className="whitespace-nowrap text-[var(--accent)]">Falta: {fmt(Math.max(0, calc.out - calc.paid))}</span></div>
-            <div className="mt-1 h-3.5 overflow-hidden rounded-full bg-[var(--accent-soft)] lg:h-4 "><div className="h-full bg-[var(--teal)]" style={{ width: `${calc.out ? Math.min(100, (calc.paid / calc.out) * 100) : 0}%` }} /></div>
+            <div className="mt-1 h-3.5 overflow-hidden rounded-full bg-[var(--accent-soft)] lg:mt-2 lg:h-3 lg:desktop-progress"><div className="h-full bg-[var(--teal)] lg:desktop-progress-fill" style={{ width: `${calc.out ? Math.min(100, (calc.paid / calc.out) * 100) : 0}%` }} /></div>
             <div className="mt-4 border-t border-[var(--border)] pt-3 ">
               <div className="flex justify-between gap-2 text-sm"><span className="whitespace-nowrap text-[var(--teal)]">Investido: {fmt(calc.investDone)}</span><span className="whitespace-nowrap text-[var(--dim)]">meta: {fmt(calc.investPlanned)}</span></div>
-              <div className="mt-1 h-3.5 overflow-hidden rounded-full bg-[var(--accent-soft)] lg:h-4 "><div className="h-full bg-[var(--teal)]" style={{ width: `${calc.investPlanned ? Math.min(100, (calc.investDone / calc.investPlanned) * 100) : 0}%` }} /></div>
+              <div className="mt-1 h-3.5 overflow-hidden rounded-full bg-[var(--accent-soft)] lg:mt-2 lg:h-3 lg:desktop-progress"><div className="h-full bg-[var(--teal)] lg:desktop-progress-fill" style={{ width: `${calc.investPlanned ? Math.min(100, (calc.investDone / calc.investPlanned) * 100) : 0}%` }} /></div>
             </div>
           </div>
           <div className="grid grid-cols-3 gap-2 lg:col-span-5 lg:grid-cols-1 lg:grid-rows-3 lg:gap-3 xl:col-span-4">
             {[["Faturas", calc.billsTotal], ["Fixos", calc.expenses.filter((e: Any) => e.kind === "fixed").reduce((s: number, e: Any) => s + e.amount, 0)], ["Variáveis", calc.expenses.filter((e: Any) => e.kind === "variable").reduce((s: number, e: Any) => s + e.amount, 0)]].map(([label, v]: Any) => (
-              <div key={label} className="min-w-0 overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-3 py-4 lg:flex lg:flex-col lg:items-start lg:justify-center lg:gap-2 lg:rounded-[28px] lg:px-7 lg:py-6 lg:desktop-card lg:desktop-stat"><div className="text-[11px] uppercase text-[var(--dim)]">{label}</div><div className="whitespace-nowrap font-bold font-display" style={fit(fmt(v), 15)}>{fmt(v)}</div></div>
+              <div key={label} className="min-w-0 overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-3 py-4 lg:flex lg:flex-col lg:items-start lg:justify-center lg:gap-2 lg:rounded-[24px] lg:px-8 lg:py-6 lg:desktop-card lg:desktop-kpi lg:desktop-stat"><div className="text-[11px] uppercase text-[var(--dim)] lg:desktop-kpi-label">{label}</div><div className="whitespace-nowrap font-bold font-display" style={fit(fmt(v), 15)}>{fmt(v)}</div></div>
             ))}
           </div>
           <SpendingCard spending={calc.spending} total={calc.out} />
@@ -357,10 +357,10 @@ export default function Page() {
           <SectionHeader title="Contas do mês" action={contasKind === "fixed"
             ? <AddBtn label="Nova fixa" onClick={() => open("expense", { kind: "fixed", category: "Contas da casa", month })} />
             : <AddBtn label="Novo gasto" onClick={() => open("expense", { kind: "variable", category: "Mercado", month })} />} />
-          <div role="tablist" aria-label="Tipo de gasto" className="grid grid-cols-2 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1 lg:max-w-xl lg:rounded-3xl lg:p-1.5">
+          <div role="tablist" aria-label="Tipo de gasto" className="grid grid-cols-2 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1 lg:max-w-xl lg:rounded-[22px] lg:p-1.5 lg:desktop-tabs">
             {([["fixed", `Fixas (${fixed.length})`], ["variable", `Variáveis (${variable.length})`]] as const).map(([kind, label]) => (
               <button type="button" role="tab" aria-selected={contasKind === kind} key={kind} onClick={() => setContasKind(kind)}
-                className={`min-h-[42px] min-w-0 whitespace-nowrap rounded-xl px-2 py-2.5 text-sm font-semibold font-display lg:min-h-[48px] lg:rounded-2xl lg:text-[15px] ${contasKind === kind ? "bg-[var(--accent)] text-[var(--on-accent)] shadow-sm" : "text-[var(--dim)]"}`}>{label}</button>
+                className={`min-h-[42px] min-w-0 whitespace-nowrap rounded-xl px-2 py-2.5 text-sm font-semibold font-display lg:min-h-[48px] lg:rounded-2xl lg:text-[15px] ${contasKind === kind ? "bg-[var(--accent)] text-[var(--on-accent)] shadow-sm lg:desktop-tab-active" : "text-[var(--dim)] lg:hover:text-[var(--text)]"}`}>{label}</button>
             ))}
           </div>
           {contasKind === "fixed" ? <>
@@ -512,7 +512,7 @@ export default function Page() {
             <div key={g.id} className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 lg:flex lg:flex-col lg:rounded-[28px] lg:p-8 lg:desktop-card lg:transition-all lg:hover:-translate-y-0.5">
               <div className="flex items-start justify-between gap-2"><strong className="min-w-0 line-clamp-2 break-words leading-snug lg:text-xl">{g.name}</strong><RowMenu title={g.name} onDelete={() => del("goal", g.id, g.name)} /></div>
               <p className="mt-1 whitespace-nowrap text-sm" style={fit(`${fmt(g.saved)} de ${fmt(g.target)}`, 15)}>{fmt(g.saved)} de {fmt(g.target)}</p>
-              <div className="mt-2 h-3.5 overflow-hidden rounded-full bg-[var(--accent-soft)] lg:h-4 "><div className="h-full bg-[var(--teal)]" style={{ width: `${pct}%` }} /></div>
+              <div className="mt-2 h-3.5 overflow-hidden rounded-full bg-[var(--accent-soft)] lg:h-4 "><div className="h-full bg-[var(--teal)] lg:desktop-progress-fill" style={{ width: `${pct}%` }} /></div>
               <p className="mt-2 text-xs text-[var(--dim)]">Faltam {fmt(Math.max(0, g.target - g.saved))}{monthsLeft ? ` · guarde ${fmt(Math.max(0, g.target - g.saved) / monthsLeft)}/mês até ${monthLabel(g.deadlineMonth)}` : ""}</p>
               <div className="mt-3 flex gap-2 lg:mt-auto lg:pt-5"><button className="min-h-[44px] min-w-0 flex-1 whitespace-nowrap rounded-xl bg-[var(--accent)] px-2 py-2.5 text-sm font-semibold text-[var(--on-accent)] font-display lg:min-h-[52px] lg:rounded-2xl lg:text-[15px]" onClick={() => open("adjustGoal", { id: g.id, goalName: g.name, delta: "" })}>Guardar / retirar</button></div>
             </div>); })}
@@ -522,7 +522,7 @@ export default function Page() {
             <p className="mt-1 whitespace-nowrap text-[28px] font-extrabold text-[var(--teal)] font-display">{fmt(data.goals.reduce((s: number, g: Any) => s + g.saved, 0))}</p></div>
             <div className="mt-6">
               <div className="mb-2 flex items-center justify-between text-xs font-semibold uppercase tracking-[0.14em] text-[var(--dim)]"><span>Progresso geral</span><span className="text-[var(--teal)]">{data.goals.reduce((s: number, g: Any) => s + g.target, 0) ? Math.round(Math.min(100, (data.goals.reduce((s: number, g: Any) => s + g.saved, 0) / data.goals.reduce((s: number, g: Any) => s + g.target, 0)) * 100)) : 0}%</span></div>
-              <div className="h-3 overflow-hidden rounded-full bg-[var(--accent-soft)]"><div className="h-full bg-[var(--teal)]" style={{ width: `${data.goals.reduce((s: number, g: Any) => s + g.target, 0) ? Math.min(100, (data.goals.reduce((s: number, g: Any) => s + g.saved, 0) / data.goals.reduce((s: number, g: Any) => s + g.target, 0)) * 100) : 0}%` }} /></div>
+              <div className="h-3 overflow-hidden rounded-full bg-[var(--accent-soft)]"><div className="h-full bg-[var(--teal)] lg:desktop-progress-fill" style={{ width: `${data.goals.reduce((s: number, g: Any) => s + g.target, 0) ? Math.min(100, (data.goals.reduce((s: number, g: Any) => s + g.saved, 0) / data.goals.reduce((s: number, g: Any) => s + g.target, 0)) * 100) : 0}%` }} /></div>
               <p className="mt-3 text-sm text-[var(--dim)]">Objetivo total de {fmt(data.goals.reduce((s: number, g: Any) => s + g.target, 0))}</p>
             </div>
           </div>}
@@ -545,7 +545,7 @@ export default function Page() {
               <div className="min-w-0 overflow-hidden rounded-2xl bg-[var(--surface-2)] px-2 py-3 lg:rounded-3xl lg:px-6 lg:py-6 lg:desktop-stat"><div className="whitespace-nowrap text-[11px] text-[var(--dim)] lg:text-xs lg:uppercase lg:tracking-[0.14em]">Guardado</div><div className="mt-0.5 whitespace-nowrap font-bold text-[var(--teal)] font-display" style={fit(fmt(calc.investDone), 18)}>{fmt(calc.investDone)}</div></div>
             </div>
             <div className="mt-6 mb-2 hidden items-center justify-between text-xs font-semibold uppercase tracking-[0.14em] text-[var(--dim)] lg:flex"><span>Progresso do aporte do mês</span><span className="text-[var(--teal)]">{calc.investPlanned ? Math.round(Math.min(100, (calc.investDone / calc.investPlanned) * 100)) : 0}% guardado</span></div>
-            <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-[var(--accent-soft)] lg:mt-0 lg:h-3"><div className="h-full bg-[var(--teal)]" style={{ width: `${calc.investPlanned ? Math.min(100, (calc.investDone / calc.investPlanned) * 100) : 0}%` }} /></div>
+            <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-[var(--accent-soft)] lg:mt-0 lg:h-3"><div className="h-full bg-[var(--teal)] lg:desktop-progress-fill" style={{ width: `${calc.investPlanned ? Math.min(100, (calc.investDone / calc.investPlanned) * 100) : 0}%` }} /></div>
           </div>
           <div className="space-y-4 empty:hidden lg:grid lg:grid-cols-2 lg:items-stretch lg:gap-6 lg:space-y-0">
           {calc.investments.map((i: Any) => (
@@ -606,7 +606,7 @@ export default function Page() {
 
       {modal && (
         <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/55 p-4" onClick={() => setModal(null)}>
-          <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-5 pt-5 lg:max-w-xl lg:rounded-[28px] lg:px-8 lg:pt-8 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl" onClick={e => e.stopPropagation()}>
+          <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-5 pt-5 lg:max-w-xl lg:rounded-[28px] lg:px-8 lg:pt-8 lg:desktop-modal pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl" onClick={e => e.stopPropagation()}>
             <div className="mb-5 flex items-center justify-between gap-3">{(() => { const title = form.id && modal === "income" ? `Editar receita${form.name ? ` · ${form.name}` : ""}` : form.id && modal === "expense" ? `Editar gasto${form.name ? ` · ${form.name}` : ""}` : form.id && modal === "card" ? `Editar cartão${form.name ? ` · ${form.name}` : ""}` : ({ income: "Nova receita", card: "Novo cartão", bill: `Informar fatura${form.cardName ? ` · ${form.cardName}` : ""}`, installment: `Novo parcelamento${form.cardName ? ` · ${form.cardName}` : ""}`, expense: form.kind === "variable" ? "Novo gasto variável" : "Nova conta fixa", goal: "Nova meta", investment: "Novo investimento", adjustGoal: `Guardar / retirar${form.goalName ? ` · ${form.goalName}` : ""}`, adjustInvestment: `Aporte / resgate${form.investmentName ? ` · ${form.investmentName}` : ""}` } as Any)[modal]; return <h2 className="min-w-0 overflow-hidden whitespace-nowrap font-bold font-display" style={fitLine(title, 18, 560, 12)}>{title}</h2>; })()}
               <button aria-label="Fechar" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)]" onClick={() => setModal(null)}><IconX size={19} /></button></div>
             <form className="space-y-4" onSubmit={e => { e.preventDefault();
@@ -778,7 +778,7 @@ function SpendingCard({ spending, total }: Any) {
   return <Card title="Onde você mais gasta">
     {!top ? <Empty text="Cadastre contas ou gastos para ver onde seu dinheiro está indo. 💡" /> : (
       <div className="lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-10">
-        <div className="min-w-0 overflow-hidden rounded-2xl bg-[var(--accent-soft)] px-4 py-4 lg:rounded-3xl lg:px-7 lg:py-7">
+        <div className="min-w-0 overflow-hidden rounded-2xl bg-[var(--accent-soft)] px-4 py-4 lg:rounded-[24px] lg:px-8 lg:py-8 lg:desktop-spending-top">
           <p className="whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--accent)]">Maior gasto do mês</p>
           <p className="mt-1.5 overflow-hidden whitespace-nowrap font-extrabold leading-tight font-display" style={fitLine(top.name, 24, 420, 13)}>{top.name}</p>
           <p className="mt-1 overflow-hidden whitespace-nowrap font-bold text-[var(--accent)] font-display" style={fitLine(`${fmt(top.amount)} · ${pct(top.amount)}% das saídas`, 17, 460, 12)}>{fmt(top.amount)} · {pct(top.amount)}% das saídas</p>
@@ -793,8 +793,8 @@ function SpendingCard({ spending, total }: Any) {
                 </span>
                 <span className="shrink-0 whitespace-nowrap font-bold font-display" style={fitLine(`${fmt(c.amount)} · ${pct(c.amount)}%`, 14, 300, 11)}>{fmt(c.amount)} <span className="font-semibold text-[var(--dim)]">· {pct(c.amount)}%</span></span>
               </div>
-              <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-[var(--surface-2)] lg:h-3">
-                <div className="h-full rounded-full" style={{ width: `${top.amount ? Math.max(3, (c.amount / top.amount) * 100) : 0}%`, background: SPENDING_COLORS[i % SPENDING_COLORS.length] }} />
+              <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-[var(--surface-2)] lg:mt-2 lg:h-3 lg:desktop-rank-track">
+                <div className="h-full rounded-full lg:desktop-rank-fill" style={{ width: `${top.amount ? Math.max(3, (c.amount / top.amount) * 100) : 0}%`, background: SPENDING_COLORS[i % SPENDING_COLORS.length] }} />
               </div>
             </div>
           ))}
@@ -842,9 +842,9 @@ function HistoryCard({ data, month, premium, onPremium }: Any) {
             {rows.map((r) => (
               <div key={r.month} className="min-w-0 flex-1">
                 <p className="overflow-hidden whitespace-nowrap text-center font-bold font-display" style={fitLine(fmt(r.out), 12, 150, 8.5)}>{fmt(r.out)}</p>
-                <div className="mt-1.5 flex h-24 items-end overflow-hidden rounded-xl bg-[var(--surface-2)] lg:h-32 lg:rounded-2xl">
+                <div className="mt-1.5 flex h-24 items-end overflow-hidden rounded-xl bg-[var(--surface-2)] lg:mt-2.5 lg:h-36 lg:rounded-[18px] lg:desktop-history-track">
                   <div
-                    className={`w-full rounded-t-xl ${r.month === month ? "bg-[var(--accent)]" : "bg-[var(--teal)]"}`}
+                    className={`w-full rounded-t-xl lg:rounded-t-[14px] ${r.month === month ? "bg-[var(--accent)] lg:desktop-history-bar-current" : "bg-[var(--teal)] lg:desktop-history-bar"}`}
                     style={{ height: `${Math.max(r.out > 0 ? 6 : 0, (r.out / max) * 100)}%` }}
                   />
                 </div>
@@ -890,10 +890,10 @@ function HistoryCard({ data, month, premium, onPremium }: Any) {
   );
 }
 
-function Card({ title, action, children }: Any) { return <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 lg:col-span-12 lg:rounded-[28px] lg:p-7 lg:desktop-card"><div className="mb-2 flex min-h-[40px] flex-wrap items-center justify-between gap-x-2 gap-y-1"><h2 className="whitespace-nowrap text-[15px] font-bold leading-tight font-display sm:text-base lg:text-xl lg:tracking-tight">{title}</h2>{action}</div>{children}</div>; }
-function SectionHeader({ title, subtitle, action }: Any) { return <div className="px-1 lg:col-span-full lg:px-0"><div className="flex min-h-[40px] flex-wrap items-center justify-between gap-x-2 gap-y-1"><h2 className="whitespace-nowrap text-[15px] font-bold leading-tight font-display sm:text-base lg:text-[22px] lg:tracking-tight">{title}</h2>{action}</div>{subtitle && <p className="mt-1 whitespace-nowrap leading-snug text-[var(--dim)]" style={{ fontSize: subtitle.length > 44 ? 11 : 12 }}>{subtitle}</p>}</div>; }
+function Card({ title, action, children }: Any) { return <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 lg:col-span-12 lg:rounded-[28px] lg:p-8 lg:desktop-card"><div className="mb-2 flex min-h-[40px] flex-wrap items-center justify-between gap-x-2 gap-y-1 lg:mb-5"><h2 className="whitespace-nowrap text-[15px] font-bold leading-tight font-display sm:text-base lg:text-[21px] lg:desktop-section-title">{title}</h2>{action}</div>{children}</div>; }
+function SectionHeader({ title, subtitle, action }: Any) { return <div className="px-1 lg:col-span-full lg:px-0"><div className="flex min-h-[40px] flex-wrap items-center justify-between gap-x-2 gap-y-1"><h2 className="whitespace-nowrap text-[15px] font-bold leading-tight font-display sm:text-base lg:text-[23px] lg:desktop-section-title">{title}</h2>{action}</div>{subtitle && <p className="mt-1 whitespace-nowrap leading-snug text-[var(--dim)]" style={{ fontSize: subtitle.length > 44 ? 11 : 12 }}>{subtitle}</p>}</div>; }
 function Empty({ text }: Any) { return <p className="rounded-2xl border border-dashed border-[var(--border)] px-4 py-5 text-center text-sm leading-snug text-[var(--dim)] lg:rounded-3xl lg:bg-[var(--surface)]/60 lg:px-6 lg:py-10 lg:text-[15px]">{text}</p>; }
-function AddBtn({ label, onClick }: Any) { return <button onClick={onClick} className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[var(--accent)] px-3 text-[12.5px] font-semibold text-[var(--on-accent)] font-display lg:min-h-[44px] lg:rounded-2xl lg:px-5 lg:text-sm lg:shadow-[0_12px_24px_-14px_var(--accent)] lg:transition-transform lg:hover:-translate-y-0.5"><IconPlus size={14} />{label}</button>; }
+function AddBtn({ label, onClick }: Any) { return <button onClick={onClick} className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[var(--accent)] px-3 text-[12.5px] font-semibold text-[var(--on-accent)] font-display lg:min-h-[46px] lg:rounded-2xl lg:px-5 lg:text-sm lg:transition-transform lg:hover:-translate-y-0.5 lg:desktop-primary-btn"><IconPlus size={14} />{label}</button>; }
 function RowMenu({ title, onEdit, onDelete, onDisconnect, onCard }: Any) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<Any>(null);
@@ -947,7 +947,7 @@ function Row({ title, sub, subDesktop, value, paid, danger, tone, onToggle, onEd
   return <div className="flex items-center gap-2.5 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 lg:rounded-3xl lg:p-5 lg:overflow-visible lg:desktop-card lg:desktop-row lg:transition-all lg:hover:-translate-y-0.5 lg:hover:border-[var(--accent)]/50">
     {onToggle
       ? <button aria-label={paid ? "Desmarcar pago" : "Marcar pago"} onClick={onToggle} className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 transition-colors lg:h-11 lg:w-11 ${paid ? "border-transparent bg-[var(--teal)] text-white" : "border-[var(--border)] bg-[var(--surface-2)] text-transparent"}`}><IconCheck size={17} stroke={3} /></button>
-      : <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--teal-soft)] lg:h-11 lg:w-11 lg:text-[17px] font-bold text-[var(--teal)] font-display">{String(title || "?").trim().charAt(0).toUpperCase()}</span>}
+      : <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--teal-soft)] lg:h-11 lg:w-11 lg:rounded-2xl lg:text-[17px] lg:desktop-row-avatar font-bold text-[var(--teal)] font-display">{String(title || "?").trim().charAt(0).toUpperCase()}</span>}
     {onEdit
       ? <button type="button" aria-label={`Editar ${title}`} title="Toque para editar" onClick={onEdit} className="min-w-0 flex-1 rounded-xl px-0.5 py-0.5 text-left active:bg-[var(--surface-2)] lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-3">{content}</button>
       : <div className="min-w-0 flex-1 px-0.5 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-3">{content}</div>}
@@ -984,7 +984,7 @@ function SettingsModal({ name, email, emailVerified, pendingEmail, premium, prem
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/55 p-4" onClick={onClose}>
-      <div className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl lg:max-w-xl lg:rounded-[28px]" onClick={e => e.stopPropagation()}>
+      <div className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl lg:max-w-xl lg:rounded-[28px] lg:desktop-modal" onClick={e => e.stopPropagation()}>
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border)] px-5 py-4 lg:px-8">
           <h2 className="flex min-w-0 items-center gap-2 text-lg font-bold font-display"><IconSettings size={20} className="shrink-0 text-[var(--accent)]" />Configurações</h2>
           <button aria-label="Fechar" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)]" onClick={onClose}><IconX size={19} /></button>

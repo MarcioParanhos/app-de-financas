@@ -887,6 +887,10 @@ No celular, a navegação principal fica na parte inferior, com as sete abas do 
 
 No computador, o app usa menu lateral fixo, conteúdo mais largo e grades com mais colunas. Balanço, Contas, Cartões, Metas, Investir e Receitas ganham painéis e cartões maiores. O card de instalação do PWA não aparece no desktop, porque instalar faz sentido no celular.
 
+A versão desktop tem um sistema visual próprio, pensado para parecer um sistema financeiro robusto e moderno, e não uma tela de celular esticada. O menu lateral tem hierarquia, item ativo com destaque nas cores da marca e rodapé organizado com tema, Administração e Configurações. O cabeçalho de cada tela tem título com presença e seletor de mês em painel próprio. Os cards têm profundidade sutil, bordas finas e sombras discretas. O resumo do Balanço é o painel principal, com a sobra prevista em destaque, blocos internos para entra, sai e guarda, e indicadores laterais de faturas, fixos e variáveis com barra de destaque. Barras de progresso, ranking de gastos e histórico têm acabamento gráfico nas cores da marca. Em telas bem largas, o respiro lateral aumenta para o conteúdo não esticar demais.
+
+Todo esse acabamento vive somente no breakpoint desktop, a partir de 1024px de largura, nas classes de estilo desktop do arquivo de estilos globais e em classes com prefixo de desktop nas telas. Abaixo disso, nada muda: o layout mobile permanece exatamente como estava. Mudança visual só de desktop deve seguir essa mesma regra, sem tocar nas classes base que o mobile usa.
+
 A regra de produto é manter mobile e desktop completos. Mudança de funcionalidade deve funcionar nos dois, salvo quando a própria funcionalidade for só de celular, como instalar o app.
 
 ## 15. Rotas de API

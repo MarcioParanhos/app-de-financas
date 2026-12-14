@@ -160,7 +160,7 @@ export default function Spaces({ askConfirm, premium, onPremium }: Any) {
       {!space ? (
         <>
           <div className="flex min-h-[40px] flex-wrap items-center justify-between gap-x-2 gap-y-2 px-1 lg:px-0">
-            <h2 className="whitespace-nowrap text-[15px] font-bold leading-tight font-display sm:text-base lg:text-[22px]">Meus espaços</h2>
+            <h2 className="whitespace-nowrap text-[15px] font-bold leading-tight font-display sm:text-base lg:text-[23px] lg:desktop-section-title">Meus espaços</h2>
             <div className="flex shrink-0 gap-2">
               <button onClick={() => open("joinSpace")} className="inline-flex min-h-[38px] items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[var(--surface-2)] px-3 text-[12.5px] font-semibold font-display lg:min-h-[44px] lg:rounded-2xl lg:px-5 lg:text-sm">
                 <IconUserPlus size={15} />Entrar com código
@@ -233,7 +233,7 @@ export default function Spaces({ askConfirm, premium, onPremium }: Any) {
 
       {modal && (
         <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/55 p-4" onClick={() => setModal(null)}>
-          <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl lg:max-w-xl lg:rounded-[28px] lg:px-8 lg:pt-8" onClick={(e) => e.stopPropagation()}>
+          <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl lg:max-w-xl lg:rounded-[28px] lg:px-8 lg:pt-8 lg:desktop-modal" onClick={(e) => e.stopPropagation()}>
             <div className="mb-5 flex items-center justify-between gap-3">
               <h2 className="min-w-0 overflow-hidden whitespace-nowrap font-bold font-display" style={fitLine(modalTitle(modal, form), 18, 560, 13)}>{modalTitle(modal, form)}</h2>
               <button aria-label="Fechar" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)]" onClick={() => setModal(null)}><IconX size={19} /></button>
@@ -455,7 +455,7 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
           <IconChevronLeft size={19} />
         </button>
         <div className="min-w-0 flex-1 pt-0.5">
-          <h2 className="break-words text-[19px] font-bold leading-tight font-display lg:text-[22px]">{space.name}</h2>
+          <h2 className="break-words text-[19px] font-bold leading-tight font-display lg:text-[23px] lg:desktop-section-title">{space.name}</h2>
           <p className="mt-0.5 whitespace-nowrap text-xs text-[var(--dim)]">Fora do Balanço</p>
         </div>
         <button onClick={() => open("members", { spaceName: space.name })} aria-label={`Participantes (${space.members.length})`} title="Participantes" className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-[13px] font-semibold font-display lg:h-11 lg:px-4 lg:text-sm">
