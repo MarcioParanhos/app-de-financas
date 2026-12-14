@@ -749,6 +749,26 @@ O app de mercado é um projeto separado, em `market.myfinzy.com.br`. Ele serve p
 
 Limite conhecido: o código de integração funciona como credencial ao portador. Quem tiver o código pode conectar aquela lista na própria conta e ver nome e total. Desconectar no MyFinzy não revoga o código no app de mercado. Para revogar de verdade, o código precisa ser revogado ou gerado de novo no app de mercado.
 
+### 11.4 Login unificado do mercado com o Premium
+
+O acesso ao app de mercado é benefício do MyFinzy Premium, com o mesmo e-mail e senha do app de finanças. Não há cadastro nem senha próprios no mercado.
+
+Como funciona:
+
+1. No login do mercado, o servidor dele pergunta ao MyFinzy, na rota interna `POST /api/integration/market-auth`, se e-mail e senha conferem e se a conta é Premium. A chamada leva o segredo compartilhado `MARKET_AUTH_SECRET` no header `x-market-auth-secret`, o mesmo valor nas duas Vercel, com mínimo de 32 caracteres e comparação em tempo constante. Sem o segredo ou com segredo errado, a rota falha fechada.
+2. A resposta é mínima: válido, Premium, vencimento, se é teste grátis e nome. Nunca devolve hash de senha nem dado financeiro. A senha é conferida com o mesmo tempo exista a conta ou não, e a rota tem teto de tentativas por IP.
+3. Conta do mercado de mesmo e-mail é vinculada e preserva listas, compartilhamentos e integração. Conta nova nasce sombra, sem senha guardada no mercado, com a lista inicial Compras do mercado.
+4. Quem não é Premium, incluindo teste de 7 dias vencido, não entra. A tela explica que o mercado é benefício Premium, oferece o caminho para assinar no MyFinzy e garante que a lista continua guardada, sem apagar nada. O teste grátis vigente conta como Premium.
+5. Sessão aberta revalida o Premium no MyFinzy a cada 15 minutos no servidor, sempre que o vencimento conhecido já passou, e a tela reconfere ao voltar para o app e a cada 5 minutos. Premium vencido fecha o acesso mesmo com a sessão aberta. Renovando, a mesma lista volta.
+6. Se o MyFinzy estiver fora do ar, login novo não é liberado por falha e a tela pede para tentar de novo em instantes. Sessão já conferida continua valendo até o vencimento conhecido, e a próxima chamada tenta revalidar de novo. Conta antiga, nunca conferida, precisa de uma conferência boa para entrar.
+
+Ordem segura de publicação:
+
+1. Criar `MARKET_AUTH_SECRET` nas duas Vercel, a do MyFinzy e a do mercado, com o mesmo valor inventado pelo dono, nunca pelo chat. No mercado, `MYFINZY_URL` é opcional e o padrão já é o endereço oficial.
+2. Publicar primeiro o MyFinzy, que ganha a rota interna sem mudar nenhuma tela.
+3. Publicar depois o mercado, com a migração da conta sombra e a versão do cache do service worker subida, para os apps instalados receberem o aviso de nova versão.
+4. Testar com conta Premium, conta Free e conta em teste grátis, e conferir que uma lista antiga de mesmo e-mail continua lá depois do primeiro login unificado.
+
 ## 12. Espaços compartilhados
 
 Espaços são uma área de planejamento em grupo. Servem para casal, família, amigos ou qualquer grupo planejando casamento, viagem, reforma, festa ou outro objetivo.
@@ -916,6 +936,7 @@ Toda escrita confere se o item pertence ao usuário logado. Editar ou excluir it
 
 | Rota | Método | O que faz | Acesso |
 | --- | --- | --- | --- |
+| `/api/integration/market-auth` | POST | Verificação interna de conta e Premium para o login unificado do mercado | Segredo compartilhado |
 | `/api/integration/market` | GET | Devolve estado da conexão, sem expor o código | Logado |
 | `/api/integration/market` | POST | Conecta, sincroniza, desconecta, dispensa ou reativa o convite | Logado |
 
@@ -1133,6 +1154,7 @@ Esta seção lista somente nomes e finalidade. Valores reais ficam no ambiente d
 | `ASAAS_API_KEY` | Para cobrar Premium | Chave de API do Asaas, só no servidor. Nunca vai para o navegador nem para conversa |
 | `ASAAS_WEBHOOK_TOKEN` | Para cobrar Premium | Token que o Asaas envia no header do webhook. Valor diferente da chave, de 32 a 255 caracteres |
 | `ASAAS_API_URL` | Não | Endereço da API do Asaas. Sem ela, produção. Para teste, o endereço de sandbox com chave de sandbox |
+| `MARKET_AUTH_SECRET` | Para o login unificado do mercado | Segredo compartilhado com o app de mercado, o mesmo valor nas duas Vercel, mínimo de 32 caracteres. Sem ele, a rota interna de verificação falha fechada |
 
 Cuidados:
 
