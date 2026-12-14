@@ -10,22 +10,29 @@ import {
   addCycle,
   billingConfigured,
   cancelAsaasSubscription,
+  createPixCheckout,
   createRecurrentPaymentLink,
   parseAsaasDate,
   parseCycle,
   CYCLE_PRICE,
   type BillingCycle,
+  type BillingMethod,
 } from "./asaas";
 
 export type BillingStatus = {
   configured: boolean;
   cycle: BillingCycle | null;
+  // Forma do Premium pago ou do checkout aberto: PIX é pagamento
+  // único sem débito automático, RECURRENT renova sozinho.
+  method: BillingMethod | null;
   // PENDING: checkout criado, pagamento não concluído.
   // ACTIVE: assinatura paga e renovando. OVERDUE: cobrança vencida.
+  // PIX: período pago no Pix, renovação manual perto do vencimento.
   // CANCELLED: cancelada, Premium segue até o fim do período pago.
   status: string | null;
   checkoutUrl: string | null;
   invoiceUrl: string | null;
+  premiumUntil: string | null;
 };
 
 const ATTEMPT_DAYS = 2;
@@ -43,6 +50,8 @@ export async function getBillingStatus(userId: string): Promise<BillingStatus> {
     select: {
       asaasSubscriptionCycle: true,
       asaasSubscriptionStatus: true,
+      premiumUntil: true,
+      premiumSource: true,
     },
   });
   const attempt = await pendingAttempt(userId);
@@ -54,15 +63,28 @@ export async function getBillingStatus(userId: string): Promise<BillingStatus> {
     cycle:
       parseCycle(user?.asaasSubscriptionCycle) ||
       parseCycle(attempt?.cycle),
+    method:
+      status === "PIX"
+        ? "PIX"
+        : attempt
+          ? ((attempt.method as BillingMethod) || "RECURRENT")
+          : user?.asaasSubscriptionStatus
+            ? "RECURRENT"
+            : null,
     status,
     checkoutUrl: attempt?.checkoutUrl || null,
     invoiceUrl: attempt?.invoiceUrl || null,
+    premiumUntil:
+      user?.premiumSource === "payment" && user.premiumUntil
+        ? user.premiumUntil.toISOString()
+        : null,
   };
 }
 
 export async function startSubscription(
   userId: string,
   cycle: BillingCycle,
+  method: BillingMethod = "RECURRENT",
 ): Promise<{ checkoutUrl: string }> {
   if (!billingConfigured()) {
     throw userError(
@@ -98,9 +120,10 @@ export async function startSubscription(
   }
 
   // Checkout recente ainda aberto: reaproveita o mesmo link, para
-  // não criar duas assinaturas se a pessoa tocar duas vezes.
+  // não criar duas cobranças se a pessoa tocar duas vezes. Trocar
+  // de plano ou de forma cancela a tentativa anterior aqui dentro.
   const existing = await pendingAttempt(userId);
-  if (existing && existing.cycle === cycle) {
+  if (existing && existing.cycle === cycle && existing.method === method) {
     return { checkoutUrl: existing.checkoutUrl };
   }
   if (existing) {
@@ -110,8 +133,16 @@ export async function startSubscription(
     });
   }
 
-  const expiresAt = new Date(Date.now() + ATTEMPT_DAYS * 24 * 60 * 60 * 1000);
-  const link = await createRecurrentPaymentLink({ userId, cycle, expiresAt });
+  // Pix avulso expira em 60 minutos no Asaas. O link recorrente
+  // fica aberto por 2 dias.
+  const expiresAt =
+    method === "PIX"
+      ? new Date(Date.now() + 60 * 60 * 1000)
+      : new Date(Date.now() + ATTEMPT_DAYS * 24 * 60 * 60 * 1000);
+  const link =
+    method === "PIX"
+      ? await createPixCheckout({ userId, cycle })
+      : await createRecurrentPaymentLink({ userId, cycle, expiresAt });
   if (!link?.id || !link?.url) {
     throw userError("Não consegui abrir o pagamento agora. Tente de novo.");
   }
@@ -121,6 +152,7 @@ export async function startSubscription(
       paymentLinkId: link.id,
       checkoutUrl: link.url,
       cycle,
+      method,
       expiresAt,
     },
   });
@@ -159,6 +191,7 @@ type WebhookPayload = {
   event?: string;
   payment?: any;
   subscription?: any;
+  checkout?: any;
 };
 
 async function findUserForPayment(tx: any, payment: any) {
@@ -168,9 +201,13 @@ async function findUserForPayment(tx: any, payment: any) {
     });
     if (bySubscription) return { user: bySubscription, attempt: null };
   }
-  if (payment?.paymentLink) {
+  // Link recorrente vem em paymentLink. A cobrança do Pix avulso
+  // vem ligada ao checkout em checkoutSession. Os dois guardam o
+  // identificador na mesma tentativa.
+  const attemptRef = payment?.paymentLink || payment?.checkoutSession;
+  if (attemptRef) {
     const attempt = await tx.billingAttempt.findUnique({
-      where: { paymentLinkId: String(payment.paymentLink) },
+      where: { paymentLinkId: String(attemptRef) },
       include: { user: true },
     });
     if (attempt) return { user: attempt.user, attempt };
@@ -206,6 +243,10 @@ async function grantPremiumForPayment(
     where: { paymentId: String(payment.id) },
   });
   if (already) return; // mesma cobrança, já liberou uma vez
+  // O Pix avulso avisa duas vezes por caminhos diferentes, o evento
+  // do checkout e o da cobrança. A tentativa já paga não libera de
+  // novo, senão o período dobraria.
+  if (attempt && attempt.status === "PAID") return;
 
   await tx.billingPayment.create({
     data: {
@@ -218,14 +259,31 @@ async function grantPremiumForPayment(
     },
   });
 
-  // O período pago soma a partir do vencimento da cobrança, sem
-  // comer dias de teste grátis ou de período já pago que restem.
-  const periodEnd = addCycle(dueDate, cycle);
+  const isPix = attempt?.method === "PIX";
   const currentEnd = user.premiumUntil ? new Date(user.premiumUntil) : null;
-  const premiumUntil =
-    currentEnd && currentEnd.getTime() > periodEnd.getTime()
-      ? currentEnd
-      : periodEnd;
+  let premiumUntil: Date;
+  if (isPix) {
+    // Pix é pagamento único: mensal libera 30 dias e anual libera
+    // 1 ano, somando a partir do que ainda restar de teste ou de
+    // período já pago, sem comer nenhum dia. Renovar antes do
+    // vencimento empilha o período novo no fim do atual.
+    const base =
+      currentEnd && currentEnd.getTime() > dueDate.getTime()
+        ? currentEnd
+        : dueDate;
+    premiumUntil =
+      cycle === "MONTHLY"
+        ? new Date(base.getTime() + 30 * 24 * 60 * 60 * 1000)
+        : addCycle(base, cycle);
+  } else {
+    // O período pago soma a partir do vencimento da cobrança, sem
+    // comer dias de teste grátis ou de período já pago que restem.
+    const periodEnd = addCycle(dueDate, cycle);
+    premiumUntil =
+      currentEnd && currentEnd.getTime() > periodEnd.getTime()
+        ? currentEnd
+        : periodEnd;
+  }
 
   await tx.user.update({
     where: { id: user.id },
@@ -246,7 +304,10 @@ async function grantPremiumForPayment(
         ? String(payment.subscription)
         : user.asaasSubscriptionId,
       asaasSubscriptionCycle: cycle,
-      asaasSubscriptionStatus: "ACTIVE",
+      // Pix não tem assinatura para cancelar nem débito automático.
+      // O estado PIX é o que faz as Configurações mostrarem o
+      // vencimento e o botão de renovar no Pix.
+      asaasSubscriptionStatus: isPix ? "PIX" : "ACTIVE",
     },
   });
   if (attempt) {
@@ -295,6 +356,51 @@ export async function processAsaasWebhook(
 
     const payment = payload.payment;
     const subscription = payload.subscription;
+    const checkout = payload.checkout;
+
+    if (checkout?.id && event.startsWith("CHECKOUT_")) {
+      const attempt = await tx.billingAttempt.findUnique({
+        where: { paymentLinkId: String(checkout.id) },
+        include: { user: true },
+      });
+      if (!attempt) return { duplicate: false };
+      if (event === "CHECKOUT_PAID") {
+        // Confere o valor se ele vier no aviso. Sem valor no aviso,
+        // vale o preço do plano da tentativa, que nasceu no servidor.
+        const cycle = parseCycle(attempt.cycle) || "MONTHLY";
+        const itemsTotal = Array.isArray(checkout.items)
+          ? checkout.items.reduce(
+              (sum: number, item: any) =>
+                sum + Number(item?.value || 0) * Number(item?.quantity || 1),
+              0,
+            )
+          : 0;
+        const value =
+          Number(checkout.value) > 0
+            ? Number(checkout.value)
+            : itemsTotal > 0
+              ? itemsTotal
+              : CYCLE_PRICE[cycle];
+        await grantPremiumForPayment(tx, attempt.user, attempt, {
+          id: `checkout:${checkout.id}`,
+          value,
+          dueDate: new Date().toISOString(),
+          customer: checkout.customer || null,
+          invoiceUrl: attempt.invoiceUrl,
+        });
+      } else if (
+        (event === "CHECKOUT_CANCELED" || event === "CHECKOUT_EXPIRED") &&
+        attempt.status === "PENDING"
+      ) {
+        await tx.billingAttempt.update({
+          where: { id: attempt.id },
+          data: {
+            status: event === "CHECKOUT_EXPIRED" ? "EXPIRED" : "CANCELLED",
+          },
+        });
+      }
+      return { duplicate: false };
+    }
 
     if (payment?.id) {
       const { user, attempt } = await findUserForPayment(tx, payment);

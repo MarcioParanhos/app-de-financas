@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { currentUserId } from "@/lib/auth";
 import { errorResponse, userError } from "@/lib/errors";
-import { parseCycle, AsaasError } from "@/lib/asaas";
+import { parseCycle, parseMethod, AsaasError } from "@/lib/asaas";
 import {
   cancelSubscription,
   getBillingStatus,
@@ -52,7 +52,8 @@ export async function POST(req: Request) {
     if (body?.action === "subscribe") {
       const cycle = parseCycle(body.cycle);
       if (!cycle) throw userError("Escolha o plano mensal ou o anual.");
-      const { checkoutUrl } = await startSubscription(userId, cycle);
+      const method = parseMethod(body.method) || "RECURRENT";
+      const { checkoutUrl } = await startSubscription(userId, cycle, method);
       return NextResponse.json({ checkoutUrl });
     }
     if (body?.action === "cancel") {

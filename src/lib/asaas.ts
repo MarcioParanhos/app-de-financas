@@ -5,13 +5,18 @@
 // ASAAS_WEBHOOK_TOKEN, com valor diferente da chave, e é conferido
 // no header asaas-access-token de cada aviso recebido.
 //
-// Como o MyFinzy promete não pedir CPF, a assinatura nasce numa
-// página de pagamento do próprio Asaas: o servidor cria um link de
-// pagamento recorrente para um usuário só, com limite de 1 venda, e
-// a pessoa informa documento e forma de pagamento direto lá, Pix,
-// boleto ou cartão. O MyFinzy não recebe nem guarda CPF, cartão ou
-// dado bancário. Quem confirma o pagamento é o webhook, nunca o
-// retorno do navegador.
+// Como o MyFinzy promete não pedir CPF, o pagamento nasce numa
+// página do próprio Asaas e a pessoa informa o documento direto lá.
+// O MyFinzy não recebe nem guarda CPF, cartão ou dado bancário.
+// Quem confirma o pagamento é o webhook, nunca o retorno do
+// navegador.
+//
+// São duas formas, porque no Asaas a assinatura recorrente só
+// mostra boleto e cartão, com Pix apenas pelo QR Code da fatura:
+// cartão ou boleto recorrente, que renova sozinho, e Pix avulso,
+// pagamento único que libera o período sem débito automático. O
+// Pix avulso usa o Asaas Checkout, que é o caminho oficial para
+// botão Pix explícito em cobrança avulsa.
 
 import crypto from "crypto";
 import {
@@ -34,6 +39,14 @@ export const CYCLE_LABEL: Record<BillingCycle, string> = {
 export function parseCycle(value: unknown): BillingCycle | null {
   if (value === "monthly" || value === "MONTHLY") return "MONTHLY";
   if (value === "yearly" || value === "YEARLY") return "YEARLY";
+  return null;
+}
+
+export type BillingMethod = "PIX" | "RECURRENT";
+
+export function parseMethod(value: unknown): BillingMethod | null {
+  if (value === "pix" || value === "PIX") return "PIX";
+  if (value === "recurrent" || value === "RECURRENT") return "RECURRENT";
   return null;
 }
 
@@ -123,8 +136,11 @@ export type CreatedPaymentLink = {
 };
 
 // Cria o link recorrente de um usuário. billingType UNDEFINED deixa
-// a pessoa escolher Pix, boleto ou cartão na página do Asaas, onde
-// também informa o documento que o Asaas exige do pagador.
+// a pessoa escolher boleto ou cartão na página do Asaas, onde
+// também informa o documento que o Asaas exige do pagador. Na
+// recorrência do Asaas não existe botão Pix direto, só o QR Code
+// Pix da fatura do boleto. Pix com botão próprio é o checkout
+// avulso abaixo.
 export async function createRecurrentPaymentLink(input: {
   userId: string;
   cycle: BillingCycle;
@@ -183,6 +199,70 @@ export async function createRecurrentPaymentLink(input: {
     }
     throw e;
   }
+}
+
+// Cria o checkout Pix avulso de um usuário, pelo Asaas Checkout:
+// billingTypes PIX e chargeTypes DETACHED, como manda a
+// documentação oficial para pagamento Pix em página do Asaas. Sem
+// dados do cliente no pedido, a pessoa informa tudo direto lá. O
+// pagamento libera o período uma vez, sem débito automático, e a
+// renovação é um novo pagamento pelo mesmo botão.
+export async function createPixCheckout(input: {
+  userId: string;
+  cycle: BillingCycle;
+}): Promise<CreatedPaymentLink> {
+  const baseBody = {
+    billingTypes: ["PIX"],
+    chargeTypes: ["DETACHED"],
+    minutesToExpire: 60,
+    externalReference: `myfinzy:${input.userId}:${input.cycle}:PIX`,
+    items: [
+      {
+        name: `MyFinzy Premium ${CYCLE_LABEL[input.cycle]}`,
+        description:
+          input.cycle === "MONTHLY"
+            ? "Premium por 30 dias, pagamento único no Pix, sem débito automático."
+            : "Premium por 1 ano, pagamento único no Pix, sem débito automático.",
+        quantity: 1,
+        value: CYCLE_PRICE[input.cycle],
+      },
+    ],
+  };
+  const withCallback = {
+    ...baseBody,
+    callback: {
+      successUrl: `${appUrl()}/?pagamento=ok`,
+      cancelUrl: `${appUrl()}/?pagamento=cancelado`,
+      expiredUrl: `${appUrl()}/?pagamento=expirado`,
+    },
+  };
+  type CheckoutResponse = { id?: string; link?: string };
+  let data: CheckoutResponse;
+  try {
+    data = await asaasRequest<CheckoutResponse>("/checkouts", {
+      method: "POST",
+      body: withCallback,
+    });
+  } catch (e) {
+    // Mesmo cuidado do link recorrente: se o retorno automático
+    // ainda não estiver liberado para o domínio, o checkout nasce
+    // sem retorno e a pessoa volta ao app manualmente.
+    if (e instanceof AsaasError && e.status === 400) {
+      data = await asaasRequest<CheckoutResponse>("/checkouts", {
+        method: "POST",
+        body: baseBody,
+      });
+    } else {
+      throw e;
+    }
+  }
+  if (!data?.id) {
+    throw new AsaasError(502, "O Asaas não abriu o pagamento Pix agora.");
+  }
+  return {
+    id: data.id,
+    url: data.link || `https://asaas.com/checkoutSession/show?id=${data.id}`,
+  };
 }
 
 // Cancelar encerra a recorrência no Asaas e remove cobranças

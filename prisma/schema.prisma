@@ -350,6 +350,9 @@ model BillingAttempt {
   paymentLinkId String   @unique
   checkoutUrl   String
   cycle         String
+  // RECURRENT: cartão ou boleto que renova sozinho.
+  // PIX: pagamento único que libera o período, sem débito automático.
+  method        String   @default("RECURRENT")
   status        String   @default("PENDING")
   invoiceUrl    String?
   expiresAt     DateTime

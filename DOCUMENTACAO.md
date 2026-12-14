@@ -68,7 +68,7 @@ O MyFinzy nasceu como um app de finanças pessoal e evoluiu para um produto com 
 - Não lê extrato bancário.
 - Não guarda número de cartão nem senha de banco.
 - Não faz pagamento de contas pela pessoa.
-- A assinatura Premium é paga no ambiente do Asaas, com Pix, boleto ou cartão. O MyFinzy não recebe CPF, número de cartão nem dado bancário do pagador.
+- O Premium pago tem duas formas no ambiente do Asaas: Pix avulso, pagamento único que libera o período sem débito automático, ou cartão e boleto recorrentes, que renovam sozinhos. O MyFinzy não recebe CPF, número de cartão nem dado bancário do pagador.
 
 ## 2. Endereços e domínios
 
@@ -663,36 +663,44 @@ Durante o teste, o selo do plano no cabeçalho mobile e na barra lateral desktop
 
 Ao vencer, `isPremium` volta a ser falso e a conta fica no Free pelas regras de bloqueio acima: nada é apagado nem escondido, só param as criações além do limite e a sincronização do mercado.
 
-### 10.6 Assinatura paga pelo Asaas
+### 10.6 Premium pago pelo Asaas
 
-A assinatura Premium paga usa o Asaas, escolhido por aceitar Pix e ter integração simples para assinatura no Brasil. O Stripe foi descartado como primeira opção por causa do Pix.
+O Premium pago usa o Asaas, escolhido por aceitar Pix e ter integração simples para assinatura no Brasil. O Stripe foi descartado como primeira opção por causa do Pix.
 
-Como o MyFinzy promete não pedir CPF, o pagamento acontece numa página do próprio Asaas. O fluxo é:
+Como o MyFinzy promete não pedir CPF, o pagamento acontece numa página do próprio Asaas e a pessoa informa o documento direto lá. O MyFinzy não recebe nem guarda CPF, cartão ou dado bancário.
 
-1. No convite Premium ou nas Configurações, a pessoa escolhe mensal de R$ 10,00 ou anual de R$ 89,90 e toca em Assinar Premium.
-2. O servidor, com a chave guardada na variável `ASAAS_API_KEY` e nunca exposta no navegador, cria um link de pagamento recorrente para aquela conta só, com limite de 1 venda e validade curta.
-3. A pessoa paga na página do Asaas, com Pix, boleto ou cartão, e informa o documento direto lá. O MyFinzy não recebe nem guarda CPF, cartão ou dado bancário.
-4. O Asaas cria o cliente e a assinatura e avisa o MyFinzy pelo webhook em `/api/webhooks/asaas`. O retorno do navegador nunca libera Premium sozinho.
-5. O webhook confere o token do header `asaas-access-token` contra `ASAAS_WEBHOOK_TOKEN`, confere o valor da cobrança contra o preço do plano e grava plano, início, vencimento e origem Pagamento. Na Administração, a origem aparece como Premium · Pagamento na lista e Pagamento no detalhe.
-6. Cada renovação paga soma um ciclo ao vencimento, sem comer dias de teste grátis ou de período já pago que ainda restem.
+São duas formas de pagar, porque na assinatura recorrente do Asaas só aparecem boleto e cartão, com Pix apenas pelo QR Code da fatura:
+
+- **Pix avulso, com botão próprio:** pagamento único pelo Asaas Checkout, que é o caminho oficial para botão Pix explícito em cobrança avulsa. O mensal de R$ 10,00 libera 30 dias de Premium e o anual de R$ 89,90 libera 1 ano, sem débito automático. Perto do vencimento, as Configurações avisam e mostram o botão Renovar no Pix. Renovar antes de vencer empilha o período novo no fim do atual, sem comer dias de teste ou já pagos.
+- **Cartão ou boleto recorrente:** link de pagamento recorrente para aquela conta só, com limite de 1 venda e validade curta. Renova sozinho a cada ciclo e a pessoa cancela quando quiser nas Configurações. No boleto, o Pix entra pelo QR Code da fatura.
+
+O fluxo é:
+
+1. No convite Premium ou nas Configurações, a pessoa escolhe mensal de R$ 10,00 ou anual de R$ 89,90, escolhe Pix ou cartão e boleto, e toca em Pagar com Pix ou Assinar Premium.
+2. O servidor, com a chave guardada na variável `ASAAS_API_KEY` e nunca exposta no navegador, cria o checkout Pix avulso ou o link recorrente daquela conta.
+3. A pessoa paga na página do Asaas e informa o documento direto lá.
+4. O Asaas avisa o MyFinzy pelo webhook em `/api/webhooks/asaas`. O retorno do navegador nunca libera Premium sozinho.
+5. O webhook confere o token do header `asaas-access-token` contra `ASAAS_WEBHOOK_TOKEN`, confere o valor contra o preço do plano e grava plano, início, vencimento e origem Pagamento. Na Administração, a origem aparece como Premium · Pagamento na lista e Pagamento no detalhe.
+6. Cada renovação paga soma o período ao vencimento, sem comer dias de teste grátis ou de período já pago que ainda restem.
 
 Proteções e regras:
 
-- Sem `ASAAS_API_KEY` ou sem `ASAAS_WEBHOOK_TOKEN`, a assinatura não abre e a tela mostra pagamento em breve, sem quebrar nada.
-- O webhook é idempotente: evento repetido e cobrança repetida, como confirmação seguida de recebimento, liberam o Premium uma vez só. As tabelas `AsaasWebhookEvent` e `BillingPayment` guardam o que já foi processado.
-- A tentativa de checkout fica em `BillingAttempt`, ligando o link de pagamento à conta certa. Checkout recente ainda aberto é reaproveitado, para toque duplo não criar duas assinaturas.
-- Excluir a conta cancela a assinatura ativa no Asaas antes de apagar os dados. Se o cancelamento falhar, a exclusão para e a pessoa tenta de novo.
+- Sem `ASAAS_API_KEY` ou sem `ASAAS_WEBHOOK_TOKEN`, o pagamento não abre e a tela mostra pagamento em breve, sem quebrar nada.
+- O webhook é idempotente: evento repetido e cobrança repetida liberam o Premium uma vez só. O Pix avulso avisa pelo evento do checkout e pelo evento da cobrança, e a tentativa já paga não libera de novo, para o período não dobrar. As tabelas `AsaasWebhookEvent` e `BillingPayment` guardam o que já foi processado.
+- A tentativa de pagamento fica em `BillingAttempt`, com plano e forma escolhidos, ligando o checkout ou o link à conta certa. Tentativa recente ainda aberta é reaproveitada, para toque duplo não criar duas cobranças. O checkout Pix expira em 60 minutos e o link recorrente fica aberto por 2 dias.
+- Quem pagou no Pix não tem assinatura para cancelar, porque não há débito automático. As Configurações mostram o vencimento, avisam quando faltam 7 dias ou menos e mostram o botão Renovar no Pix também depois de vencido. Ao vencer sem renovar, a conta volta ao Free sem apagar dados.
+- Excluir a conta cancela a assinatura recorrente ativa no Asaas antes de apagar os dados. Se o cancelamento falhar, a exclusão para e a pessoa tenta de novo.
 - Cancelar nas Configurações encerra a recorrência no Asaas e remove cobranças pendentes ou vencidas dela. O Premium segue até o fim do período já pago e depois a conta volta ao Free, sem apagar dados.
 - Cobrança de renovação vencida marca a assinatura como em atraso nas Configurações, com botão para abrir a fatura quando ela existe. Se não for paga, o Premium vence na data já marcada.
 - Estorno ou chargeback de uma cobrança devolve o vencimento para a data daquela cobrança. Se era a primeira, a conta volta ao Free, sem apagar dados.
-- No usuário ficam só identificadores do Asaas e o estado da assinatura. Nenhum documento do pagador é guardado.
+- No usuário ficam só identificadores do Asaas e o estado do pagamento. Nenhum documento do pagador é guardado.
 
 Para ligar em produção, depois da aprovação da conta Asaas:
 
 1. Criar na Vercel as variáveis `ASAAS_API_KEY` e `ASAAS_WEBHOOK_TOKEN`, com valores diferentes. O token do webhook deve ter de 32 a 255 caracteres, sem espaços, e nunca ser a chave de API.
-2. Configurar no Asaas um webhook para `https://app.myfinzy.com.br/api/webhooks/asaas`, com os eventos de cobranças e de assinaturas e o mesmo token.
-3. Conferir o domínio comercial cadastrado na conta Asaas para o retorno automático depois do pagamento. Sem isso, o link nasce sem retorno e a pessoa volta ao app manualmente.
-4. Testar uma assinatura real de ponta a ponta: assinar, pagar, ver o Premium liberar, cancelar e conferir o vencimento. Para testar sem dinheiro real antes, usar conta sandbox do Asaas com `ASAAS_API_URL` apontando para o sandbox e chave de sandbox.
+2. Configurar no Asaas um webhook para `https://app.myfinzy.com.br/api/webhooks/asaas`, com os eventos de cobranças, de assinaturas e de checkout, e o mesmo token. Os eventos de checkout são os que confirmam o Pix avulso, com a cobrança como confirmação reserva.
+3. Cadastrar e ativar uma chave Pix na conta Asaas, sem a qual o Pix não recebe. Conferir também o domínio comercial cadastrado para o retorno automático depois do pagamento. Sem isso, o pagamento nasce sem retorno e a pessoa volta ao app manualmente.
+4. Testar de ponta a ponta: pagar no Pix com a conta de teste e ver o Premium liberar por 30 dias, conferir o vencimento e o botão de renovar nas Configurações, e testar o cartão ou boleto recorrente com cancelamento. Para testar sem dinheiro real antes, usar conta sandbox do Asaas com `ASAAS_API_URL` apontando para o sandbox e chave de sandbox.
 
 ### 10.7 Como alguém vira admin
 

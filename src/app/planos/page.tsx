@@ -120,6 +120,10 @@ const FAQS = [
     a: `Você testa o Premium por 7 dias sem informar cartão. Se gostar, escolhe o plano mensal de ${PREMIUM_PRICE_MONTHLY_LABEL} ou o anual de ${PREMIUM_PRICE_YEARLY_LABEL} para continuar.`,
   },
   {
+    q: "Como pago o Premium?",
+    a: "Do seu jeito: no Pix, pagamento único que libera 30 dias no mensal ou 1 ano no anual, sem débito automático e com aviso para renovar perto do vencimento. Ou no cartão e boleto recorrentes, que renovam sozinhos e você cancela quando quiser. O pagamento acontece na página do Asaas e o MyFinzy não recebe seu CPF nem seu cartão.",
+  },
+  {
     q: "Quem entra num espaço por convite precisa pagar?",
     a: "Não, nunca. Quem recebe o convite e entra num espaço compartilhado participa de graça, mesmo que o dono do espaço seja Premium. Só paga quem quer os recursos Premium na própria conta.",
   },

@@ -916,6 +916,11 @@ function SettingsModal({ name, email, premium, premiumUntil, premiumSource, bill
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [cancelConfirm, setCancelConfirm] = useState(false);
+  const pixPaid = billing?.status === "PIX" && premiumSource === "payment";
+  const pixDaysLeft = premiumUntil
+    ? Math.ceil((new Date(premiumUntil).getTime() - Date.now()) / 86400000)
+    : null;
+  const pixRenewSoon = pixPaid && (pixDaysLeft === null || pixDaysLeft <= 7);
 
   const run = async (kind: string, fn: () => Promise<void>) => {
     setBusy(kind); setError(""); setSuccess("");
@@ -945,8 +950,14 @@ function SettingsModal({ name, email, premium, premiumUntil, premiumSource, bill
                   ? premiumUntil
                     ? `Pagamento em atraso. O Premium segue até ${new Date(premiumUntil).toLocaleDateString("pt-BR")}.`
                     : "Pagamento em atraso. Regularize para manter o Premium."
-                  : billing?.status === "CANCELLED" && premium && premiumUntil
-                    ? `Assinatura cancelada. O Premium segue até ${new Date(premiumUntil).toLocaleDateString("pt-BR")}.`
+                  : pixPaid && premium && premiumUntil
+                    ? pixRenewSoon
+                      ? `Premium no Pix até ${new Date(premiumUntil).toLocaleDateString("pt-BR")}. Renove no Pix para não voltar ao Free.`
+                      : `Premium pago no Pix, ativo até ${new Date(premiumUntil).toLocaleDateString("pt-BR")}, plano ${billing?.cycle === "YEARLY" ? "anual" : "mensal"}. Sem débito automático.`
+                    : pixPaid && premiumUntil
+                      ? `O Premium pago no Pix venceu em ${new Date(premiumUntil).toLocaleDateString("pt-BR")}. Renove no Pix e nada do que você cadastrou some.`
+                      : billing?.status === "CANCELLED" && premium && premiumUntil
+                        ? `Assinatura cancelada. O Premium segue até ${new Date(premiumUntil).toLocaleDateString("pt-BR")}.`
                     : premium && trial
                       ? `Teste grátis: ${trialDays === 1 ? "falta 1 dia" : `faltam ${trialDays} dias`}, até ${new Date(premiumUntil).toLocaleDateString("pt-BR")}. Sem cartão, nada é cobrado.`
                       : premium
@@ -966,6 +977,11 @@ function SettingsModal({ name, email, premium, premiumUntil, premiumSource, bill
                   <IconCrown size={14} className="shrink-0" />
                   Abrir fatura
                 </a>
+              ) : pixRenewSoon || (pixPaid && !premium) ? (
+                <button type="button" onClick={onSubscribe} className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--teal)] px-3.5 text-[12.5px] font-bold text-[#04211d] font-display">
+                  <IconCrown size={14} className="shrink-0" />
+                  Renovar no Pix
+                </button>
               ) : (!premium || trial || billing?.status === "CANCELLED") && (
                 <button type="button" onClick={onSubscribe} className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-3.5 text-[12.5px] font-bold text-[var(--on-accent)] font-display">
                   <IconCrown size={14} className="shrink-0" />

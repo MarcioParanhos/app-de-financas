@@ -3,6 +3,8 @@ import { useState } from "react";
 import {
   IconCheck,
   IconCrown,
+  IconCreditCard,
+  IconQrcode,
   IconShieldCheck,
   IconSparkles,
   IconX,
@@ -21,17 +23,21 @@ import {
 // limite antes de encher e o convite elegante para assinar. O
 // convite nunca é um erro: explica o recurso, lembra que nada do que
 // já foi cadastrado some e abre a assinatura. O pagamento acontece
-// na página do Asaas, com Pix, boleto ou cartão, e o documento do
-// pagador é informado direto lá. O MyFinzy não pede CPF nem cartão.
+// na página do Asaas, em duas formas honestas: Pix avulso, que
+// libera o período sem débito automático, ou cartão e boleto
+// recorrentes, que renovam sozinhos. O documento do pagador é
+// informado direto lá. O MyFinzy não pede CPF nem cartão.
 
 export type PremiumInviteState = { feature?: PremiumFeature } | null;
 
 export type BillingInfo = {
   configured?: boolean;
   cycle?: string | null;
+  method?: string | null;
   status?: string | null;
   checkoutUrl?: string | null;
   invoiceUrl?: string | null;
+  premiumUntil?: string | null;
 } | null;
 
 export function PremiumBadge({ label = "Premium" }: { label?: string }) {
@@ -93,6 +99,7 @@ export function PremiumInviteModal({
   onClose: () => void;
 }) {
   const [cycle, setCycle] = useState<"monthly" | "yearly">("yearly");
+  const [method, setMethod] = useState<"pix" | "recurrent">("pix");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   if (!invite) return null;
@@ -103,7 +110,11 @@ export function PremiumInviteModal({
         text: "Mercado conectado, metas e espaços ilimitados, investimentos, PDF completo e histórico de gastos.",
       };
   const configured = Boolean(billing?.configured);
-  const pending = billing?.status === "PENDING" && billing?.checkoutUrl;
+  const pending =
+    billing?.status === "PENDING" &&
+    billing?.checkoutUrl &&
+    (billing?.method === "PIX") === (method === "pix") &&
+    (billing?.cycle === "YEARLY") === (cycle === "yearly");
 
   const subscribe = async () => {
     if (pending && billing?.checkoutUrl) {
@@ -116,7 +127,7 @@ export function PremiumInviteModal({
       const response = await fetch("/api/billing", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "subscribe", cycle }),
+        body: JSON.stringify({ action: "subscribe", cycle, method }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.checkoutUrl) {
@@ -170,6 +181,43 @@ export function PremiumInviteModal({
         {price}
       </span>
       <span className="mt-0.5 block whitespace-nowrap text-[11.5px] text-[var(--dim)]">
+        {hint}
+      </span>
+    </button>
+  );
+
+  const methodCard = (
+    value: "pix" | "recurrent",
+    label: string,
+    hint: string,
+    Icon: typeof IconQrcode,
+  ) => (
+    <button
+      type="button"
+      aria-pressed={method === value}
+      onClick={() => setMethod(value)}
+      className={`min-w-0 rounded-2xl border px-3.5 py-3 text-left transition ${
+        method === value
+          ? "border-[var(--teal)] bg-[var(--teal-soft)]"
+          : "border-[var(--border)] bg-[var(--surface-2)]"
+      }`}
+    >
+      <span className="flex items-center justify-between gap-2">
+        <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[13px] font-bold font-display">
+          <Icon size={16} className="shrink-0 text-[var(--teal)]" />
+          {label}
+        </span>
+        <span
+          className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ${
+            method === value
+              ? "bg-[var(--teal)] text-[#04211d]"
+              : "bg-[var(--surface)] text-transparent ring-1 ring-inset ring-[var(--border)]"
+          }`}
+        >
+          <IconCheck size={12} />
+        </span>
+      </span>
+      <span className="mt-1 block text-balance text-[11.5px] leading-snug text-[var(--dim)]">
         {hint}
       </span>
     </button>
@@ -230,21 +278,39 @@ export function PremiumInviteModal({
                   "monthly",
                   "Mensal",
                   `${PREMIUM_PRICE_MONTHLY_LABEL}/mês`,
-                  "Renova todo mês",
+                  method === "pix" ? "30 dias de Premium" : "Renova todo mês",
                 )}
                 {planCard(
                   "yearly",
                   "Anual",
                   `${PREMIUM_PRICE_YEARLY_LABEL}/ano`,
-                  `${PREMIUM_PRICE_YEARLY_MONTHLY_LABEL}/mês no ano`,
+                  method === "pix"
+                    ? "1 ano de Premium"
+                    : `${PREMIUM_PRICE_YEARLY_MONTHLY_LABEL}/mês no ano`,
+                )}
+              </div>
+              <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+                {methodCard(
+                  "pix",
+                  "Pix",
+                  "Paga uma vez, sem débito automático",
+                  IconQrcode,
+                )}
+                {methodCard(
+                  "recurrent",
+                  "Cartão/boleto",
+                  "Renova sozinho, cancele quando quiser",
+                  IconCreditCard,
                 )}
               </div>
               <p className="mt-3.5 flex items-start gap-2 text-[12.5px] leading-snug text-[var(--dim)]">
                 <IconShieldCheck size={16} className="mt-px shrink-0 text-[var(--teal)]" />
                 <span>
-                  Pagamento no Asaas, com Pix, boleto ou cartão. O
-                  documento é informado direto lá. Aqui, sem CPF nem
-                  cartão. Cancele quando quiser nas Configurações.
+                  {method === "pix"
+                    ? "Pagamento no Pix, na página do Asaas. Libera o período escolhido e o app avisa para renovar perto do vencimento."
+                    : "Assinatura no cartão ou boleto, na página do Asaas. Renova sozinha e você cancela quando quiser nas Configurações."}{" "}
+                  O documento é informado direto lá. Aqui, sem CPF nem
+                  cartão.
                 </span>
               </p>
               {error && (
@@ -263,7 +329,9 @@ export function PremiumInviteModal({
                   ? "Abrindo pagamento…"
                   : pending
                     ? "Continuar pagamento"
-                    : "Assinar Premium"}
+                    : method === "pix"
+                      ? "Pagar com Pix"
+                      : "Assinar Premium"}
               </button>
             </>
           ) : (
