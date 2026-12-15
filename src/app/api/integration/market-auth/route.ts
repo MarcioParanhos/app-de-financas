@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
+import { consumeMarketHandoff } from "@/lib/market-handoff";
 import { isPremium, isTrial } from "@/lib/plan";
 import {
   attemptLimit,
@@ -21,7 +22,10 @@ export const dynamic = "force-dynamic";
 //
 // Com senha no corpo, confere e-mail e senha da conta MyFinzy.
 // Sem senha, só informa o plano do e-mail, para o mercado
-// revalidar sessões abertas. A resposta é mínima: válido, Premium,
+// revalidar sessões abertas. Com handoffToken no corpo, consome a
+// passagem curta de uso único gerada pelo botão Abrir mercado e
+// devolve a conta dona dela, para o mercado abrir já logado sem
+// pedir a senha de novo. A resposta é mínima: válido, Premium,
 // vencimento, teste e nome. Nunca devolve hash nem dado financeiro.
 
 const DUMMY_HASH = "$2a$10$GYc/vuGSi8vpYope3EhDn.PGT5U28yJAxiux2a7K7eL1oyA4r7Tzq";
@@ -55,6 +59,34 @@ export async function POST(req: Request) {
   }
 
   const body = await req.json().catch(() => ({}));
+
+  // Passagem do botão Abrir mercado: uso único, validade curta.
+  // Token vencido, já usado ou inventado responde inválido, sem
+  // revelar conta nenhuma, e o mercado volta para o login normal.
+  if (typeof body.handoffToken === "string" && body.handoffToken) {
+    const owner = await consumeMarketHandoff(body.handoffToken.slice(0, 200));
+    if (!owner) {
+      return NextResponse.json({
+        valid: false,
+        premium: false,
+        premiumUntil: null,
+        trial: false,
+        name: null,
+        email: null,
+        emailVerified: false,
+      });
+    }
+    return NextResponse.json({
+      valid: true,
+      premium: isPremium(owner) && !!owner.emailVerifiedAt,
+      emailVerified: !!owner.emailVerifiedAt,
+      premiumUntil: owner.premiumUntil ? owner.premiumUntil.toISOString() : null,
+      trial: isTrial(owner),
+      name: owner.name,
+      email: owner.email,
+    });
+  }
+
   const email = String(body.email || "").trim().toLowerCase().slice(0, 254);
   const hasPassword = typeof body.password === "string" && body.password.length > 0;
   const password = hasPassword ? String(body.password).slice(0, 4096) : "";

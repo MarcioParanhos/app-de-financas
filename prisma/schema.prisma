@@ -45,6 +45,7 @@ model User {
   investments  Investment[]
   passwordResetTokens PasswordResetToken[]
   emailVerificationTokens EmailVerificationToken[]
+  marketHandoffTokens MarketHandoffToken[]
   marketIntegration MarketIntegration?
   // Integração com o app de mercado é opcional: quem dispensar o card
   // em Contas → Variáveis não vê mais o convite (pode reativar nas
@@ -111,6 +112,22 @@ model EmailVerificationToken {
   tokenHash String    @unique
   email     String
   purpose   String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}
+
+// Passagem curta para abrir o app de mercado já logado, a partir do
+// botão no MyFinzy: guardamos só o hash SHA-256 do token, com
+// validade de minutos e uso único. O mercado valida a passagem
+// servidor a servidor e troca pela sessão dele. Senha nunca viaja.
+model MarketHandoffToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
   expiresAt DateTime
   usedAt    DateTime?
   createdAt DateTime  @default(now())

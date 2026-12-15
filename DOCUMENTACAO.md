@@ -322,6 +322,7 @@ Os valores são guardados como `Float` no Prisma. Isso funciona para o estágio 
 | `20261214150000_asaas_premium` | Assinatura paga no Asaas |
 | `20261214180000_pix_premium` | Pagamento Pix avulso do Premium |
 | `20261214193000_email_verification_admin_flag` | Confirmação de e-mail e admin somente pela marca no banco |
+| `20261215120000_market_handoff` | Passagem curta de uso único para abrir o mercado já logado |
 
 ## 7. Autenticação, conta e sessão
 
@@ -663,7 +664,7 @@ O pagamento pelo Asaas grava os mesmos campos do usuário: plano, início, venci
 
 A divisão segue a página de planos. No Free ficam Balanço, Receitas, contas fixas e variáveis manuais, cartões, faturas e parcelamentos, alertas de vencimento, Onde você mais gasta, 1 meta criada e 1 espaço criado. Entrar num espaço por convite é sempre grátis e sem limite. No Premium ficam, além de tudo do Free, app de mercado conectado automático, metas e espaços ilimitados, investimentos, PDF completo do mês e histórico de gastos.
 
-O histórico de gastos é um card no Balanço com as saídas dos últimos 6 meses e a comparação com o mês anterior. No Free, o card vira convite Premium com barras de exemplo, sem mostrar nem esconder valor real da pessoa.
+O histórico de gastos é um card no Balanço com as saídas dos últimos 6 meses e a comparação com o mês anterior. No celular, o valor de cada coluna aparece compacto e inteiro em duas linhas curtas, por exemplo R$ 1,5 com mil embaixo, sem cortar o número nem usar reticências. No computador, onde a coluna é larga, o valor aparece cheio. O valor cheio de cada mês também vai na descrição acessível do gráfico. No Free, o card vira convite Premium com barras de exemplo, sem mostrar nem esconder valor real da pessoa.
 
 Regras de bloqueio:
 
@@ -781,6 +782,26 @@ Ordem segura de publicação:
 2. Publicar primeiro o MyFinzy, que ganha a rota interna sem mudar nenhuma tela.
 3. Publicar depois o mercado, com a migração da conta sombra e a versão do cache do service worker subida, para os apps instalados receberem o aviso de nova versão.
 4. Testar com conta Premium, conta Free e conta em teste grátis, e conferir que uma lista antiga de mesmo e-mail continua lá depois do primeiro login unificado.
+
+### 11.5 Botão Abrir mercado com entrada direta
+
+No Balanço há um card MyFinzy Market com o botão Abrir mercado, no celular e no computador, e no computador o mesmo caminho fica na lateral, em App de mercado. Quem já está logado no MyFinzy não digita e-mail e senha de novo no mercado.
+
+Como a passagem segura funciona:
+
+1. Ao tocar no botão, o MyFinzy chama `POST /api/integration/market-handoff`, que só responde para conta logada e tem limite de tentativas por conta e por IP.
+2. O servidor gera um token aleatório de 32 bytes, guarda só o hash SHA-256 na tabela `MarketHandoffToken`, com validade de 2 minutos e uso único, e devolve o endereço do mercado com o token no fragmento, depois do sinal de cerquilha. Fragmento não vai para log de servidor nem para o cabeçalho de referência.
+3. Ao abrir, o mercado apaga o fragmento da barra de endereço antes de qualquer chamada e manda o token para a rota dele, `POST /api/auth/handoff`.
+4. O servidor do mercado valida a passagem servidor a servidor na rota interna `POST /api/integration/market-auth`, com o segredo compartilhado `MARKET_AUTH_SECRET` que já existia. Consumir a passagem marca o uso de forma atômica: o mesmo token nunca entra duas vezes, e token vencido ou já usado responde inválido sem revelar conta nenhuma.
+5. Com a passagem válida e Premium vigente, incluindo teste grátis válido e e-mail confirmado, o mercado cria a sessão dele para a mesma conta sombra do login unificado, preservando listas, compartilhamentos e integração. Senha não viaja em nenhum passo.
+6. Conta Free também recebe passagem e cai na tela de benefício Premium do mercado, reconhecida como a própria conta, com caminho para assinar no MyFinzy e a garantia de que a lista continua guardada. Premium com e-mail ainda não confirmado cai na tela de confirmar o e-mail.
+7. Passagem vencida ou já usada volta para o login normal do mercado, com aviso claro. Quem abre o mercado direto continua entrando com o mesmo e-mail e senha do MyFinzy, como antes.
+
+Ordem segura de publicação desta melhoria:
+
+1. Publicar primeiro o MyFinzy, com a migração `20261215120000_market_handoff`, a rota que gera a passagem e a validação na rota interna. Nada muda para quem usa o mercado hoje.
+2. Publicar depois o mercado, com a rota de entrada direta e a versão do cache do service worker subida para `myfinzy-market-v7`, para os apps instalados receberem o aviso de nova versão.
+3. Testar o botão com conta Premium, conta em teste grátis, conta Free e um link de passagem reutilizado, que precisa cair no login normal.
 
 ## 12. Espaços compartilhados
 
@@ -960,7 +981,8 @@ Toda escrita confere se o item pertence ao usuário logado. Editar ou excluir it
 
 | Rota | Método | O que faz | Acesso |
 | --- | --- | --- | --- |
-| `/api/integration/market-auth` | POST | Verificação interna de conta e Premium para o login unificado do mercado | Segredo compartilhado |
+| `/api/integration/market-auth` | POST | Verificação interna de conta e Premium para o login unificado do mercado e consumo da passagem de entrada direta | Segredo compartilhado |
+| `/api/integration/market-handoff` | POST | Gera a passagem curta de uso único do botão Abrir mercado | Logado |
 | `/api/integration/market` | GET | Devolve estado da conexão, sem expor o código | Logado |
 | `/api/integration/market` | POST | Conecta, sincroniza, desconecta, dispensa ou reativa o convite | Logado |
 

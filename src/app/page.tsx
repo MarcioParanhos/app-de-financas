@@ -12,6 +12,19 @@ type Any = any;
 const CATEGORIES = ["Contas da casa", "Mercado", "Transporte", "Saúde", "Lazer", "Educação", "Assinaturas", "Outros"];
 const CARD_COLORS = ["#0f766e", "#e85d04", "#eab308", "#7c3aed", "#2563eb", "#db2777", "#16a34a", "#27272a"];
 const fmt = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+// Valor compacto e inteiro para coluna estreita (histórico no celular):
+// "R$ 1,5" com a unidade "mil" embaixo. Nunca corta o número nem usa
+// reticências. O valor cheio continua no aria-label do gráfico e no
+// desktop, onde a coluna é larga.
+const fmtCompact = (v: number): { main: string; unit: string } => {
+  const abs = Math.abs(v);
+  const sign = v < 0 ? "-" : "";
+  const one = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).replace(/,0$/, "");
+  if (abs < 1000) return { main: `${sign}R$ ${Math.round(abs).toLocaleString("pt-BR")}`, unit: "" };
+  if (abs < 100000) return { main: `${sign}R$ ${one(abs / 1000)}`, unit: "mil" };
+  if (abs < 1000000) return { main: `${sign}R$ ${Math.round(abs / 1000).toLocaleString("pt-BR")}`, unit: "mil" };
+  return { main: `${sign}R$ ${one(abs / 1000000)}`, unit: "mi" };
+};
 const monthKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 const addMonths = (m: string, n: number) => { const [y, mo] = m.split("-").map(Number); const d = new Date(y, mo - 1 + n, 1); return monthKey(d); };
 const monthDiff = (a: string, b: string) => { const [ay, am] = a.split("-").map(Number); const [by, bm] = b.split("-").map(Number); return (by - ay) * 12 + (bm - am); };
@@ -59,6 +72,8 @@ export default function Page() {
   const [marketCode, setMarketCode] = useState("");
   const [marketBusy, setMarketBusy] = useState(false);
   const [marketMsg, setMarketMsg] = useState("");
+  const [marketOpening, setMarketOpening] = useState(false);
+  const [marketOpenError, setMarketOpenError] = useState("");
   const [confirmState, setConfirmState] = useState<Any>(null);
   const [premiumInvite, setPremiumInvite] = useState<PremiumInviteState>(null);
   const [verifyMsg, setVerifyMsg] = useState("");
@@ -139,6 +154,22 @@ export default function Page() {
       if (action === "undismiss") setMarketMsg("");
       await load();
     } catch (e: Any) { if (e.code === "premium_required") setPremiumInvite({ feature: e.feature || "market" }); else setMarketMsg(e.message); } finally { setMarketBusy(false); }
+  };
+  // Abrir o app de mercado já logado: o servidor gera uma passagem
+  // curta de uso único e o mercado troca essa passagem pela sessão
+  // dele, sem pedir e-mail e senha de novo. Conta Free também vai
+  // com passagem e cai na tela de benefício Premium do mercado.
+  const openMarket = async () => {
+    if (marketOpening) return;
+    setMarketOpening(true); setMarketOpenError("");
+    try {
+      const j = await api("/api/integration/market-handoff", {});
+      if (!j.url) throw new Error("Não consegui abrir o mercado agora.");
+      window.location.href = j.url;
+    } catch (e: Any) {
+      setMarketOpening(false);
+      setMarketOpenError(e.message || "Não consegui abrir o mercado agora. Tente de novo.");
+    }
   };
 
   const act = async (fn: () => Promise<Any>) => { try { setError(""); await fn(); setModal(null); setForm({}); await load(); } catch (e: Any) { if (e.code === "premium_required") { setModal(null); setPremiumInvite({ feature: e.feature || "goals" }); } else setError(e.message); } };
@@ -239,6 +270,12 @@ export default function Page() {
             <button key={key} onClick={() => setTab(key)} aria-current={tab === key ? "page" : undefined} className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-[15px] font-semibold transition-all hover:translate-x-0.5 font-display lg:desktop-nav ${tab === key ? "bg-[var(--accent-soft)] text-[var(--accent)] shadow-sm ring-1 ring-[var(--accent)]/15 lg:desktop-nav-active" : "text-[var(--dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"}`}><Icon size={21} className="shrink-0" /><span className="min-w-0 flex-1 truncate text-left">{label}</span>{key === "investir" && !premium && <IconCrown size={15} className="shrink-0 text-[var(--accent)]" aria-label="Recurso Premium" />}</button>
           ))}
         </nav>
+        <button onClick={openMarket} disabled={marketOpening} className="mt-4 flex w-full items-center gap-3 rounded-2xl bg-[var(--teal-soft)] px-4 py-3.5 text-[15px] font-bold text-[var(--teal)] transition-all hover:translate-x-0.5 disabled:opacity-60 font-display">
+          <IconShoppingCart size={21} className="shrink-0" />
+          <span className="min-w-0 flex-1 whitespace-nowrap text-left">{marketOpening ? "Abrindo mercado…" : "App de mercado"}</span>
+          {!premium && <IconCrown size={15} className="shrink-0" aria-label="Benefício Premium" />}
+          <IconArrowRight size={16} className="shrink-0" />
+        </button>
         <div className="mt-auto space-y-1.5 border-t border-[var(--border)] pt-5 lg:desktop-sidebar-foot">
           <button className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-[15px] font-semibold text-[var(--dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] font-display lg:desktop-nav" onClick={() => { const d = !dark; setDark(d); document.documentElement.classList.toggle("dark", d); localStorage.setItem("financas-theme", d ? "dark" : "light"); }}>{dark ? <IconSun size={20} className="shrink-0" /> : <IconMoon size={20} className="shrink-0" />}{dark ? "Tema claro" : "Tema escuro"}</button>
           {user.isAdmin && <button onClick={() => setTab("admin")} aria-current={tab === "admin" ? "page" : undefined} className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-[15px] font-semibold font-display lg:desktop-nav ${tab === "admin" ? "bg-[var(--accent-soft)] text-[var(--accent)] lg:desktop-nav-active" : "text-[var(--dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"}`}><IconAdmin size={20} className="shrink-0" />Administração</button>}
@@ -338,6 +375,19 @@ export default function Page() {
             {[["Faturas", calc.billsTotal], ["Fixos", calc.expenses.filter((e: Any) => e.kind === "fixed").reduce((s: number, e: Any) => s + e.amount, 0)], ["Variáveis", calc.expenses.filter((e: Any) => e.kind === "variable").reduce((s: number, e: Any) => s + e.amount, 0)]].map(([label, v]: Any) => (
               <div key={label} className="min-w-0 overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-3 py-4 lg:flex lg:flex-col lg:items-start lg:justify-center lg:gap-2 lg:rounded-[24px] lg:px-8 lg:py-6 lg:desktop-card lg:desktop-kpi lg:desktop-stat"><div className="text-[11px] uppercase text-[var(--dim)] lg:desktop-kpi-label">{label}</div><div className="whitespace-nowrap font-bold font-display" style={fit(fmt(v), 15)}>{fmt(v)}</div></div>
             ))}
+          </div>
+          <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 lg:col-span-12 lg:rounded-[28px] lg:px-8 lg:py-6 lg:desktop-card">
+            <div className="flex flex-wrap items-center gap-3 lg:flex-nowrap lg:gap-5">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)] lg:h-14 lg:w-14 lg:rounded-[20px]"><IconShoppingCart size={22} /></span>
+              <div className="min-w-0 flex-1 basis-48">
+                <p className="flex items-center gap-2 whitespace-nowrap text-[15px] font-bold leading-tight font-display lg:text-lg">MyFinzy Market{!premium && <PremiumBadge />}</p>
+                <p className="mt-0.5 text-[13px] leading-snug text-[var(--dim)] lg:text-sm">{premium ? "Sua lista de compras, entrando direto sem digitar a senha de novo." : "Sua lista de compras no celular, inclusa no Premium."}</p>
+              </div>
+              <button type="button" onClick={openMarket} disabled={marketOpening} className="inline-flex min-h-[46px] w-full shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-4 text-sm font-bold text-[var(--on-accent)] disabled:opacity-60 font-display sm:w-auto lg:min-h-[50px] lg:rounded-2xl lg:px-6">
+                {marketOpening ? "Abrindo…" : "Abrir mercado"}<IconArrowRight size={15} className="shrink-0" />
+              </button>
+            </div>
+            {marketOpenError && <p role="alert" className="mt-3 rounded-xl bg-red-500/10 px-3 py-2 text-xs leading-snug text-[var(--danger)]">{marketOpenError}</p>}
           </div>
           <SpendingCard spending={calc.spending} total={calc.out} />
           <HistoryCard data={data} month={month} premium={premium} onPremium={() => openPremium("history")} />
@@ -838,10 +888,16 @@ function HistoryCard({ data, month, premium, onPremium }: Any) {
     <Card title="Histórico de gastos" action={!premium ? <PremiumBadge /> : undefined}>
       {premium ? (
         <>
-          <div className="flex items-end gap-2 lg:gap-4" role="img" aria-label={`Saídas dos últimos 6 meses, ${fmt(current.out)} em ${monthLabel(month)}`}>
+          <div className="flex items-end gap-1.5 sm:gap-2 lg:gap-4" role="img" aria-label={`Saídas dos últimos 6 meses: ${rows.map((r) => `${monthLabel(r.month)} ${fmt(r.out)}`).join(", ")}`}>
             {rows.map((r) => (
               <div key={r.month} className="min-w-0 flex-1">
-                <p className="overflow-hidden whitespace-nowrap text-center font-bold font-display" style={fitLine(fmt(r.out), 12, 150, 8.5)}>{fmt(r.out)}</p>
+                {/* Celular: valor compacto inteiro em duas linhas curtas,
+                    sem cortar. Desktop: valor cheio, coluna larga. */}
+                <p aria-hidden className="text-center font-bold leading-[1.15] font-display lg:hidden" title={fmt(r.out)}>
+                  <span className="block whitespace-nowrap text-[10.5px] tracking-tight">{fmtCompact(r.out).main}</span>
+                  <span className="block h-[11px] whitespace-nowrap text-[9px] font-semibold text-[var(--dim)]">{fmtCompact(r.out).unit}</span>
+                </p>
+                <p aria-hidden className="hidden whitespace-nowrap text-center font-bold font-display lg:block" style={fitLine(fmt(r.out), 13, 190, 10)}>{fmt(r.out)}</p>
                 <div className="mt-1.5 flex h-24 items-end overflow-hidden rounded-xl bg-[var(--surface-2)] lg:mt-2.5 lg:h-36 lg:rounded-[18px] lg:desktop-history-track">
                   <div
                     className={`w-full rounded-t-xl lg:rounded-t-[14px] ${r.month === month ? "bg-[var(--accent)] lg:desktop-history-bar-current" : "bg-[var(--teal)] lg:desktop-history-bar"}`}
