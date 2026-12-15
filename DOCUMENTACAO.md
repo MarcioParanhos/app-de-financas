@@ -890,6 +890,8 @@ O PDF é um arquivo baixado pela pessoa. Ele não é enviado para servidor de te
 
 O MyFinzy pode ser instalado na tela inicial do celular como aplicativo. O manifest fica em `public/manifest.webmanifest`, com nome MyFinzy, exibição standalone, idioma pt-BR, cor de tema laranja e ícones próprios.
 
+O ícone instalado é o M laranja com ponto verde azulado, o mesmo desenho do `public/icons/icon.svg`. O manifest aponta para os PNGs de 192 e 512 e para a versão maskable de 512, com fundo cheio e desenho dentro da zona segura do Android. No iPhone, o ícone da tela de início é o `apple-touch-icon.png` de 180, também com fundo cheio, porque o iOS aplica a própria máscara arredondada. Os quatro PNGs são gerados no build pelo script `scripts/generate-icons.mjs`, a partir do mesmo desenho do SVG, sem dependência externa. Assim, ícone do navegador, do Android e do iPhone mostram sempre a mesma marca.
+
 No mobile, quando o navegador permite, aparece o card Instalar o MyFinzy. Se o convite nativo de instalação não estiver disponível, o app mostra orientação para instalar pelo menu do navegador ou, no Safari do iPhone, por Compartilhar e Adicionar à Tela de Início.
 
 O service worker fica em `public/sw.js`. Ele não cacheia APIs nem arquivos internos do Next. Para outras requisições GET, tenta a rede primeiro e usa cache somente como reserva se a rede falhar. Na prática, o app instalado continua precisando de internet para carregar e salvar dados.
