@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Spaces from "@/components/Spaces";
 import Admin from "@/components/Admin";
@@ -74,6 +74,12 @@ export default function Page() {
   const [marketMsg, setMarketMsg] = useState("");
   const [marketOpening, setMarketOpening] = useState(false);
   const [marketOpenError, setMarketOpenError] = useState("");
+  // Botão do mercado no Balanço e na lateral: a pessoa escolhe se ele
+  // aparece. A preferência fica neste aparelho, por conta, no mesmo
+  // padrão do aviso de nome. Null enquanto ainda não leu a preferência,
+  // para o botão não piscar para quem ocultou.
+  const [marketButtonVisible, setMarketButtonVisible] = useState<boolean | null>(null);
+  const marketOpeningTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [confirmState, setConfirmState] = useState<Any>(null);
   const [premiumInvite, setPremiumInvite] = useState<PremiumInviteState>(null);
   const [verifyMsg, setVerifyMsg] = useState("");
@@ -118,8 +124,38 @@ export default function Page() {
   const load = useCallback(async () => { setData(await api("/api/data", undefined, "GET")); }, []);
   useEffect(() => { if (user) load().catch(e => setError(e.message)); }, [user, load]);
   useEffect(() => {
-    if (user?.email) setNamePromptDismissed(localStorage.getItem(`myfinzy-name-prompt-dismissed:${user.email}`) === "1");
+    if (user?.email) {
+      setNamePromptDismissed(localStorage.getItem(`myfinzy-name-prompt-dismissed:${user.email}`) === "1");
+      setMarketButtonVisible(localStorage.getItem(`myfinzy-market-button-hidden:${user.email}`) !== "1");
+    }
   }, [user?.email]);
+  // Ao voltar do mercado, o botão nunca pode ficar preso em
+  // "Abrindo…": páginas restauradas do cache do navegador, foco
+  // voltando para a janela e aba visível de novo resetam o estado.
+  useEffect(() => {
+    const reset = () => {
+      if (marketOpeningTimer.current) { clearTimeout(marketOpeningTimer.current); marketOpeningTimer.current = null; }
+      setMarketOpening(false);
+    };
+    const onVisible = () => { if (document.visibilityState === "visible") reset(); };
+    window.addEventListener("pageshow", reset);
+    window.addEventListener("focus", reset);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("pageshow", reset);
+      window.removeEventListener("focus", reset);
+      document.removeEventListener("visibilitychange", onVisible);
+      if (marketOpeningTimer.current) clearTimeout(marketOpeningTimer.current);
+    };
+  }, []);
+  const toggleMarketButton = () => {
+    const next = marketButtonVisible === false;
+    setMarketButtonVisible(next);
+    if (user?.email) {
+      if (next) localStorage.removeItem(`myfinzy-market-button-hidden:${user.email}`);
+      else localStorage.setItem(`myfinzy-market-button-hidden:${user.email}`, "1");
+    }
+  };
   useEffect(() => {
     if (!modal && !confirmState && !settingsOpen && !premiumInvite) return;
     const onKey = (e: KeyboardEvent) => {
@@ -162,10 +198,26 @@ export default function Page() {
   const openMarket = async () => {
     if (marketOpening) return;
     setMarketOpening(true); setMarketOpenError("");
+    // Rede de segurança: mesmo se nada mais acontecer, o botão volta
+    // ao normal sozinho em poucos segundos.
+    if (marketOpeningTimer.current) clearTimeout(marketOpeningTimer.current);
+    marketOpeningTimer.current = setTimeout(() => setMarketOpening(false), 6000);
     try {
       const j = await api("/api/integration/market-handoff", {});
       if (!j.url) throw new Error("Não consegui abrir o mercado agora.");
-      window.location.href = j.url;
+      // Nova janela ou aba: o MyFinzy continua aberto atrás e, no
+      // Android, é a forma que dá ao sistema a chance de entregar o
+      // endereço ao app de mercado instalado, quando ele reconhece o
+      // link. Navegar na mesma janela a partir de outro subdomínio
+      // sempre cai na aba do navegador. Se a nova janela for
+      // bloqueada, abre na mesma janela como reserva.
+      const opened = window.open(j.url, "_blank");
+      if (opened) {
+        try { opened.opener = null; } catch { /* janela já entregue ao sistema */ }
+        setMarketOpening(false);
+      } else {
+        window.location.href = j.url;
+      }
     } catch (e: Any) {
       setMarketOpening(false);
       setMarketOpenError(e.message || "Não consegui abrir o mercado agora. Tente de novo.");
@@ -270,12 +322,12 @@ export default function Page() {
             <button key={key} onClick={() => setTab(key)} aria-current={tab === key ? "page" : undefined} className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-[15px] font-semibold transition-all hover:translate-x-0.5 font-display lg:desktop-nav ${tab === key ? "bg-[var(--accent-soft)] text-[var(--accent)] shadow-sm ring-1 ring-[var(--accent)]/15 lg:desktop-nav-active" : "text-[var(--dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"}`}><Icon size={21} className="shrink-0" /><span className="min-w-0 flex-1 truncate text-left">{label}</span>{key === "investir" && !premium && <IconCrown size={15} className="shrink-0 text-[var(--accent)]" aria-label="Recurso Premium" />}</button>
           ))}
         </nav>
-        <button onClick={openMarket} disabled={marketOpening} className="mt-4 flex w-full items-center gap-3 rounded-2xl bg-[var(--teal-soft)] px-4 py-3.5 text-[15px] font-bold text-[var(--teal)] transition-all hover:translate-x-0.5 disabled:opacity-60 font-display">
+        {marketButtonVisible && <button onClick={openMarket} disabled={marketOpening} className="mt-4 flex w-full items-center gap-3 rounded-2xl bg-[var(--teal-soft)] px-4 py-3.5 text-[15px] font-bold text-[var(--teal)] transition-all hover:translate-x-0.5 disabled:opacity-60 font-display">
           <IconShoppingCart size={21} className="shrink-0" />
           <span className="min-w-0 flex-1 whitespace-nowrap text-left">{marketOpening ? "Abrindo mercado…" : "App de mercado"}</span>
           {!premium && <IconCrown size={15} className="shrink-0" aria-label="Benefício Premium" />}
           <IconArrowRight size={16} className="shrink-0" />
-        </button>
+        </button>}
         <div className="mt-auto space-y-1.5 border-t border-[var(--border)] pt-5 lg:desktop-sidebar-foot">
           <button className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-[15px] font-semibold text-[var(--dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] font-display lg:desktop-nav" onClick={() => { const d = !dark; setDark(d); document.documentElement.classList.toggle("dark", d); localStorage.setItem("financas-theme", d ? "dark" : "light"); }}>{dark ? <IconSun size={20} className="shrink-0" /> : <IconMoon size={20} className="shrink-0" />}{dark ? "Tema claro" : "Tema escuro"}</button>
           {user.isAdmin && <button onClick={() => setTab("admin")} aria-current={tab === "admin" ? "page" : undefined} className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-[15px] font-semibold font-display lg:desktop-nav ${tab === "admin" ? "bg-[var(--accent-soft)] text-[var(--accent)] lg:desktop-nav-active" : "text-[var(--dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"}`}><IconAdmin size={20} className="shrink-0" />Administração</button>}
@@ -376,19 +428,22 @@ export default function Page() {
               <div key={label} className="min-w-0 overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-3 py-4 lg:flex lg:flex-col lg:items-start lg:justify-center lg:gap-2 lg:rounded-[24px] lg:px-8 lg:py-6 lg:desktop-card lg:desktop-kpi lg:desktop-stat"><div className="text-[11px] uppercase text-[var(--dim)] lg:desktop-kpi-label">{label}</div><div className="whitespace-nowrap font-bold font-display" style={fit(fmt(v), 15)}>{fmt(v)}</div></div>
             ))}
           </div>
-          <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 lg:col-span-12 lg:rounded-[28px] lg:px-8 lg:py-6 lg:desktop-card">
-            <div className="flex flex-wrap items-center gap-3 lg:flex-nowrap lg:gap-5">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)] lg:h-14 lg:w-14 lg:rounded-[20px]"><IconShoppingCart size={22} /></span>
-              <div className="min-w-0 flex-1 basis-48">
-                <p className="flex items-center gap-2 whitespace-nowrap text-[15px] font-bold leading-tight font-display lg:text-lg">MyFinzy Market{!premium && <PremiumBadge />}</p>
-                <p className="mt-0.5 text-[13px] leading-snug text-[var(--dim)] lg:text-sm">{premium ? "Sua lista de compras, entrando direto sem digitar a senha de novo." : "Sua lista de compras no celular, inclusa no Premium."}</p>
+          {marketButtonVisible && (
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 lg:col-span-12 lg:rounded-[20px] lg:px-5 lg:py-3 lg:desktop-card">
+              <div className="flex items-center gap-2.5 lg:gap-3">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]"><IconShoppingCart size={18} /></span>
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-center gap-1.5 whitespace-nowrap text-sm font-bold leading-tight font-display">MyFinzy Market{!premium && <span className="hidden min-[480px]:block"><PremiumBadge /></span>}</p>
+                  <p className="mt-0.5 hidden whitespace-nowrap text-xs leading-tight text-[var(--dim)] min-[480px]:block">{premium ? "Lista de compras com entrada direta." : "Lista de compras inclusa no Premium."}</p>
+                </div>
+                <button type="button" onClick={openMarket} disabled={marketOpening} className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-3.5 text-[13px] font-bold text-[var(--on-accent)] disabled:opacity-60 font-display lg:min-h-[40px] lg:px-4">
+                  {marketOpening ? "Abrindo…" : <><span className="min-[480px]:hidden">Abrir</span><span className="hidden min-[480px]:inline">Abrir mercado</span></>}<IconArrowRight size={14} className="shrink-0" />
+                </button>
+                <button type="button" onClick={toggleMarketButton} aria-label="Ocultar botão do mercado" title="Ocultar botão do mercado" className="hidden h-8 w-8 shrink-0 place-items-center rounded-full text-[var(--dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] min-[400px]:grid"><IconEyeOff size={16} /></button>
               </div>
-              <button type="button" onClick={openMarket} disabled={marketOpening} className="inline-flex min-h-[46px] w-full shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-4 text-sm font-bold text-[var(--on-accent)] disabled:opacity-60 font-display sm:w-auto lg:min-h-[50px] lg:rounded-2xl lg:px-6">
-                {marketOpening ? "Abrindo…" : "Abrir mercado"}<IconArrowRight size={15} className="shrink-0" />
-              </button>
+              {marketOpenError && <p role="alert" className="mt-2 rounded-xl bg-red-500/10 px-3 py-2 text-xs leading-snug text-[var(--danger)]">{marketOpenError}</p>}
             </div>
-            {marketOpenError && <p role="alert" className="mt-3 rounded-xl bg-red-500/10 px-3 py-2 text-xs leading-snug text-[var(--danger)]">{marketOpenError}</p>}
-          </div>
+          )}
           <SpendingCard spending={calc.spending} total={calc.out} />
           <HistoryCard data={data} month={month} premium={premium} onPremium={() => openPremium("history")} />
           <Card title="Próximos vencimentos">
@@ -749,6 +804,8 @@ export default function Page() {
           emailVerified={!!user.emailVerified}
           pendingEmail={user.pendingEmail || null}
           market={market}
+          marketButtonVisible={marketButtonVisible !== false}
+          onToggleMarketButton={toggleMarketButton}
           onMarketAction={async (action: string) => { setMarket(await api("/api/integration/market", { action })); }}
           onClose={() => setSettingsOpen(false)}
           onNameChanged={(name: string) => setUser({ ...user, name })}
@@ -1011,7 +1068,7 @@ function Row({ title, sub, subDesktop, value, paid, danger, tone, onToggle, onEd
   </div>;
 }
 
-function SettingsModal({ name, email, emailVerified, pendingEmail, premium, premiumUntil, premiumSource, billing, trial, trialDays, market, onMarketAction, onSubscribe, onPlanChanged, onClose, onNameChanged, onEmailChanged, onLogout, onAccountDeleted }: Any) {
+function SettingsModal({ name, email, emailVerified, pendingEmail, premium, premiumUntil, premiumSource, billing, trial, trialDays, market, marketButtonVisible, onToggleMarketButton, onMarketAction, onSubscribe, onPlanChanged, onClose, onNameChanged, onEmailChanged, onLogout, onAccountDeleted }: Any) {
   const [settingsTab, setSettingsTab] = useState<"name" | "email" | "password" | "privacy">(name ? "email" : "name");
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deletePassword, setDeletePassword] = useState("");
@@ -1259,6 +1316,16 @@ function SettingsModal({ name, email, emailVerified, pendingEmail, premium, prem
             </div>
           </div>
         )}
+
+        <div className="mt-7 border-t border-[var(--border)] pt-6">
+          <p className="flex items-center gap-2 whitespace-nowrap text-sm font-bold font-display"><IconShoppingCart size={17} className="shrink-0 text-[var(--accent)]" />Botão do mercado</p>
+          <p className="mt-1.5 text-sm leading-snug text-[var(--dim)]">{marketButtonVisible
+            ? "O botão Abrir mercado aparece no Balanço. Ocultar não desliga o mercado nem a sincronização."
+            : "O botão Abrir mercado está oculto no Balanço. Mostre de novo quando quiser."}</p>
+          <button type="button" onClick={() => { onToggleMarketButton(); setSuccess(marketButtonVisible ? "Botão do mercado oculto." : "Botão do mercado visível no Balanço."); }} className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[var(--surface-2)] py-2.5 text-sm font-semibold text-[var(--dim)] font-display">
+            {marketButtonVisible ? <IconEyeOff size={16} /> : <IconEye size={16} />}{marketButtonVisible ? "Ocultar botão do mercado" : "Mostrar botão do mercado"}
+          </button>
+        </div>
 
         {market && (
           <div className="mt-7 border-t border-[var(--border)] pt-6">

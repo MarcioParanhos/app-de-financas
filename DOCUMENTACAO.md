@@ -785,7 +785,11 @@ Ordem segura de publicação:
 
 ### 11.5 Botão Abrir mercado com entrada direta
 
-No Balanço há um card MyFinzy Market com o botão Abrir mercado, no celular e no computador, e no computador o mesmo caminho fica na lateral, em App de mercado. Quem já está logado no MyFinzy não digita e-mail e senha de novo no mercado.
+No Balanço há uma linha discreta MyFinzy Market com o botão compacto Abrir mercado, no celular e no computador, e no computador o mesmo caminho fica na lateral, em App de mercado. Quem já está logado no MyFinzy não digita e-mail e senha de novo no mercado.
+
+A pessoa escolhe se esse botão aparece: o ícone de olho cortado ao lado do botão oculta, e nas Configurações, em Botão do mercado, dá para ocultar e mostrar de novo. A preferência fica guardada neste aparelho, por conta, e ocultar não desliga o mercado nem a sincronização do total. Ao voltar do mercado, o botão nunca fica preso em Abrindo: o estado reseta ao voltar para a página, ao focar a janela, ao a aba ficar visível de novo e, por segurança, sozinho em poucos segundos.
+
+A abertura vai para uma nova janela ou aba, mantendo o MyFinzy aberto atrás. Isso também é a forma que dá ao Android a chance de entregar o endereço ao app de mercado instalado, quando o sistema reconhece o link. Limite honesto da plataforma: nenhum site consegue forçar a abertura do PWA instalado de outro subdomínio a partir de dentro de outro app web. Se o Android não capturar o link, o mercado abre na aba do navegador, já logado pela passagem, e voltar é só fechar essa aba. Para a instalação ser app de verdade, e não só atalho, o manifesto do mercado tem identidade estável e ícones PNG de 192 e 512 gerados no build a partir do desenho atual. Quem instalou antes dessa correção pode precisar remover o atalho antigo e instalar de novo pelo navegador para o Android registrar o app com o manifesto novo.
 
 Como a passagem segura funciona:
 
@@ -800,7 +804,7 @@ Como a passagem segura funciona:
 Ordem segura de publicação desta melhoria:
 
 1. Publicar primeiro o MyFinzy, com a migração `20261215120000_market_handoff`, a rota que gera a passagem e a validação na rota interna. Nada muda para quem usa o mercado hoje.
-2. Publicar depois o mercado, com a rota de entrada direta e a versão do cache do service worker subida para `myfinzy-market-v7`, para os apps instalados receberem o aviso de nova versão.
+2. Publicar depois o mercado, com a rota de entrada direta e a versão do cache do service worker subida, `myfinzy-market-v8` na correção do botão discreto, para os apps instalados receberem o aviso de nova versão.
 3. Testar o botão com conta Premium, conta em teste grátis, conta Free e um link de passagem reutilizado, que precisa cair no login normal.
 
 ## 12. Espaços compartilhados
