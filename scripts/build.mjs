@@ -29,5 +29,4 @@ function run(command, extraEnv = {}) {
 run("prisma generate");
 run("prisma migrate deploy", { PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK: "1" });
 run("node scripts/generate-icons.mjs");
-run("node scripts/generate-tabler-desktop-css.mjs");
 run("next build");

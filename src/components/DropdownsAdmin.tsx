@@ -61,7 +61,7 @@ export default function DropdownsAdmin() {
       {notice && <p role="status" className="flex items-center gap-2 rounded-2xl bg-[var(--teal-soft)] px-4 py-3 text-sm font-semibold text-[var(--teal)]"><IconCheck size={16} className="shrink-0" />{notice}</p>}
 
       {(lists || []).map((list) => (
-        <div key={list.key} className="card rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 lg:p-7 card">
+        <div key={list.key} className="rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 lg:p-7 lg:desktop-card">
           <div className="flex items-start gap-3 px-1">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]"><IconListDetails size={20} /></span>
             <div className="min-w-0">
@@ -95,11 +95,11 @@ export default function DropdownsAdmin() {
             </button>
           </form>
 
-          <div className="list-group mt-3 space-y-2">
+          <div className="mt-3 space-y-2">
             {list.options.map((option: Any, index: number) => {
               const isEditing = editing?.id === option.id;
               return (
-                <div key={option.id} className={`list-group-item flex items-center gap-1.5 rounded-[20px] bg-[var(--surface-2)]/55 py-2 pl-4 pr-2 sm:gap-2 sm:pr-3 ${option.active ? "" : "opacity-60"}`}>
+                <div key={option.id} className={`flex items-center gap-1.5 rounded-[20px] bg-[var(--surface-2)]/55 py-2 pl-4 pr-2 sm:gap-2 sm:pr-3 ${option.active ? "" : "opacity-60"}`}>
                   {isEditing ? (
                     <form
                       className="flex min-w-0 flex-1 items-center gap-2"
