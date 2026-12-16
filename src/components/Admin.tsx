@@ -7,6 +7,7 @@ import {
 import { PREMIUM_SOURCE_LABEL } from "@/lib/plan";
 import { displayName } from "@/lib/user-name";
 import Monitoring from "@/components/Monitoring";
+import DropdownsAdmin from "@/components/DropdownsAdmin";
 
 type Any = any;
 
@@ -111,7 +112,7 @@ export default function Admin() {
   const [confirmRevoke, setConfirmRevoke] = useState<Any>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [section, setSection] = useState<"usuarios" | "monitoramento">("usuarios");
+  const [section, setSection] = useState<"usuarios" | "monitoramento" | "listas">("usuarios");
 
   const load = useCallback(async () => {
     try { setUsers((await api("/api/admin/users")).users); }
@@ -181,14 +182,14 @@ export default function Admin() {
       </div>
 
       {/* Abas da Administração */}
-      <div className="grid grid-cols-2 rounded-full bg-[var(--surface-2)] p-1 sm:max-w-md" role="tablist" aria-label="Seções da Administração">
-        {([["usuarios", "Usuários"], ["monitoramento", "Monitoramento"]] as const).map(([value, label]) => (
+      <div className="grid grid-cols-3 rounded-full bg-[var(--surface-2)] p-1 sm:max-w-xl" role="tablist" aria-label="Seções da Administração">
+        {([["usuarios", "Usuários"], ["monitoramento", "Monitoramento"], ["listas", "Listas suspensas"]] as const).map(([value, label]) => (
           <button
             key={value}
             role="tab"
             aria-selected={section === value}
             onClick={() => setSection(value)}
-            className={`inline-flex min-h-[42px] items-center justify-center whitespace-nowrap rounded-full px-3 text-sm font-semibold transition font-display ${
+            className={`inline-flex min-h-[42px] min-w-0 items-center justify-center whitespace-nowrap rounded-full px-1.5 text-[12.5px] font-semibold transition font-display sm:px-3 sm:text-sm ${
               section === value ? "bg-[var(--surface)] shadow-sm" : "text-[var(--dim)] hover:text-[var(--text)]"
             }`}
           >
@@ -197,7 +198,7 @@ export default function Admin() {
         ))}
       </div>
 
-      {section === "monitoramento" ? <Monitoring /> : (<>
+      {section === "monitoramento" ? <Monitoring /> : section === "listas" ? <DropdownsAdmin /> : (<>
       {/* Contadores */}
       <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
         {statCards.map(({ label, value, hint, Icon, chip }) => (

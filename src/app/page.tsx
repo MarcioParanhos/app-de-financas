@@ -9,6 +9,8 @@ import { NO_DOCUMENTS_OR_BANK_DATA_SHORT } from "@/lib/legal";
 import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown, IconFileTypePdf, IconAlertTriangle, IconChevronLeft, IconChevronRight, IconPencil, IconDots, IconSettings, IconMail, IconLock, IconEye, IconEyeOff, IconArrowRight, IconShieldCheck, IconShoppingCart, IconRefresh, IconLink, IconUnlink, IconUsers, IconUser, IconShieldCheck as IconAdmin, IconFileExport, IconFileText, IconCrown, IconConfetti, IconBulb } from "@tabler/icons-react";
 
 type Any = any;
+// Reserva enquanto os dados carregam. A lista de verdade vem do banco,
+// editável na Administração, aba Listas suspensas.
 const CATEGORIES = ["Contas da casa", "Mercado", "Transporte", "Saúde", "Lazer", "Educação", "Assinaturas", "Outros"];
 const CARD_COLORS = ["#0f766e", "#e85d04", "#eab308", "#7c3aed", "#2563eb", "#db2777", "#16a34a", "#27272a"];
 const fmt = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -311,6 +313,11 @@ export default function Page() {
   const F = (k: string) => ({ value: form[k] ?? "", onChange: (e: Any) => setForm({ ...form, [k]: e.target.value }) });
   const set = (k: string, v: Any) => setForm({ ...form, [k]: v });
   const open = (m: string, init: Any = {}) => { setForm(init); setModal(m); };
+  const categories: string[] = data?.dropdowns?.expenseCategories?.length ? data.dropdowns.expenseCategories : CATEGORIES;
+  const defaultCategory = (kind: string) => {
+    const preferred = kind === "variable" ? "Mercado" : "Contas da casa";
+    return categories.includes(preferred) ? preferred : categories[0];
+  };
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-4 pb-32 pt-5 sm:px-6 lg:mx-0 lg:ml-[264px] lg:w-[calc(100%-264px)] lg:max-w-none lg:px-10 lg:pb-12 lg:pt-9 lg:desktop-shell 2xl:px-14 min-[1750px]:px-24">
@@ -389,7 +396,7 @@ export default function Page() {
           <button aria-label="Dispensar aviso" title="Agora não" onClick={() => { setNamePromptDismissed(true); localStorage.setItem(`myfinzy-name-prompt-dismissed:${user.email}`, "1"); }} className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full text-[var(--dim)] hover:bg-[var(--surface-2)]"><IconX size={15} /></button>
         </div>
       )}
-      <div className="hidden lg:flex lg:h-[72px] lg:items-center lg:pr-[468px]">
+      <div className={`hidden lg:flex lg:min-h-[72px] lg:items-center lg:pr-[468px] ${(tab === "admin" || tab === "espacos") ? "lg:mb-7" : ""}`}>
         <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--accent)] lg:desktop-eyebrow">MyFinzy · {monthLabel(month)}</p>
           <h1 className="mt-1 truncate text-[28px] font-extrabold leading-none tracking-tight font-display lg:desktop-title">{{ balanco: "Balanço", contas: "Contas", cartoes: "Cartões", metas: "Metas", investir: "Investir", receitas: "Receitas", espacos: "Espaços", admin: "Administração" }[tab]}</h1>
@@ -460,8 +467,8 @@ export default function Page() {
           const sum = (rows: Any[], f: (e: Any) => boolean = () => true) => rows.filter(f).reduce((acc: number, e: Any) => acc + e.amount, 0);
           return <section className="space-y-3 lg:space-y-6">
           <SectionHeader title="Contas do mês" action={contasKind === "fixed"
-            ? <AddBtn label="Nova fixa" onClick={() => open("expense", { kind: "fixed", category: "Contas da casa", month })} />
-            : <AddBtn label="Novo gasto" onClick={() => open("expense", { kind: "variable", category: "Mercado", month })} />} />
+            ? <AddBtn label="Nova fixa" onClick={() => open("expense", { kind: "fixed", category: defaultCategory("fixed"), month })} />
+            : <AddBtn label="Novo gasto" onClick={() => open("expense", { kind: "variable", category: defaultCategory("variable"), month })} />} />
           <div role="tablist" aria-label="Tipo de gasto" className="grid grid-cols-2 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1 lg:max-w-xl lg:rounded-[22px] lg:p-1.5 lg:desktop-tabs">
             {([["fixed", `Fixas (${fixed.length})`], ["variable", `Variáveis (${variable.length})`]] as const).map(([kind, label]) => (
               <button type="button" role="tab" aria-selected={contasKind === kind} key={kind} onClick={() => setContasKind(kind)}
@@ -758,7 +765,7 @@ export default function Page() {
                 </div></>}
               {modal === "bill" && <><p className="text-sm text-[var(--dim)]">Valor da fatura fora das parcelas cadastradas (as parcelas entram sozinhas).</p><div><label>Valor (R$)</label><input required type="number" step="0.01" min="0" {...F("amount")} /></div></>}
               {modal === "installment" && <><div><label>O que você parcelou</label><input required placeholder="Geladeira, celular…" {...F("name")} /></div><div><label>Valor total (R$)</label><input required type="number" step="0.01" min="0" {...F("total")} /></div><div className="grid grid-cols-2 gap-2"><div><label>Nº de parcelas</label><input required type="number" min="1" max="60" {...F("count")} /></div><div><label>Primeira parcela</label><input required type="month" {...F("startMonth")} /></div></div></>}
-              {modal === "expense" && <><div><label>Nome</label><input required placeholder={form.kind === "variable" ? "Pão, carne, mercado…" : "Aluguel, energia, internet…"} {...F("name")} /></div><div><label>Valor (R$)</label><input required type="number" step="0.01" min="0" {...F("amount")} /></div>{form.id && <div><label>Tipo</label><Segmented value={form.kind ?? "fixed"} onChange={(v: string) => set("kind", v)} options={[["fixed", "Fixo (todo mês)"], ["variable", "Variável (este mês)"]]} /></div>}{form.kind !== "variable" && <div><label>Vencimento (dia)</label><input type="number" min="1" max="31" {...F("dueDay")} /></div>}<div><label>Categoria</label><CustomSelect value={form.category ?? (form.kind === "variable" ? "Mercado" : "Contas da casa")} onChange={(v: string) => set("category", v)} options={CATEGORIES} /></div>{form.kind === "variable" && <p className="text-sm leading-snug text-[var(--dim)]">Gasto já feito neste mês: entra no Balanço junto com as contas fixas, sem vencimento e sem marcar como pago.</p>}</>}
+              {modal === "expense" && <><div><label>Nome</label><input required placeholder={form.kind === "variable" ? "Pão, carne, mercado…" : "Aluguel, energia, internet…"} {...F("name")} /></div><div><label>Valor (R$)</label><input required type="number" step="0.01" min="0" {...F("amount")} /></div>{form.id && <div><label>Tipo</label><Segmented value={form.kind ?? "fixed"} onChange={(v: string) => set("kind", v)} options={[["fixed", "Fixo (todo mês)"], ["variable", "Variável (este mês)"]]} /></div>}{form.kind !== "variable" && <div><label>Vencimento (dia)</label><input type="number" min="1" max="31" {...F("dueDay")} /></div>}<div><label>Categoria</label><CustomSelect value={form.category ?? defaultCategory(form.kind === "variable" ? "variable" : "fixed")} onChange={(v: string) => set("category", v)} options={categories} /></div>{form.kind === "variable" && <p className="text-sm leading-snug text-[var(--dim)]">Gasto já feito neste mês: entra no Balanço junto com as contas fixas, sem vencimento e sem marcar como pago.</p>}</>}
               {modal === "goal" && <><div><label>Nome da meta</label><input required placeholder="Reserva, viagem…" {...F("name")} /></div><div><label>Valor alvo (R$)</label><input required type="number" step="0.01" min="0" {...F("target")} /></div><div><label>Já guardado (R$)</label><input type="number" step="0.01" min="0" {...F("saved")} /></div><div><label>Prazo (mês, opcional)</label><input type="month" {...F("deadlineMonth")} /></div></>}
               {modal === "investment" && <><div><label>Nome</label><input required placeholder="Caixinha, Cofrinho…" {...F("name")} /></div><div><label>Banco</label><input placeholder="Nubank, Banco do Brasil…" {...F("bank")} /></div><div><label>Saldo atual (R$)</label><input type="number" step="0.01" min="0" {...F("balance")} /></div><div><label>Aporte mensal (R$)</label><input type="number" step="0.01" min="0" {...F("monthlyAmount")} /></div><div><label>Começando em</label><input required type="month" {...F("startMonth")} /></div></>}
               {modal === "addExpense" && (() => { const delta = Number(String(form.delta ?? "").replace(",", ".")); const valid = Number.isFinite(delta) && Math.round(delta * 100) / 100 > 0; const current = Number(form.currentAmount) || 0; return <>
@@ -771,7 +778,7 @@ export default function Page() {
                 <div className="flex items-baseline justify-between gap-3 rounded-2xl bg-[var(--teal-soft)] px-4 py-3.5 lg:rounded-3xl lg:px-5"><span className="whitespace-nowrap text-sm font-semibold">Novo total</span><span className="shrink-0 whitespace-nowrap font-extrabold text-[var(--teal)] font-display" style={fit(fmt(current + (valid ? Math.round(delta * 100) / 100 : 0)), 19)}>{fmt(current + (valid ? Math.round(delta * 100) / 100 : 0))}</span></div>
                 {form.additions?.length > 0 && <div>
                   <p className="mb-2 text-xs font-bold uppercase tracking-wide text-[var(--dim)]">Adições anteriores</p>
-                  <div className="space-y-1.5">{form.additions.slice(0, 5).map((a: Any) => <div key={a.id} className="flex items-baseline justify-between gap-3 rounded-xl bg-[var(--surface-2)] px-3 py-2 text-sm"><span className="whitespace-nowrap text-[var(--dim)]">{new Date(a.createdAt).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" })}</span><span className="shrink-0 whitespace-nowrap font-semibold font-display">+ {fmt(a.amount)}</span></div>)}</div>
+                  <div className="space-y-1.5">{form.additions.slice(0, 5).map((a: Any) => <div key={a.id} className="flex items-center justify-between gap-2 rounded-xl bg-[var(--surface-2)] py-1 pl-3 pr-1.5 text-sm"><span className="shrink-0 whitespace-nowrap text-[var(--dim)]">{new Date(a.createdAt).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" })}</span><span className="flex min-w-0 items-center gap-1"><span className="shrink-0 whitespace-nowrap font-semibold font-display" style={fit(`+ ${fmt(a.amount)}`, 14)}>+ {fmt(a.amount)}</span><button type="button" aria-label={`Desfazer adição de ${fmt(a.amount)}`} title="Desfazer esta adição" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[var(--dim)]" onClick={() => askConfirm({ title: "Desfazer esta adição?", message: `${fmt(a.amount)} será subtraído do total de ${form.expenseName || "este gasto"} e o registro desta adição será removido.`, confirmLabel: "Desfazer", danger: true, onConfirm: () => post("removeExpenseAddition", { id: a.id }) })}><IconTrash size={16} /></button></span></div>)}</div>
                 </div>}
               </>; })()}
               {(modal === "adjustGoal" || modal === "adjustInvestment") && <div><label>Valor (use negativo para retirar)</label><input required type="number" step="0.01" {...F("delta")} /></div>}

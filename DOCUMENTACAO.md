@@ -1,8 +1,8 @@
 # Documentação completa do MyFinzy
 
 **Produto:** MyFinzy, aplicativo de finanças pessoais
-**Versão documentada:** código publicado até o commit `fda72bd`
-**Data desta documentação:** 13 de dezembro de 2026
+**Versão documentada:** código publicado até o commit `ab39163`, mais o desfazer adição preparado localmente e aguardando aprovação para publicar
+**Data desta documentação:** 16 de dezembro de 2026
 **Repositório:** `MarcioParanhos/app-de-financas`
 **Projeto local:** `~/workspace/app-de-financas-nextjs/`
 
@@ -153,7 +153,7 @@ A tela principal do app fica em `src/app/page.tsx`. Ela concentra:
 - Card de instalação do PWA no mobile.
 - Sincronização inicial com o app de mercado, quando conectado.
 
-Ao abrir logado, o app busca os dados em `GET /api/data`. Essa rota devolve receitas, cartões com faturas e parcelamentos, gastos, metas e investimentos do usuário logado. O cálculo do mês acontece no navegador, em `useMemo`, a partir do mês selecionado.
+Ao abrir logado, o app busca os dados em `GET /api/data`. Essa rota devolve receitas, cartões com faturas e parcelamentos, gastos, metas e investimentos do usuário logado, mais as opções ativas das listas suspensas no campo `dropdowns`. O cálculo do mês acontece no navegador, em `useMemo`, a partir do mês selecionado.
 
 Isso deixa a troca de mês rápida, porque os dados já estão carregados. O custo é que a tela principal é um componente grande, com mais de mil linhas. Qualquer mudança nela pede cuidado redobrado e teste no mobile e no desktop.
 
@@ -216,6 +216,7 @@ app-de-financas-nextjs/
     components/
       Admin.tsx                Área de Administração
       Monitoring.tsx           Aba de monitoramento da Administração
+      DropdownsAdmin.tsx       Aba de listas suspensas da Administração
       Spaces.tsx               Espaços compartilhados
       LegalPage.tsx            Moldura visual das páginas legais
       BackToTop.tsx            Botão voltar ao topo das páginas públicas
@@ -224,6 +225,7 @@ app-de-financas-nextjs/
       prisma.ts                Cliente Prisma compartilhado
       plan.ts                  Regra única de quem é Premium
       admin.ts                 Conferência de administrador
+      dropdowns.ts             Registro das listas suspensas editáveis
       admin-bootstrap.ts       Aposentado, registro inerte sem função
       owner-admin.ts           Aposentado, registro inerte sem função
       email-verification.ts    Token e envio da confirmação de e-mail
@@ -266,6 +268,7 @@ O banco é PostgreSQL. O schema fica em `prisma/schema.prisma`. As migrations fi
 | `SpaceItemPayment` | Pagamento parcial de um item | Pertence a um item e registra quem pagou |
 | `SpaceContribution` | Aporte na poupança do espaço | Pertence a um espaço e registra quem guardou |
 | `SpaceTask` | Tarefa do planejamento | Pertence a um espaço, pode ter responsável |
+| `DropdownOption` | Opção de lista suspensa editável na Administração | Sem relação com usuário, agrupada por `listKey` |
 | `MonitoringSample`, `BillingAttempt`, `BillingPayment` e `AsaasWebhookEvent` | Medição leve de saúde do app para a Administração | Sem relação com usuário, guarda tempos e contadores |
 
 ### 6.2 Campos importantes do usuário
@@ -495,6 +498,8 @@ Ao editar um gasto, a pessoa pode trocar o tipo entre fixo e variável. A troca 
 
 Gasto variável manual que se repete no mês, como combustível e pedágio, tem a ação Adicionar valor, no botão de mais ao lado do lançamento e no menu de três pontos. O modal mostra o valor atual, o campo do valor a adicionar e o novo total calculado na hora. Ao confirmar, o servidor soma com incremento atômico no mesmo lançamento, sem duplicar, sem mudar categoria, mês ou estado de pago, e o Balanço, o ranking de gastos e o histórico refletem o novo total. Valor zero, negativo ou inválido é recusado na tela e no servidor com mensagem clara. Cada soma fica registrada com valor e data na tabela `ExpenseAddition` (migração `20261216070000_expense_additions`), aparece em Adições anteriores no próprio modal, a linha do lançamento mostra quantas adições já teve e a exportação de dados inclui esses registros. O lançamento sincronizado do app de mercado não aceita adição manual, porque é atualizado sozinho.
 
+Se uma adição foi feita por engano, cada linha de Adições anteriores tem um botão discreto de lixeira para desfazer aquela adição. Ao tocar, o app pede confirmação no modal próprio, avisando que o valor será subtraído do total do lançamento e o registro da adição será removido. Confirmando, o servidor faz as duas coisas na mesma transação: subtrai o valor da adição do total, arredondado em centavos e sem deixar o total ficar negativo (se o total tiver sido editado à mão para menos que a adição, ele para em zero), e apaga o registro, então a contagem de adições e a exportação também deixam de mostrar aquela adição. Cancelar a confirmação volta para o modal de adicionar valor sem mudar nada. Só dá para desfazer adição de gasto variável manual do próprio usuário; adição desconhecida ou de outra pessoa recebe erro genérico de não encontrada.
+
 ### 8.7 Cartões
 
 A aba Cartões cadastra cartões de crédito com visual de cartão:
@@ -635,7 +640,17 @@ A Administração mostra somente dados de administração:
 
 As finanças de ninguém aparecem na Administração. A API de admin lê e devolve somente dados de usuário e plano.
 
-A Administração tem duas abas: Usuários, descrita acima, e Monitoramento.
+A Administração tem três abas: Usuários, descrita acima, Monitoramento e Listas suspensas.
+
+### 10.1.1 Aba de Listas suspensas
+
+A aba Listas suspensas é visível somente para admin e edita as opções que aparecem nos selects do app para todos os usuários, agrupadas por lista, com criar, editar o nome, excluir, ativar, desativar e reordenar com setas para cima e para baixo. A ordem definida aqui é a ordem do select.
+
+Hoje o app tem uma única lista suspensa de verdade: Categorias de gastos, as opções do campo Categoria ao criar ou editar conta fixa e gasto variável. As outras opções fixas da tela são botões de escolha ligados à lógica do app, como tipo do gasto, repete todo mês, status do item de Espaço, duração do Premium manual e cores do cartão. Essas não são editáveis, porque mudar os valores quebraria regras do app.
+
+As opções ficam na tabela `DropdownOption` (migração `20261216120000_dropdown_options`, que já cadastra as oito categorias que antes viviam fixas no código). O registro das listas fica em `src/lib/dropdowns.ts`. Os selects leem as opções ativas do banco pelo `GET /api/data`, no campo `dropdowns`, com reserva para os padrões do código enquanto os dados carregam ou se a tabela estiver vazia.
+
+Proteção de valores em uso: o lançamento guarda o rótulo como texto. Renomear uma opção atualiza os lançamentos que a usam, na mesma transação. Excluir opção em uso é bloqueado com mensagem clara, e o caminho é desativar: a opção sai dos selects sem apagar nada de ninguém. A última opção ativa de uma lista não pode ser desativada nem excluída, para o select nunca ficar vazio. Nome vazio e nome duplicado na mesma lista, sem diferenciar maiúsculas, são recusados na tela e no servidor. A rota é `/api/admin/dropdowns` e confere admin no servidor em leitura e escrita.
 
 ### 10.2 Aba de Monitoramento
 
@@ -979,6 +994,7 @@ Tipos aceitos em `/api/items`:
 | `installment` | Cria parcelamento no cartão |
 | `goal` | Cria meta |
 | `addToExpense` | Soma valor a gasto variável manual existente, com registro da adição |
+| `removeExpenseAddition` | Desfaz uma adição: subtrai o valor do total (sem ficar negativo) e apaga o registro |
 | `adjustGoal` | Ajusta valor guardado da meta |
 | `investment` | Cria investimento ou reserva |
 | `toggleContribution` | Marca ou desmarca aporte do mês como guardado |
@@ -1054,6 +1070,7 @@ Ações de `/api/spaces`:
 | --- | --- | --- | --- |
 | `/api/admin/users` | GET | Lista usuários e dados de plano | Somente admin |
 | `/api/admin/users` | POST | Concede, altera duração ou revoga Premium manual | Somente admin |
+| `/api/admin/dropdowns` | GET e POST | Lista e edita as opções das listas suspensas, com criar, renomear, excluir, ativar, desativar e reordenar | Somente admin |
 | `/api/admin/monitoring` | GET | Mede saúde do app e devolve tempos, contadores, histórico leve e dados do servidor | Somente admin |
 
 Ações de `/api/admin/users`:

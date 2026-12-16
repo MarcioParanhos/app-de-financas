@@ -447,3 +447,23 @@ model AsaasWebhookEvent {
   event     String
   createdAt DateTime @default(now())
 }
+
+// Opção de lista suspensa editável pela Administração (aba Listas
+// suspensas). listKey identifica a lista no registro de
+// src/lib/dropdowns.ts. O lançamento guarda o rótulo como texto
+// (Expense.category), então renomear uma opção atualiza os
+// lançamentos que a usam, e excluir opção em uso é bloqueado na
+// API: nesse caso o admin desativa, e ela some dos selects sem
+// apagar nada de ninguém.
+model DropdownOption {
+  id        String   @id @default(cuid())
+  listKey   String
+  label     String
+  sortOrder Int      @default(0)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([listKey, label])
+  @@index([listKey, active, sortOrder])
+}

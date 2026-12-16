@@ -111,6 +111,26 @@ export async function POST(req: Request) {
         });
         break;
       }
+      case "removeExpenseAddition": {
+        // Desfazer uma adição feita por engano: subtrai o valor da
+        // adição do total do lançamento e apaga o registro, tudo na
+        // mesma transação. Só vale para gasto variável manual do
+        // próprio usuário; adição desconhecida ou de outra pessoa
+        // recebe o mesmo erro genérico de não encontrada. Se o total
+        // tiver sido editado à mão para menos que a adição, o total
+        // para em zero, nunca fica negativo.
+        await prisma.$transaction(async (tx: any) => {
+          const addition = await tx.expenseAddition.findFirst({
+            where: { id: str(data.id), expense: { userId, source: null, kind: "variable" } },
+            include: { expense: true },
+          });
+          if (!addition) throw userError("Adição não encontrada");
+          const amount = Math.max(0, Math.round((addition.expense.amount - addition.amount) * 100) / 100);
+          await tx.expense.update({ where: { id: addition.expenseId }, data: { amount } });
+          await tx.expenseAddition.delete({ where: { id: addition.id } });
+        });
+        break;
+      }
       case "toggleBillPaid": {
         await ownCard(userId, str(data.cardId));
         const existing = await prisma.bill.findUnique({ where: { cardId_month: { cardId: str(data.cardId), month: month(data.month) } } });
