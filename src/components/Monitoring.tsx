@@ -74,7 +74,7 @@ export default function Monitoring() {
 
   if (loading && !data) {
     return (
-      <div className="flex flex-col items-center gap-2 rounded-[28px] border border-[var(--border)] bg-[var(--surface)] py-14 text-sm text-[var(--dim)]">
+      <div className="flex flex-col items-center gap-2 card rounded-[28px] border border-[var(--border)] bg-[var(--surface)] py-14 text-sm text-[var(--dim)]">
         <IconActivity size={26} className="animate-pulse opacity-60" />
         Medindo o aplicativo…
       </div>
@@ -82,7 +82,7 @@ export default function Monitoring() {
   }
   if (error && !data) {
     return (
-      <div className="rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-5 text-center">
+      <div className="card rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-5 text-center">
         <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>
         <button onClick={load} className="mt-4 inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-bold text-white font-display" style={{ background: "linear-gradient(135deg,#ff7a1a,#e85d04)" }}>
           <IconRefresh size={16} />Tentar de novo
@@ -114,7 +114,7 @@ export default function Monitoring() {
   return (
     <div className="space-y-4">
       {/* Saúde geral */}
-      <div className="relative overflow-hidden rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+      <div className="relative overflow-hidden card rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
         <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full opacity-[0.12] blur-3xl" style={{ background: st.bar }} />
         <div className="relative">
           <div className="flex items-center gap-3 sm:gap-4">
@@ -165,7 +165,7 @@ export default function Monitoring() {
       </div>
 
       {/* Tempo de cada parte */}
-      <div className="rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
+      <div className="card rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
         <h3 className="px-1 text-base font-bold tracking-tight font-display">Tempo de resposta de cada parte</h3>
         <p className="px-1 pt-1 text-xs leading-relaxed text-[var(--dim)]">
           Medido agora, no servidor. Até 500 ms é rápido.
@@ -193,7 +193,7 @@ export default function Monitoring() {
       </div>
 
       {/* Histórico */}
-      <div className="rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
+      <div className="card rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
         <h3 className="px-1 text-base font-bold tracking-tight font-display">Histórico recente</h3>
         <p className="px-1 pt-1 text-xs leading-relaxed text-[var(--dim)]">
           Uma medição por minuto ao abrir esta aba.
@@ -240,7 +240,7 @@ export default function Monitoring() {
       </div>
 
       {/* Servidor */}
-      <div className="rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
+      <div className="card rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
         <h3 className="flex items-center gap-2 px-1 text-base font-bold tracking-tight font-display">
           <IconServer size={18} className="text-[var(--accent)]" />Servidor
         </h3>

@@ -160,7 +160,7 @@ export default function Spaces({ askConfirm, premium, onPremium }: Any) {
       {!space ? (
         <>
           <div className="flex min-h-[40px] flex-wrap items-center justify-between gap-x-2 gap-y-2 px-1 lg:px-0">
-            <h2 className="whitespace-nowrap text-[15px] font-bold leading-tight font-display sm:text-base lg:text-[23px] lg:desktop-section-title">Meus espaços</h2>
+            <h2 className="whitespace-nowrap text-[15px] font-bold leading-tight font-display sm:text-base lg:text-[23px] card-title">Meus espaços</h2>
             <div className="flex shrink-0 gap-2">
               <button onClick={() => open("joinSpace")} className="inline-flex min-h-[38px] items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[var(--surface-2)] px-3 text-[12.5px] font-semibold font-display lg:min-h-[44px] lg:rounded-2xl lg:px-5 lg:text-sm">
                 <IconUserPlus size={15} />Entrar com código
@@ -191,7 +191,7 @@ export default function Spaces({ askConfirm, premium, onPremium }: Any) {
               {spaces.map((s) => {
                 const t = spaceTotals(s);
                 return (
-                  <button key={s.id} onClick={() => setSelectedId(s.id)} className="block w-full rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 text-left lg:rounded-[28px] lg:p-7 lg:desktop-card lg:transition-all lg:hover:-translate-y-0.5">
+                  <button key={s.id} onClick={() => setSelectedId(s.id)} className="block w-full rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 text-left lg:rounded-[28px] lg:p-7 card lg:transition-all lg:hover:-translate-y-0.5">
                     <span className="flex items-center gap-3">
                       <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]"><IconUsers size={21} /></span>
                       <span className="min-w-0 flex-1">
@@ -233,7 +233,7 @@ export default function Spaces({ askConfirm, premium, onPremium }: Any) {
 
       {modal && (
         <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/55 p-4" onClick={() => setModal(null)}>
-          <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl lg:max-w-xl lg:rounded-[28px] lg:px-8 lg:pt-8 lg:desktop-modal" onClick={(e) => e.stopPropagation()}>
+          <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl lg:max-w-xl lg:rounded-[28px] lg:px-8 lg:pt-8 card" onClick={(e) => e.stopPropagation()}>
             <div className="mb-5 flex items-center justify-between gap-3">
               <h2 className="min-w-0 overflow-hidden whitespace-nowrap font-bold font-display" style={fitLine(modalTitle(modal, form), 18, 560, 13)}>{modalTitle(modal, form)}</h2>
               <button aria-label="Fechar" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)]" onClick={() => setModal(null)}><IconX size={19} /></button>
@@ -257,13 +257,13 @@ export default function Spaces({ askConfirm, premium, onPremium }: Any) {
               <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); submitModal(modal, form, space, act); }}>
                 {modal === "createSpace" && (
                   <>
-                    <div><label>Nome do espaço</label><input required autoFocus placeholder="Nosso casamento, Viagem em família…" {...F("name")} /></div>
-                    <div><label>Data alvo (opcional)</label><input type="date" {...F("targetDate")} /></div>
+                    <div><label>Nome do espaço</label><input className="form-control" required autoFocus placeholder="Nosso casamento, Viagem em família…" {...F("name")} /></div>
+                    <div><label>Data alvo (opcional)</label><input className="form-control" type="date" {...F("targetDate")} /></div>
                   </>
                 )}
                 {modal === "targetDate" && (
                   <>
-                    <div><label>Data alvo do planejamento</label><input type="date" autoFocus {...F("targetDate")} /></div>
+                    <div><label>Data alvo do planejamento</label><input className="form-control" type="date" autoFocus {...F("targetDate")} /></div>
                     <p className="text-xs leading-snug text-[var(--dim)]">
                       Com a data, o espaço mostra a contagem regressiva e quanto guardar por mês. Deixe vazio para remover.
                     </p>
@@ -271,7 +271,7 @@ export default function Spaces({ askConfirm, premium, onPremium }: Any) {
                 )}
                 {modal === "task" && space && (
                   <>
-                    <div><label>Tarefa</label><input required autoFocus placeholder="Pedir orçamento do buffet…" {...F("title")} /></div>
+                    <div><label>Tarefa</label><input className="form-control" required autoFocus placeholder="Pedir orçamento do buffet…" {...F("title")} /></div>
                     <div>
                       <label>Responsável</label>
                       <div className="flex flex-wrap gap-2">
@@ -290,25 +290,25 @@ export default function Spaces({ askConfirm, premium, onPremium }: Any) {
                         ))}
                       </div>
                     </div>
-                    <div><label>Prazo (opcional)</label><input type="date" {...F("dueDate")} /></div>
+                    <div><label>Prazo (opcional)</label><input className="form-control" type="date" {...F("dueDate")} /></div>
                   </>
                 )}
                 {modal === "payment" && (
                   <>
-                    <div><label>Valor pago (R$)</label><input required autoFocus type="number" step="0.01" min="0" {...F("amount")} /></div>
-                    <div><label>Observação (opcional)</label><input placeholder="Entrada, 1ª parcela…" {...F("note")} /></div>
+                    <div><label>Valor pago (R$)</label><input className="form-control" required autoFocus type="number" step="0.01" min="0" {...F("amount")} /></div>
+                    <div><label>Observação (opcional)</label><input className="form-control" placeholder="Entrada, 1ª parcela…" {...F("note")} /></div>
                   </>
                 )}
                 {modal === "joinSpace" && (
-                  <div><label>Código de convite</label><input required autoFocus placeholder="Ex.: ABCD-1234" className="uppercase" {...F("code")} /></div>
+                  <div><label>Código de convite</label><input required autoFocus placeholder="Ex.: ABCD-1234" className="form-control uppercase" {...F("code")} /></div>
                 )}
                 {modal === "renameSpace" && (
-                  <div><label>Nome do espaço</label><input required autoFocus {...F("name")} /></div>
+                  <div><label>Nome do espaço</label><input className="form-control" required autoFocus {...F("name")} /></div>
                 )}
                 {modal === "item" && (
                   <>
-                    <div><label>Item do planejamento</label><input required autoFocus placeholder="Buffet, espaço, fotógrafo…" {...F("name")} /></div>
-                    <div><label>Valor médio pretendido (R$)</label><input type="number" step="0.01" min="0" placeholder="Ex.: 8000" {...F("targetAmount")} /></div>
+                    <div><label>Item do planejamento</label><input className="form-control" required autoFocus placeholder="Buffet, espaço, fotógrafo…" {...F("name")} /></div>
+                    <div><label>Valor médio pretendido (R$)</label><input className="form-control" type="number" step="0.01" min="0" placeholder="Ex.: 8000" {...F("targetAmount")} /></div>
                     <div>
                       <label>Status</label>
                       <div className="grid grid-cols-3 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-1">
@@ -325,14 +325,14 @@ export default function Spaces({ askConfirm, premium, onPremium }: Any) {
                 )}
                 {modal === "quote" && (
                   <>
-                    <div><label>Fornecedor</label><input required autoFocus placeholder="Nome de quem passou o orçamento" {...F("supplier")} /></div>
-                    <div><label>Valor do orçamento (R$)</label><input required type="number" step="0.01" min="0" {...F("amount")} /></div>
+                    <div><label>Fornecedor</label><input className="form-control" required autoFocus placeholder="Nome de quem passou o orçamento" {...F("supplier")} /></div>
+                    <div><label>Valor do orçamento (R$)</label><input className="form-control" required type="number" step="0.01" min="0" {...F("amount")} /></div>
                   </>
                 )}
                 {modal === "contribution" && (
                   <>
-                    <div><label>Quanto você guardou (R$)</label><input required autoFocus type="number" step="0.01" min="0" {...F("amount")} /></div>
-                    <div><label>Observação (opcional)</label><input placeholder="Ex.: salário de dezembro" {...F("note")} /></div>
+                    <div><label>Quanto você guardou (R$)</label><input className="form-control" required autoFocus type="number" step="0.01" min="0" {...F("amount")} /></div>
+                    <div><label>Observação (opcional)</label><input className="form-control" placeholder="Ex.: salário de dezembro" {...F("note")} /></div>
                   </>
                 )}
                 <div className="grid grid-cols-[1fr_2fr] gap-2.5">
@@ -455,7 +455,7 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
           <IconChevronLeft size={19} />
         </button>
         <div className="min-w-0 flex-1 pt-0.5">
-          <h2 className="break-words text-[19px] font-bold leading-tight font-display lg:text-[23px] lg:desktop-section-title">{space.name}</h2>
+          <h2 className="break-words text-[19px] font-bold leading-tight font-display lg:text-[23px] card-title">{space.name}</h2>
           <p className="mt-0.5 whitespace-nowrap text-xs text-[var(--dim)]">Fora do Balanço</p>
         </div>
         <button onClick={() => open("members", { spaceName: space.name })} aria-label={`Participantes (${space.members.length})`} title="Participantes" className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-[13px] font-semibold font-display lg:h-11 lg:px-4 lg:text-sm">
@@ -474,7 +474,7 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
 
       {tab === "resumo" && (
       <>
-      <div className="min-w-0 max-w-full rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 lg:rounded-[28px] lg:p-7 lg:desktop-card">
+      <div className="min-w-0 max-w-full rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 lg:rounded-[28px] lg:p-7 card">
         <div className="grid grid-cols-3 gap-2 text-center lg:gap-4">
           {[["Pretendido", t.planned, ""], ["Guardado", t.saved, "text-[var(--teal)]"], ["Falta", t.missing, "text-[var(--accent)]"]].map(([label, v, cls]: Any) => (
             <div key={label} className="min-w-0 overflow-hidden rounded-2xl bg-[var(--surface-2)] px-1.5 py-3 sm:px-2 lg:rounded-3xl lg:px-6 lg:py-5">
@@ -528,7 +528,7 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
           [`${space.tasks.filter((x: Any) => x.done).length} de ${space.tasks.length}`, "tarefas feitas"],
           [fmt(paidTotal), "já pago nos itens"],
         ].map(([v, label]) => (
-          <div key={label} className="min-w-0 overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-1.5 py-3.5 text-center sm:px-2 lg:rounded-[28px] lg:p-5 lg:desktop-card">
+          <div key={label} className="min-w-0 overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-1.5 py-3.5 text-center sm:px-2 lg:rounded-[28px] lg:p-5 card">
             <div className="whitespace-nowrap font-extrabold font-display" style={fitMoney(v, 14, 18)}>{v}</div>
             <div className="mt-0.5 whitespace-nowrap text-[10.5px] text-[var(--dim)] lg:text-xs">{label}</div>
           </div>
@@ -536,7 +536,7 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
       </div>
 
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2 lg:items-start lg:gap-6">
-        <div className="min-w-0 max-w-full rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 lg:rounded-[28px] lg:p-6 lg:desktop-card">
+        <div className="min-w-0 max-w-full rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 lg:rounded-[28px] lg:p-6 card">
           <div className="mb-3 flex min-w-0 items-center justify-between gap-2">
             <h3 className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[14px] font-bold font-display sm:text-[15px] lg:text-lg">
               <IconClipboardList size={19} className="shrink-0 text-[var(--accent)]" />Itens em destaque
@@ -568,7 +568,7 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
           <p className="mt-3 whitespace-nowrap text-xs text-[var(--dim)]">{quotesCount} {quotesCount === 1 ? "orçamento recebido" : "orçamentos recebidos"} no espaço</p>
         </div>
 
-        <div className="min-w-0 max-w-full rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 lg:rounded-[28px] lg:p-6 lg:desktop-card">
+        <div className="min-w-0 max-w-full rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 lg:rounded-[28px] lg:p-6 card">
           <div className="mb-3 flex min-w-0 items-center justify-between gap-2">
             <h3 className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[14px] font-bold font-display sm:text-[15px] lg:text-lg">
               <IconListCheck size={19} className="shrink-0 text-[var(--accent)]" />Próximas tarefas
@@ -599,7 +599,7 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
 
       {tab === "poupanca" && (
         /* Poupança do espaço */
-        <div className="min-w-0 max-w-full rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 lg:rounded-[28px] lg:p-7 lg:desktop-card">
+        <div className="min-w-0 max-w-full rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 lg:rounded-[28px] lg:p-7 card">
           <div className="mb-3 flex min-h-[40px] min-w-0 items-center justify-between gap-2">
             <h3 className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[14px] font-bold font-display sm:gap-2 sm:text-[15px] lg:text-xl">
               <IconCashBanknoteHeart size={20} className="shrink-0 text-[var(--teal)]" />Poupança do espaço
@@ -645,7 +645,7 @@ function SpaceDetail({ space, busy, onBack, open, act, confirmDelete, askConfirm
 
       {tab === "tarefas" && (
         /* Tarefas do planejamento */
-        <div className="min-w-0 max-w-full rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 lg:rounded-[28px] lg:p-7 lg:desktop-card">
+        <div className="min-w-0 max-w-full rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 lg:rounded-[28px] lg:p-7 card">
           <div className="mb-3 flex min-h-[40px] min-w-0 items-center justify-between gap-2">
             <h3 className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[14px] font-bold font-display sm:gap-2 sm:text-[15px] lg:text-xl">
               <IconListCheck size={20} className="shrink-0 text-[var(--accent)]" />Tarefas
@@ -730,7 +730,7 @@ function ItemCard({ item, busy, open, act, confirmDelete, spaceIsOwner }: Any) {
   const faltaText = settled ? "Quitado" : `Falta ${fmt(Math.max(0, value - paid))}`;
   const payFit = fitRow(payLine + faltaText, 12, 470, 9);
   return (
-    <div className="min-w-0 max-w-full overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm sm:p-5 lg:rounded-[28px] lg:p-6 lg:desktop-card">
+    <div className="min-w-0 max-w-full overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm sm:p-5 lg:rounded-[28px] lg:p-6 card">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <p className="break-words text-[17px] font-bold leading-tight font-display lg:text-lg">{item.name}</p>

@@ -1,3 +1,4 @@
+import "./tabler-desktop.css";
 import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
 import { Sora } from "next/font/google";

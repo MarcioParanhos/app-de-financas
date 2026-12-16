@@ -165,7 +165,7 @@ export default function Admin() {
   return (
     <section className="space-y-4">
       {/* Cabeçalho */}
-      <div className="relative overflow-hidden rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 lg:p-8 lg:desktop-hero">
+      <div className="relative overflow-hidden card rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 lg:p-8 card">
         <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-[var(--accent)] opacity-[0.13] blur-3xl" />
         <div aria-hidden className="pointer-events-none absolute -bottom-24 right-32 h-40 w-40 rounded-full bg-[var(--teal)] opacity-[0.10] blur-3xl" />
         <div className="relative flex items-center gap-4">
@@ -182,14 +182,14 @@ export default function Admin() {
       </div>
 
       {/* Abas da Administração */}
-      <div className="grid grid-cols-3 rounded-full bg-[var(--surface-2)] p-1 sm:max-w-xl" role="tablist" aria-label="Seções da Administração">
+      <div className="nav nav-tabs grid grid-cols-3 rounded-full bg-[var(--surface-2)] p-1 sm:max-w-xl" role="tablist" aria-label="Seções da Administração">
         {([["usuarios", "Usuários"], ["monitoramento", "Monitoramento"], ["listas", "Listas suspensas"]] as const).map(([value, label]) => (
           <button
             key={value}
             role="tab"
             aria-selected={section === value}
             onClick={() => setSection(value)}
-            className={`inline-flex min-h-[42px] min-w-0 items-center justify-center whitespace-nowrap rounded-full px-1.5 text-[12.5px] font-semibold transition font-display sm:px-3 sm:text-sm ${
+            className={`nav-link inline-flex min-h-[42px] min-w-0 items-center justify-center whitespace-nowrap rounded-full px-1.5 text-[12.5px] font-semibold transition font-display sm:px-3 sm:text-sm ${section === value ? "active" : ""} ${
               section === value ? "bg-[var(--surface)] shadow-sm" : "text-[var(--dim)] hover:text-[var(--text)]"
             }`}
           >
@@ -202,7 +202,7 @@ export default function Admin() {
       {/* Contadores */}
       <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
         {statCards.map(({ label, value, hint, Icon, chip }) => (
-          <div key={label} className="min-w-0 rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-4 transition hover:border-[var(--accent)]/40 sm:p-5">
+          <div key={label} className="card min-w-0 rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-4 transition hover:border-[var(--accent)]/40 sm:p-5">
             <span className={`grid h-9 w-9 place-items-center rounded-xl ${chip}`}><Icon size={18} /></span>
             <div className="mt-3 text-[28px] font-extrabold leading-none tracking-tight font-display">{value}</div>
             <div className="mt-1.5 truncate text-[11px] font-bold uppercase tracking-wider text-[var(--dim)]">{label}</div>
@@ -212,7 +212,7 @@ export default function Admin() {
       </div>
 
       {/* Lista de usuários */}
-      <div className="rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 lg:p-7 lg:desktop-card">
+      <div className="card rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 lg:p-7">
         <div className="flex items-baseline justify-between gap-3 px-1">
           <h3 className="text-base font-bold tracking-tight font-display">Usuários</h3>
           <span className="shrink-0 whitespace-nowrap text-xs font-medium text-[var(--dim)]">
@@ -270,9 +270,9 @@ export default function Admin() {
           </div>
         )}
 
-        <div className="mt-3 space-y-2">
+        <div className="list-group mt-3 space-y-2">
           {visible.map(u => (
-            <div key={u.id} className="flex items-center gap-3 rounded-[20px] border border-transparent bg-[var(--surface-2)]/45 px-3 py-3 transition hover:border-[var(--border)] hover:bg-[var(--surface-2)]/80 sm:px-4">
+            <div key={u.id} className="list-group-item flex items-center gap-3 rounded-[20px] border border-transparent bg-[var(--surface-2)]/45 px-3 py-3 transition hover:border-[var(--border)] hover:bg-[var(--surface-2)]/80 sm:px-4">
               <Avatar email={u.email} name={u.name} />
               <div className="min-w-0 flex-1">
                 <p className="overflow-hidden whitespace-nowrap font-bold leading-tight font-display" style={fitEmail(displayName(u))} title={u.name ? `${u.name} · ${u.email}` : u.email}>{displayName(u)}</p>
