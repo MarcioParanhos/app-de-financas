@@ -524,7 +524,7 @@ export default function Page() {
               ? <Row key={e.id} title={e.name} sub={`${e.category}${e.dueDay ? ` · dia ${e.dueDay}` : ""}`} value={fmt(e.amount)} paid={e.paid} onToggle={() => post("toggleExpensePaid", { expenseId: e.id, month })} onEdit={() => open("expense", { id: e.id, name: e.name, amount: e.amount, kind: e.kind, category: e.category, dueDay: e.dueDay ?? "", month: e.month || month })} onDelete={() => del("expense", e.id, e.name)} />
               : e.source
                 ? <Row key={e.id} title={e.name} sub={market?.paused ? "Do app de mercado · pausado" : "Do app de mercado · automático"} value={fmt(e.amount)} />
-                : <Row key={e.id} title={e.name} sub={e.category} value={fmt(e.amount)} onEdit={() => open("expense", { id: e.id, name: e.name, amount: e.amount, kind: e.kind, category: e.category, dueDay: e.dueDay ?? "", month: e.month || month })} onDelete={() => del("expense", e.id, e.name)} />
+                : <Row key={e.id} title={e.name} sub={e._count?.additions ? `${e.category} · ${e._count.additions} ${e._count.additions === 1 ? "adição" : "adições"}` : e.category} value={fmt(e.amount)} onAdd={() => open("addExpense", { id: e.id, expenseName: e.name, currentAmount: e.amount, category: e.category, additions: e.additions || [], delta: "" })} onEdit={() => open("expense", { id: e.id, name: e.name, amount: e.amount, kind: e.kind, category: e.category, dueDay: e.dueDay ?? "", month: e.month || month })} onDelete={() => del("expense", e.id, e.name)} />
             )}
             {list.length === 0 && <Empty text={contasKind === "fixed" ? "Nenhuma conta fixa neste mês ainda." : "Nenhum gasto variável neste mês. Ex.: pão, carne, mercado…"} />}
           </div>
@@ -712,12 +712,13 @@ export default function Page() {
       {modal && (
         <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/55 p-4" onClick={() => setModal(null)}>
           <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-5 pt-5 lg:max-w-xl lg:rounded-[28px] lg:px-8 lg:pt-8 lg:desktop-modal pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl" onClick={e => e.stopPropagation()}>
-            <div className="mb-5 flex items-center justify-between gap-3">{(() => { const title = form.id && modal === "income" ? `Editar receita${form.name ? ` · ${form.name}` : ""}` : form.id && modal === "expense" ? `Editar gasto${form.name ? ` · ${form.name}` : ""}` : form.id && modal === "card" ? `Editar cartão${form.name ? ` · ${form.name}` : ""}` : ({ income: "Nova receita", card: "Novo cartão", bill: `Informar fatura${form.cardName ? ` · ${form.cardName}` : ""}`, installment: `Novo parcelamento${form.cardName ? ` · ${form.cardName}` : ""}`, expense: form.kind === "variable" ? "Novo gasto variável" : "Nova conta fixa", goal: "Nova meta", investment: "Novo investimento", adjustGoal: `Guardar / retirar${form.goalName ? ` · ${form.goalName}` : ""}`, adjustInvestment: `Aporte / resgate${form.investmentName ? ` · ${form.investmentName}` : ""}` } as Any)[modal]; return <h2 className="min-w-0 overflow-hidden whitespace-nowrap font-bold font-display" style={fitLine(title, 18, 560, 12)}>{title}</h2>; })()}
+            <div className="mb-5 flex items-center justify-between gap-3">{(() => { const title = form.id && modal === "income" ? `Editar receita${form.name ? ` · ${form.name}` : ""}` : form.id && modal === "expense" ? `Editar gasto${form.name ? ` · ${form.name}` : ""}` : form.id && modal === "card" ? `Editar cartão${form.name ? ` · ${form.name}` : ""}` : ({ income: "Nova receita", card: "Novo cartão", bill: `Informar fatura${form.cardName ? ` · ${form.cardName}` : ""}`, installment: `Novo parcelamento${form.cardName ? ` · ${form.cardName}` : ""}`, expense: form.kind === "variable" ? "Novo gasto variável" : "Nova conta fixa", goal: "Nova meta", investment: "Novo investimento", adjustGoal: `Guardar / retirar${form.goalName ? ` · ${form.goalName}` : ""}`, adjustInvestment: `Aporte / resgate${form.investmentName ? ` · ${form.investmentName}` : ""}`, addExpense: `Adicionar valor${form.expenseName ? ` · ${form.expenseName}` : ""}` } as Any)[modal]; return <h2 className="min-w-0 overflow-hidden whitespace-nowrap font-bold font-display" style={fitLine(title, 18, 560, 12)}>{title}</h2>; })()}
               <button aria-label="Fechar" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)]" onClick={() => setModal(null)}><IconX size={19} /></button></div>
             <form className="space-y-4" onSubmit={e => { e.preventDefault();
               if (modal === "income") post(form.id ? "updateIncome" : "income", { ...form, recurring: form.recurring !== "nao" });
               else if (modal === "expense") { setContasKind(form.kind === "variable" ? "variable" : "fixed"); post(form.id ? "updateExpense" : "expense", { ...form, month: form.month || month, dueDay: form.kind === "variable" ? "" : form.dueDay }); }
               else if (modal === "card") post(form.id ? "updateCard" : "card", form);
+              else if (modal === "addExpense") { const delta = Number(String(form.delta ?? "").replace(",", ".")); if (!Number.isFinite(delta) || Math.round(delta * 100) / 100 <= 0) setError("Informe um valor maior que zero para adicionar."); else post("addToExpense", { id: form.id, delta }); }
               else if (modal === "adjustGoal" || modal === "adjustInvestment") post(modal, form);
               else post(modal, form);
             }}>
@@ -760,10 +761,23 @@ export default function Page() {
               {modal === "expense" && <><div><label>Nome</label><input required placeholder={form.kind === "variable" ? "Pão, carne, mercado…" : "Aluguel, energia, internet…"} {...F("name")} /></div><div><label>Valor (R$)</label><input required type="number" step="0.01" min="0" {...F("amount")} /></div>{form.id && <div><label>Tipo</label><Segmented value={form.kind ?? "fixed"} onChange={(v: string) => set("kind", v)} options={[["fixed", "Fixo (todo mês)"], ["variable", "Variável (este mês)"]]} /></div>}{form.kind !== "variable" && <div><label>Vencimento (dia)</label><input type="number" min="1" max="31" {...F("dueDay")} /></div>}<div><label>Categoria</label><CustomSelect value={form.category ?? (form.kind === "variable" ? "Mercado" : "Contas da casa")} onChange={(v: string) => set("category", v)} options={CATEGORIES} /></div>{form.kind === "variable" && <p className="text-sm leading-snug text-[var(--dim)]">Gasto já feito neste mês: entra no Balanço junto com as contas fixas, sem vencimento e sem marcar como pago.</p>}</>}
               {modal === "goal" && <><div><label>Nome da meta</label><input required placeholder="Reserva, viagem…" {...F("name")} /></div><div><label>Valor alvo (R$)</label><input required type="number" step="0.01" min="0" {...F("target")} /></div><div><label>Já guardado (R$)</label><input type="number" step="0.01" min="0" {...F("saved")} /></div><div><label>Prazo (mês, opcional)</label><input type="month" {...F("deadlineMonth")} /></div></>}
               {modal === "investment" && <><div><label>Nome</label><input required placeholder="Caixinha, Cofrinho…" {...F("name")} /></div><div><label>Banco</label><input placeholder="Nubank, Banco do Brasil…" {...F("bank")} /></div><div><label>Saldo atual (R$)</label><input type="number" step="0.01" min="0" {...F("balance")} /></div><div><label>Aporte mensal (R$)</label><input type="number" step="0.01" min="0" {...F("monthlyAmount")} /></div><div><label>Começando em</label><input required type="month" {...F("startMonth")} /></div></>}
+              {modal === "addExpense" && (() => { const delta = Number(String(form.delta ?? "").replace(",", ".")); const valid = Number.isFinite(delta) && Math.round(delta * 100) / 100 > 0; const current = Number(form.currentAmount) || 0; return <>
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] px-4 py-3.5 lg:rounded-3xl lg:px-5">
+                  <div className="flex items-baseline justify-between gap-3"><span className="min-w-0 overflow-hidden whitespace-nowrap text-sm text-[var(--dim)]" style={fitLine(form.expenseName || "Gasto variável", 14, 300, 10)}>{form.expenseName || "Gasto variável"}</span><span className="shrink-0 whitespace-nowrap font-bold font-display" style={fit(fmt(current), 16)}>{fmt(current)}</span></div>
+                  <p className="mt-1 text-xs leading-snug text-[var(--dim)]">Valor atual neste mês. A soma entra neste lançamento, sem criar outro gasto.</p>
+                </div>
+                <div><label>Valor a adicionar (R$)</label><input required autoFocus type="number" inputMode="decimal" step="0.01" min="0.01" placeholder="Ex.: 50,00" {...F("delta")} /></div>
+                {String(form.delta ?? "") !== "" && !valid && <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2 text-sm leading-snug text-[var(--danger)]">Informe um valor maior que zero para adicionar.</p>}
+                <div className="flex items-baseline justify-between gap-3 rounded-2xl bg-[var(--teal-soft)] px-4 py-3.5 lg:rounded-3xl lg:px-5"><span className="whitespace-nowrap text-sm font-semibold">Novo total</span><span className="shrink-0 whitespace-nowrap font-extrabold text-[var(--teal)] font-display" style={fit(fmt(current + (valid ? Math.round(delta * 100) / 100 : 0)), 19)}>{fmt(current + (valid ? Math.round(delta * 100) / 100 : 0))}</span></div>
+                {form.additions?.length > 0 && <div>
+                  <p className="mb-2 text-xs font-bold uppercase tracking-wide text-[var(--dim)]">Adições anteriores</p>
+                  <div className="space-y-1.5">{form.additions.slice(0, 5).map((a: Any) => <div key={a.id} className="flex items-baseline justify-between gap-3 rounded-xl bg-[var(--surface-2)] px-3 py-2 text-sm"><span className="whitespace-nowrap text-[var(--dim)]">{new Date(a.createdAt).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" })}</span><span className="shrink-0 whitespace-nowrap font-semibold font-display">+ {fmt(a.amount)}</span></div>)}</div>
+                </div>}
+              </>; })()}
               {(modal === "adjustGoal" || modal === "adjustInvestment") && <div><label>Valor (use negativo para retirar)</label><input required type="number" step="0.01" {...F("delta")} /></div>}
               <div className="grid grid-cols-[1fr_2fr] gap-2.5">
                 <button type="button" onClick={() => setModal(null)} className="min-h-[44px] min-w-0 whitespace-nowrap rounded-xl bg-[var(--surface-2)] px-2 py-2.5 text-sm font-semibold text-[var(--dim)] font-display">Cancelar</button>
-                <button className="min-h-[44px] min-w-0 whitespace-nowrap rounded-xl bg-[var(--accent)] px-2 py-2.5 text-sm font-semibold text-[var(--on-accent)] font-display">Salvar</button>
+                <button className="min-h-[44px] min-w-0 whitespace-nowrap rounded-xl bg-[var(--accent)] px-2 py-2.5 text-sm font-semibold text-[var(--on-accent)] font-display">{modal === "addExpense" ? "Adicionar e somar" : "Salvar"}</button>
               </div>
             </form>
           </div>
@@ -1007,7 +1021,7 @@ function Card({ title, action, children }: Any) { return <div className="rounded
 function SectionHeader({ title, subtitle, action }: Any) { return <div className="px-1 lg:col-span-full lg:px-0"><div className="flex min-h-[40px] flex-wrap items-center justify-between gap-x-2 gap-y-1"><h2 className="whitespace-nowrap text-[15px] font-bold leading-tight font-display sm:text-base lg:text-[23px] lg:desktop-section-title">{title}</h2>{action}</div>{subtitle && <p className="mt-1 whitespace-nowrap leading-snug text-[var(--dim)]" style={{ fontSize: subtitle.length > 44 ? 11 : 12 }}>{subtitle}</p>}</div>; }
 function Empty({ text, icon }: Any) { return <p className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-[var(--border)] px-4 py-5 text-center text-sm leading-snug text-[var(--dim)] lg:rounded-3xl lg:bg-[var(--surface)]/60 lg:px-6 lg:py-10 lg:text-[15px]">{icon}<span className="min-w-0">{text}</span></p>; }
 function AddBtn({ label, onClick }: Any) { return <button onClick={onClick} className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[var(--accent)] px-3 text-[12.5px] font-semibold text-[var(--on-accent)] font-display lg:min-h-[46px] lg:rounded-2xl lg:px-5 lg:text-sm lg:transition-transform lg:hover:-translate-y-0.5 lg:desktop-primary-btn"><IconPlus size={14} />{label}</button>; }
-function RowMenu({ title, onEdit, onDelete, onDisconnect, onCard }: Any) {
+function RowMenu({ title, onAdd, onEdit, onDelete, onDisconnect, onCard }: Any) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<Any>(null);
   // Menu em posição fixa (coordenadas da tela): escapa do overflow-hidden dos
@@ -1019,7 +1033,7 @@ function RowMenu({ title, onEdit, onDelete, onDisconnect, onCard }: Any) {
     window.addEventListener("scroll", close, true);
     return () => { window.removeEventListener("resize", close); window.removeEventListener("scroll", close, true); };
   }, [open]);
-  if (!onEdit && !onDelete && !onDisconnect) return null;
+  if (!onAdd && !onEdit && !onDelete && !onDisconnect) return null;
   const toggle = (e: Any) => {
     if (open) { setOpen(false); return; }
     const r = e.currentTarget.getBoundingClientRect();
@@ -1033,7 +1047,8 @@ function RowMenu({ title, onEdit, onDelete, onDisconnect, onCard }: Any) {
       className={onCard ? "grid h-9 w-9 place-items-center rounded-full bg-black/25 text-white active:bg-black/40" : "grid h-9 w-8 place-items-center rounded-full text-[var(--dim)] active:bg-[var(--surface-2)]"}><IconDots size={18} /></button>
     {open && pos && createPortal(<>
       <div className="fixed inset-0 z-[55]" onClick={() => setOpen(false)} />
-      <div role="menu" style={pos} className="fixed z-[60] w-44 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1.5 text-[var(--text)] shadow-2xl">
+      <div role="menu" style={pos} className="fixed z-[60] w-52 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1.5 text-[var(--text)] shadow-2xl">
+        {onAdd && <button type="button" role="menuitem" onClick={() => { setOpen(false); onAdd(); }} className="flex w-full items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2.5 text-left text-[15px] active:bg-[var(--surface-2)]"><IconPlus size={16} className="shrink-0 text-[var(--accent)]" />Adicionar valor</button>}
         {onEdit && <button type="button" role="menuitem" onClick={() => { setOpen(false); onEdit(); }} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[15px] active:bg-[var(--surface-2)]"><IconPencil size={16} className="shrink-0 text-[var(--dim)]" />Editar</button>}
         {onDisconnect && <button type="button" role="menuitem" onClick={() => { setOpen(false); onDisconnect(); }} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[15px] active:bg-[var(--surface-2)]"><IconUnlink size={16} className="shrink-0 text-[var(--dim)]" />Desconectar</button>}
         {onDelete && <button type="button" role="menuitem" onClick={() => { setOpen(false); onDelete(); }} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[15px] text-[var(--danger)] active:bg-[var(--surface-2)]"><IconTrash size={16} className="shrink-0" />Excluir</button>}
@@ -1041,16 +1056,16 @@ function RowMenu({ title, onEdit, onDelete, onDisconnect, onCard }: Any) {
     </>, document.body)}
   </div>;
 }
-function Row({ title, sub, subDesktop, value, paid, danger, tone, onToggle, onEdit, onDelete }: Any) {
+function Row({ title, sub, subDesktop, value, paid, danger, tone, onToggle, onAdd, onEdit, onDelete }: Any) {
   // Item em card próprio, estilo app Android: nome em uma linha só (fonte adaptativa,
   // sem quebrar e sem "..."), detalhes e valor na linha de baixo, também em uma linha só.
-  const hasMenu = !!(onEdit || onDelete);
+  const hasMenu = !!(onAdd || onEdit || onDelete);
   // Orçamentos de largura p/ tela ~360px: com menu ⋯ o conteúdo é mais estreito.
   // A margem negativa só existe com menu (estende o valor sob o botão); sem menu
   // ela empurrava o valor para fora do card (Próximos vencimentos).
-  const subAvail = (hasMenu ? 208 : 214) - Math.min(110, String(value).length * 8.2);
+  const subAvail = (onAdd ? 168 : hasMenu ? 208 : 214) - Math.min(110, String(value).length * 8.2);
   const content = <>
-    <div className={`row-title max-w-full overflow-hidden whitespace-nowrap font-semibold leading-tight lg:col-start-1 lg:row-start-1 lg:overflow-visible ${paid ? "text-[var(--dim)] line-through" : ""}`} style={{ ...fitLine(title, 15.5, hasMenu ? 300 : 360), "--row-title-len": Math.max(1, String(title).length), "--row-value-len": Math.max(1, String(value).length) } as Any}>{title}</div>
+    <div className={`row-title max-w-full overflow-hidden whitespace-nowrap font-semibold leading-tight lg:col-start-1 lg:row-start-1 lg:overflow-visible ${paid ? "text-[var(--dim)] line-through" : ""}`} style={{ ...fitLine(title, 15.5, onAdd ? 240 : hasMenu ? 300 : 360), "--row-title-len": Math.max(1, String(title).length), "--row-value-len": Math.max(1, String(value).length) } as Any}>{title}</div>
     <div className={`${hasMenu ? "-mr-9" : ""} mt-1 flex max-w-full items-baseline justify-between gap-2 lg:contents`}>
       <span className={`min-w-0 overflow-hidden whitespace-nowrap leading-tight lg:hidden ${danger ? "font-semibold text-[var(--accent)]" : "text-[var(--dim)]"}`} style={fitLine(sub, 12, subAvail / 0.55, 9)}>{sub}</span>
       <span className={`row-sub hidden min-w-0 overflow-hidden whitespace-nowrap leading-tight lg:col-start-1 lg:row-start-2 lg:mt-1 lg:block lg:overflow-visible ${danger ? "font-semibold text-[var(--accent)]" : "text-[var(--dim)]"}`} style={{ "--row-sub-len": Math.max(1, String(subDesktop || sub).length), "--row-value-len": Math.max(1, String(value).length) } as Any}>{subDesktop || sub}</span>
@@ -1064,7 +1079,8 @@ function Row({ title, sub, subDesktop, value, paid, danger, tone, onToggle, onEd
     {onEdit
       ? <button type="button" aria-label={`Editar ${title}`} title="Toque para editar" onClick={onEdit} className="min-w-0 flex-1 rounded-xl px-0.5 py-0.5 text-left active:bg-[var(--surface-2)] lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-3">{content}</button>
       : <div className="min-w-0 flex-1 px-0.5 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-3">{content}</div>}
-    <div className="shrink-0 self-start"><RowMenu title={title} onEdit={onEdit} onDelete={onDelete} /></div>
+    {onAdd && <button type="button" aria-label={`Adicionar valor em ${title}`} title="Adicionar valor" onClick={onAdd} className="grid h-9 w-9 shrink-0 place-items-center self-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)] active:bg-[var(--surface-2)] lg:h-10 lg:w-10"><IconPlus size={18} stroke={2.4} /></button>}
+    <div className="shrink-0 self-start"><RowMenu title={title} onAdd={onAdd} onEdit={onEdit} onDelete={onDelete} /></div>
   </div>;
 }
 

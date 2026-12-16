@@ -159,7 +159,7 @@ Isso deixa a troca de mês rápida, porque os dados já estão carregados. O cus
 
 ### 4.3 Como as escritas funcionam
 
-As criações, edições e exclusões das finanças pessoais passam principalmente por `POST /api/items` e `DELETE /api/items`, com um campo `type` que diz o que está sendo alterado. Exemplos de tipos: `income`, `expense`, `card`, `bill`, `installment`, `goal`, `investment`, `updateIncome`, `updateExpense`, `updateCard`, `toggleBillPaid`, `toggleExpensePaid`, `toggleContribution`, `adjustGoal` e `adjustInvestment`.
+As criações, edições e exclusões das finanças pessoais passam principalmente por `POST /api/items` e `DELETE /api/items`, com um campo `type` que diz o que está sendo alterado. Exemplos de tipos: `income`, `expense`, `card`, `bill`, `installment`, `goal`, `investment`, `updateIncome`, `updateExpense`, `updateCard`, `toggleBillPaid`, `toggleExpensePaid`, `toggleContribution`, `adjustGoal`, `adjustInvestment` e `addToExpense`.
 
 Os Espaços têm rota própria, `POST /api/spaces`, também com campo `action`. A integração com o mercado tem rota própria. Conta, autenticação, administração, exportação e exclusão também têm rotas próprias. A lista completa está na seção de rotas de API.
 
@@ -492,6 +492,8 @@ Na aba Contas, a subaba Variáveis reúne gastos do dia a dia daquele mês, como
 Cada gasto variável tem nome, valor e categoria. Ele não tem vencimento e não precisa marcar como pago, porque representa dinheiro já gasto. Mesmo assim ele entra no Balanço junto com as fixas. A tela mostra o total dos variáveis.
 
 Ao editar um gasto, a pessoa pode trocar o tipo entre fixo e variável. A troca usa o mês que está sendo exibido quando o gasto passa a ser variável.
+
+Gasto variável manual que se repete no mês, como combustível e pedágio, tem a ação Adicionar valor, no botão de mais ao lado do lançamento e no menu de três pontos. O modal mostra o valor atual, o campo do valor a adicionar e o novo total calculado na hora. Ao confirmar, o servidor soma com incremento atômico no mesmo lançamento, sem duplicar, sem mudar categoria, mês ou estado de pago, e o Balanço, o ranking de gastos e o histórico refletem o novo total. Valor zero, negativo ou inválido é recusado na tela e no servidor com mensagem clara. Cada soma fica registrada com valor e data na tabela `ExpenseAddition` (migração `20261216070000_expense_additions`), aparece em Adições anteriores no próprio modal, a linha do lançamento mostra quantas adições já teve e a exportação de dados inclui esses registros. O lançamento sincronizado do app de mercado não aceita adição manual, porque é atualizado sozinho.
 
 ### 8.7 Cartões
 
@@ -976,6 +978,7 @@ Tipos aceitos em `/api/items`:
 | `toggleBillPaid` | Marca ou desmarca fatura como paga |
 | `installment` | Cria parcelamento no cartão |
 | `goal` | Cria meta |
+| `addToExpense` | Soma valor a gasto variável manual existente, com registro da adição |
 | `adjustGoal` | Ajusta valor guardado da meta |
 | `investment` | Cria investimento ou reserva |
 | `toggleContribution` | Marca ou desmarca aporte do mês como guardado |

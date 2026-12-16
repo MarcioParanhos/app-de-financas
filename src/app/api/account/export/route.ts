@@ -14,7 +14,7 @@ export async function GET() {
     include: {
       incomes: true,
       cards: { include: { bills: true, installments: true } },
-      expenses: { include: { payments: true } },
+      expenses: { include: { payments: true, additions: { orderBy: { createdAt: "asc" } } } },
       goals: true,
       investments: { include: { contributions: true } },
       marketIntegration: { select: { listName: true, lastTotal: true, lastSyncedAt: true, createdAt: true } },
@@ -62,8 +62,9 @@ export async function GET() {
       parcelamentos: c.installments.map((i: any) => strip(i, ["cardId"])),
     })),
     despesas: user.expenses.map((e: any) => ({
-      ...strip(e, ["userId", "payments"]),
+      ...strip(e, ["userId", "payments", "additions"]),
       pagamentos: e.payments.map((p: any) => strip(p, ["expenseId"])),
+      adicoes: e.additions.map((a: any) => strip(a, ["expenseId"])),
     })),
     metas: user.goals.map((g: any) => strip(g, ["userId"])),
     investimentos: user.investments.map((inv: any) => ({

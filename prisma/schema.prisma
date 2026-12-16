@@ -197,6 +197,7 @@ model Expense {
   // do app de mercado. É o que evita duplicar a cada sincronização.
   source   String?
   payments ExpensePayment[]
+  additions ExpenseAddition[]
 
   @@unique([userId, source, month])
 }
@@ -209,6 +210,18 @@ model ExpensePayment {
   paid      Boolean @default(true)
 
   @@unique([expenseId, month])
+}
+
+// Registro simples de cada valor somado a um gasto variável pelo
+// botão Adicionar valor, para a pessoa conferir depois no modal.
+model ExpenseAddition {
+  id        String   @id @default(cuid())
+  expenseId String
+  expense   Expense  @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  amount    Float
+  createdAt DateTime @default(now())
+
+  @@index([expenseId, createdAt])
 }
 
 model Goal {

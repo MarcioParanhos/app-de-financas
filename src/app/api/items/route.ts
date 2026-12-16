@@ -86,6 +86,31 @@ export async function POST(req: Request) {
         await prisma.expense.update({ where: { id: exp.id }, data: { name: str(data.name) || "Gasto", amount: money(data.amount), category: str(data.category, 60) || "Outros", kind, month: kind === "variable" ? (month(data.month) || exp.month) : null, dueDay: data.dueDay ? day(data.dueDay) : null } });
         break;
       }
+      case "addToExpense": {
+        // Adicionar valor a um gasto variável que já existe, por
+        // exemplo combustível abastecido várias vezes no mês. A soma
+        // é incremento atômico no banco, sem duplicar lançamento e
+        // sem tocar em categoria, mês ou estado de pago. Cada soma
+        // fica registrada para conferir depois no modal.
+        const raw = Number(String(data.delta ?? "").replace(",", "."));
+        const delta = Math.round(raw * 100) / 100;
+        if (!Number.isFinite(raw) || delta <= 0) throw userError("Informe um valor maior que zero para adicionar.");
+        if (delta > MAX_AMOUNT) throw userError("Esse valor é alto demais para adicionar.");
+        const exp = await prisma.expense.findFirst({ where: { id: str(data.id), userId } });
+        if (!exp) throw userError("Gasto não encontrado");
+        if (exp.source) throw userError("Esse gasto vem do app de mercado e é atualizado sozinho.");
+        if (exp.kind !== "variable" || !exp.active) throw userError("Só dá para adicionar valor em gasto variável deste mês.");
+        if (exp.amount + delta > MAX_AMOUNT) throw userError("Esse valor é alto demais para adicionar.");
+        await prisma.$transaction(async (tx: any) => {
+          const updated = await tx.expense.updateMany({
+            where: { id: exp.id, userId, kind: "variable", source: null, active: true },
+            data: { amount: { increment: delta } },
+          });
+          if (updated.count === 0) throw userError("Gasto não encontrado");
+          await tx.expenseAddition.create({ data: { expenseId: exp.id, amount: delta } });
+        });
+        break;
+      }
       case "toggleBillPaid": {
         await ownCard(userId, str(data.cardId));
         const existing = await prisma.bill.findUnique({ where: { cardId_month: { cardId: str(data.cardId), month: month(data.month) } } });
