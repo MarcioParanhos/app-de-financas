@@ -47,7 +47,7 @@ export default function LandingPurchaseDemo() {
             <IconShoppingBag size={23} />
           </span>
           <div className="min-w-0">
-            <p className="font-display text-lg font-extrabold leading-tight text-[#f4f1ea]">Teste agora, sem cadastro</p>
+            <p className="font-display whitespace-nowrap text-[clamp(15px,4.6vw,18px)] font-extrabold leading-tight text-[#f4f1ea]">Teste agora, sem cadastro</p>
             <p className="text-sm text-[#9aa0ab]">Nada do que você digitar sai do seu aparelho.</p>
           </div>
         </div>
@@ -90,7 +90,7 @@ export default function LandingPurchaseDemo() {
           {[1, 3, 6, 10, 12].map((n) => (
             <button
               key={n} type="button" onClick={() => setCount(n)} aria-pressed={count === n}
-              className={`min-h-[42px] rounded-full px-4 text-sm font-extrabold transition ${count === n ? "bg-[#14b8a6] text-white" : "bg-white/8 text-[#c9cdd6] hover:bg-white/15"}`}
+              className={`min-h-[42px] whitespace-nowrap rounded-full px-3 text-[13px] font-extrabold transition sm:px-4 sm:text-sm ${count === n ? "bg-[#14b8a6] text-white" : "bg-white/8 text-[#c9cdd6] hover:bg-white/15"}`}
               style={count === n ? undefined : { background: "rgba(255,255,255,.08)" }}
             >
               {n === 1 ? "À vista" : `${n}x`}
@@ -102,7 +102,7 @@ export default function LandingPurchaseDemo() {
         </div>
 
         <div className="mt-6 rounded-3xl p-5" style={{ background: verdict.bg }} aria-live="polite">
-          <p className="font-display text-2xl font-extrabold leading-tight" style={{ color: verdict.color }}>{verdict.title}</p>
+          <p className="font-display whitespace-nowrap text-[clamp(19px,5.6vw,24px)] font-extrabold leading-tight" style={{ color: verdict.color }}>{verdict.title}</p>
           <p className="mt-1.5 text-sm leading-relaxed text-[#e7e4dc]">
             {result.verdict === "bad"
               ? `A parcela passa da sua sobra e faltariam ${money(Math.abs(result.tightest.leftover))} por mês. Tente mais parcelas ou um valor menor.`
@@ -136,11 +136,11 @@ export default function LandingPurchaseDemo() {
         </p>
         <a
           href={APP_URL}
-          className="lp-btn font-display mt-5 inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#ff7a1a] to-[#e85d04] px-6 py-3.5 text-base font-extrabold text-white shadow-[0_18px_36px_-14px_rgba(255,122,26,.85)] transition hover:-translate-y-0.5 sm:w-auto"
+          className="lp-btn font-display mt-5 inline-flex min-h-[50px] max-w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-gradient-to-r from-[#ff7a1a] to-[#e85d04] px-4 py-3.5 text-[clamp(14px,4.1vw,16px)] font-extrabold text-white shadow-[0_18px_36px_-14px_rgba(255,122,26,.85)] transition hover:-translate-y-0.5 sm:px-6"
         >
-          Simular com meus dados reais <IconArrowRight size={18} />
+          Simular com dados reais <IconArrowRight size={18} className="shrink-0" />
         </a>
-        <p className="mt-3 text-sm font-semibold text-[#5eead4]">7 dias de Premium grátis, sem cartão.</p>
+        <p className="mt-3 whitespace-nowrap text-[13px] font-semibold text-[#5eead4] sm:text-sm">7 dias de Premium grátis, sem cartão.</p>
       </div>
     </div>
   );
