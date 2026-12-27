@@ -3,10 +3,11 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom";
 import Spaces from "@/components/Spaces";
 import Admin from "@/components/Admin";
+import PurchaseSimulator from "@/components/PurchaseSimulator";
 import { LimitNote, PlanBadge, PremiumBadge, PremiumInviteModal, type PremiumInviteState } from "@/components/Premium";
 import { FREE_LIMITS, type PremiumFeature } from "@/lib/plan";
 import { NO_DOCUMENTS_OR_BANK_DATA_SHORT } from "@/lib/legal";
-import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown, IconFileTypePdf, IconAlertTriangle, IconChevronLeft, IconChevronRight, IconPencil, IconDots, IconSettings, IconMail, IconLock, IconEye, IconEyeOff, IconArrowRight, IconShieldCheck, IconShoppingCart, IconRefresh, IconLink, IconUnlink, IconUsers, IconUser, IconShieldCheck as IconAdmin, IconFileExport, IconFileText, IconCrown, IconConfetti, IconBulb } from "@tabler/icons-react";
+import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown, IconFileTypePdf, IconAlertTriangle, IconChevronLeft, IconChevronRight, IconPencil, IconDots, IconSettings, IconMail, IconLock, IconEye, IconEyeOff, IconArrowRight, IconShieldCheck, IconShoppingCart, IconRefresh, IconLink, IconUnlink, IconUsers, IconUser, IconShieldCheck as IconAdmin, IconFileExport, IconFileText, IconCrown, IconConfetti, IconBulb, IconShoppingBag } from "@tabler/icons-react";
 
 type Any = any;
 // Reserva enquanto os dados carregam. A lista de verdade vem do banco,
@@ -88,6 +89,7 @@ export default function Page() {
   const [verifyError, setVerifyError] = useState(false);
   const [resendBusy, setResendBusy] = useState(false);
   const [resendMsg, setResendMsg] = useState("");
+  const [simulator, setSimulator] = useState<Any>(null);
 
   useEffect(() => {
     const saved = localStorage.getItem("financas-theme");
@@ -159,17 +161,19 @@ export default function Page() {
     }
   };
   useEffect(() => {
-    if (!modal && !confirmState && !settingsOpen && !premiumInvite) return;
+    if (!modal && !confirmState && !settingsOpen && !premiumInvite && !simulator) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      if (premiumInvite) setPremiumInvite(null);
+      if (simulator) setSimulator(null);
+      
+      else if (premiumInvite) setPremiumInvite(null);
       else if (confirmState) setConfirmState(null);
       else if (modal) setModal(null);
       else setSettingsOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [modal, confirmState, settingsOpen, premiumInvite]);
+  }, [modal, confirmState, settingsOpen, premiumInvite, simulator]);
   // Integração com o app de mercado: ao abrir, sincroniza o total da lista.
   useEffect(() => {
     if (!user) return;
@@ -251,7 +255,9 @@ export default function Page() {
       const bill = c.bills.find((b: Any) => b.month === month);
       const parcels = c.installments.map((p: Any) => { const idx = monthDiff(p.startMonth, month); return idx >= 0 && idx < p.count ? { ...p, idx, value: p.total / p.count } : null; }).filter(Boolean);
       const parcelTotal = parcels.reduce((s: number, p: Any) => s + p.value, 0);
-      return { card: c, bill, parcels, total: (bill?.amount || 0) + parcelTotal, paid: !!bill?.paid };
+      // Fatura informada é a parte fora das parcelas cadastradas.
+      const total = (bill?.amount || 0) + parcelTotal;
+      return { card: c, bill, parcels, parcelTotal, total, paid: !!bill?.paid };
     });
     const expenses = data.expenses.filter((e: Any) => e.active && (e.kind === "fixed" || e.month === month)).map((e: Any) => ({ ...e, paid: e.kind === "variable" || !!e.payments.find((p: Any) => p.month === month && p.paid) }));
     const investments = data.investments.filter((i: Any) => i.active && monthDiff(i.startMonth, month) >= 0).map((i: Any) => ({ ...i, done: !!i.contributions.find((c: Any) => c.month === month && c.done) }));
@@ -435,6 +441,14 @@ export default function Page() {
               <div key={label} className="min-w-0 overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-3 py-4 lg:flex lg:flex-col lg:items-start lg:justify-center lg:gap-2 lg:rounded-[24px] lg:px-8 lg:py-6 lg:desktop-card lg:desktop-kpi lg:desktop-stat"><div className="text-[11px] uppercase text-[var(--dim)] lg:desktop-kpi-label">{label}</div><div className="whitespace-nowrap font-bold font-display" style={fit(fmt(v), 15)}>{fmt(v)}</div></div>
             ))}
           </div>
+          <button type="button" onClick={() => setSimulator({})} className="flex w-full items-center gap-3 rounded-3xl bg-[var(--accent)] px-5 py-4 text-left text-[var(--on-accent)] shadow-sm transition-all hover:-translate-y-0.5 lg:col-span-12 lg:rounded-[24px] lg:px-7 lg:py-5">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-black/20"><IconShoppingBag size={22} /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block whitespace-nowrap text-[17px] font-extrabold leading-tight font-display lg:text-lg">Posso comprar isso?</span>
+              <span className="mt-0.5 block text-[13px] leading-snug opacity-90">Simule antes de parcelar e veja o mês que aperta</span>
+            </span>
+            <IconArrowRight size={19} className="shrink-0" />
+          </button>
           {marketButtonVisible && (
             <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 lg:col-span-12 lg:rounded-[20px] lg:px-5 lg:py-3 lg:desktop-card">
               <div className="flex items-center gap-2.5 lg:gap-3">
@@ -548,6 +562,14 @@ export default function Page() {
 
         {tab === "cartoes" && <section className="space-y-4 lg:space-y-6">
           <SectionHeader title="Meus cartões" action={<AddBtn label="Novo cartão" onClick={() => open("card", { color: "#0f766e", dueDay: 10 })} />} />
+          <button type="button" onClick={() => setSimulator({})} className="flex w-full items-center gap-3 rounded-3xl bg-[var(--accent)] px-5 py-4 text-left text-[var(--on-accent)] shadow-sm transition-all hover:-translate-y-0.5 lg:rounded-[24px] lg:px-7 lg:py-5">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-black/20"><IconShoppingBag size={22} /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block whitespace-nowrap text-[17px] font-extrabold leading-tight font-display lg:text-lg">Posso comprar isso?</span>
+              <span className="mt-0.5 block text-[13px] leading-snug opacity-90">Simule antes de parcelar e veja o mês que aperta</span>
+            </span>
+            <IconArrowRight size={19} className="shrink-0" />
+          </button>
           <div className="space-y-4 empty:hidden lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0 xl:grid-cols-3">
           {calc.cardRows.map((r: Any) => {
             const color = r.card.color || "#0f766e";
@@ -569,7 +591,7 @@ export default function Page() {
                     <div className="flex shrink-0 items-center gap-1.5">
                       <ContactlessMark />
                       <RowMenu title={r.card.name} onCard
-                        onEdit={() => open("card", { id: r.card.id, name: r.card.name, bank: r.card.bank || "", color, limit: r.card.limit ?? "", dueDay: r.card.dueDay, closingDay: r.card.closingDay ?? "" })}
+                        onEdit={() => open("card", { id: r.card.id, name: r.card.name, nameTouched: true, bank: r.card.bank || "", color, limit: r.card.limit ?? "", dueDay: r.card.dueDay, closingDay: r.card.closingDay ?? "" })}
                         onDelete={() => del("card", r.card.id, r.card.name)} />
                     </div>
                   </div>
@@ -763,7 +785,8 @@ export default function Page() {
                     </label>
                   </div>
                 </div></>}
-              {modal === "bill" && <><p className="text-sm text-[var(--dim)]">Valor da fatura fora das parcelas cadastradas (as parcelas entram sozinhas).</p><div><label>Valor (R$)</label><input required type="number" step="0.01" min="0" {...F("amount")} /></div></>}
+              {modal === "bill" && <><p className="text-sm text-[var(--dim)]">Valor da fatura fora das parcelas cadastradas (as parcelas entram sozinhas).</p>
+                <div><label>Valor fora das parcelas (R$)</label><input required type="number" step="0.01" min="0" {...F("amount")} /></div></>}
               {modal === "installment" && <><div><label>O que você parcelou</label><input required placeholder="Geladeira, celular…" {...F("name")} /></div><div><label>Valor total (R$)</label><input required type="number" step="0.01" min="0" {...F("total")} /></div><div className="grid grid-cols-2 gap-2"><div><label>Nº de parcelas</label><input required type="number" min="1" max="60" {...F("count")} /></div><div><label>Primeira parcela</label><input required type="month" {...F("startMonth")} /></div></div></>}
               {modal === "expense" && <><div><label>Nome</label><input required placeholder={form.kind === "variable" ? "Pão, carne, mercado…" : "Aluguel, energia, internet…"} {...F("name")} /></div><div><label>Valor (R$)</label><input required type="number" step="0.01" min="0" {...F("amount")} /></div>{form.id && <div><label>Tipo</label><Segmented value={form.kind ?? "fixed"} onChange={(v: string) => set("kind", v)} options={[["fixed", "Fixo (todo mês)"], ["variable", "Variável (este mês)"]]} /></div>}{form.kind !== "variable" && <div><label>Vencimento (dia)</label><input type="number" min="1" max="31" {...F("dueDay")} /></div>}<div><label>Categoria</label><CustomSelect value={form.category ?? defaultCategory(form.kind === "variable" ? "variable" : "fixed")} onChange={(v: string) => set("category", v)} options={categories} /></div>{form.kind === "variable" && <p className="text-sm leading-snug text-[var(--dim)]">Gasto já feito neste mês: entra no Balanço junto com as contas fixas, sem vencimento e sem marcar como pago.</p>}</>}
               {modal === "goal" && <><div><label>Nome da meta</label><input required placeholder="Reserva, viagem…" {...F("name")} /></div><div><label>Valor alvo (R$)</label><input required type="number" step="0.01" min="0" {...F("target")} /></div><div><label>Já guardado (R$)</label><input type="number" step="0.01" min="0" {...F("saved")} /></div><div><label>Prazo (mês, opcional)</label><input type="month" {...F("deadlineMonth")} /></div></>}
@@ -791,6 +814,16 @@ export default function Page() {
         </div>
       )}
 
+      {simulator && data && (
+        <PurchaseSimulator
+          data={data}
+          startMonth={monthKey()}
+          initialCardId={simulator.cardId}
+          onClose={() => setSimulator(null)}
+          onAddInstallment={async (payload) => { await api("/api/items", { type: "installment", data: payload }); await load(); }}
+        />
+      )}
+
       {confirmState && (
         <div className="fixed inset-0 z-[70] grid place-items-center overflow-y-auto bg-black/55 p-4" onClick={() => setConfirmState(null)}>
           <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" className="w-full max-w-sm rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-5 pt-6 text-center shadow-2xl lg:max-w-md lg:rounded-[28px] lg:px-8 lg:pt-8 pb-[max(1.25rem,env(safe-area-inset-bottom))]" onClick={e => e.stopPropagation()}>
@@ -804,6 +837,7 @@ export default function Page() {
           </div>
         </div>
       )}
+
 
       <PremiumInviteModal invite={premiumInvite} billing={user.billing} onClose={() => setPremiumInvite(null)} />
 
@@ -875,7 +909,7 @@ function Segmented({ value, onChange, options }: Any) {
     ))}
   </div>;
 }
-function CustomSelect({ value, onChange, options }: Any) {
+function CustomSelect({ value, onChange, options, placement = "up" }: Any) {
   const [open, setOpen] = useState(false);
   const all = options.includes(value) ? options : [value, ...options];
   return <div className="relative">
@@ -887,7 +921,7 @@ function CustomSelect({ value, onChange, options }: Any) {
     </button>
     {open && <>
       <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-      <div role="listbox" className="absolute bottom-full left-0 z-20 mb-1.5 max-h-60 w-full overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1 shadow-2xl">
+      <div role="listbox" className={`absolute left-0 z-20 max-h-60 w-full overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1 shadow-2xl ${placement === "down" ? "top-full mt-1.5" : "bottom-full mb-1.5"}`}>
         {all.map((o: string) => (
           <button type="button" role="option" aria-selected={o === value} key={o} onClick={() => { onChange(o); setOpen(false); }}
             className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-[15px] ${o === value ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent)]" : ""}`}>

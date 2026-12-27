@@ -1,8 +1,7 @@
 # Documentação completa do MyFinzy
 
 **Produto:** MyFinzy, aplicativo de finanças pessoais
-**Versão documentada:** código publicado até o commit `ab39163`, mais o desfazer adição preparado localmente e aguardando aprovação para publicar
-**Data desta documentação:** 16 de dezembro de 2026
+**Data desta documentação:** 27 de dezembro de 2026
 **Repositório:** `MarcioParanhos/app-de-financas`
 **Projeto local:** `~/workspace/app-de-financas-nextjs/`
 
@@ -202,6 +201,7 @@ app-de-financas-nextjs/
   scripts/
     build.mjs                  Build de produção com Prisma e migrations
     prisma-generate.mjs        Geração do Prisma Client no postinstall
+    test-purchase-simulator.mjs Teste do cálculo Posso comprar isso?
   src/
     middleware.ts              Roteamento por domínio
     app/
@@ -220,12 +220,14 @@ app-de-financas-nextjs/
       Spaces.tsx               Espaços compartilhados
       LegalPage.tsx            Moldura visual das páginas legais
       BackToTop.tsx            Botão voltar ao topo das páginas públicas
+      PurchaseSimulator.tsx    Tela Posso comprar isso?
     lib/
       auth.ts                  Sessão, cookie assinado e revogação
       prisma.ts                Cliente Prisma compartilhado
       plan.ts                  Regra única de quem é Premium
       admin.ts                 Conferência de administrador
       dropdowns.ts             Registro das listas suspensas editáveis
+      purchase-simulator.ts    Cálculo da simulação Posso comprar isso?
       admin-bootstrap.ts       Aposentado, registro inerte sem função
       owner-admin.ts           Aposentado, registro inerte sem função
       email-verification.ts    Token e envio da confirmação de e-mail
@@ -252,8 +254,8 @@ O banco é PostgreSQL. O schema fica em `prisma/schema.prisma`. As migrations fi
 | `PasswordResetToken` | Token de recuperação de senha | Pertence a um usuário |
 | `EmailVerificationToken` | Token de confirmação de e-mail do cadastro e da troca | Pertence a um usuário |
 | `Income` | Receita recorrente ou de um mês só | Pertence a um usuário |
-| `Card` | Cartão de crédito cadastrado | Pertence a um usuário, tem faturas e parcelamentos |
-| `Bill` | Valor informado da fatura de um mês | Pertence a um cartão |
+| `Card` | Cartão de crédito cadastrado, com banco, linha e bandeira | Pertence a um usuário, tem faturas e parcelamentos |
+| `Bill` | Fatura de um mês, manual ou importada | Pertence a um cartão, tem itens detalhados quando importada |
 | `Installment` | Compra parcelada no cartão | Pertence a um cartão |
 | `Expense` | Gasto fixo ou variável | Pertence a um usuário, tem pagamentos por mês |
 | `ExpensePayment` | Marca gasto fixo como pago num mês | Pertence a um gasto |
@@ -301,7 +303,7 @@ O modelo `User` guarda:
 - Código de convite de espaço é único quando existe.
 - Participação em espaço é única por espaço e usuário.
 - Excluir usuário apaga em cascata os dados pessoais ligados a ele, com o cuidado especial dos Espaços descrito na seção de LGPD.
-- Excluir cartão apaga faturas e parcelamentos dele em cascata.
+- Excluir cartão apaga faturas, itens importados e parcelamentos dele em cascata.
 - Excluir espaço apaga membros, itens, orçamentos, pagamentos, aportes e tarefas dele em cascata.
 - Se o responsável por uma tarefa sair ou a conta dele for excluída, a tarefa fica sem responsável. O campo usa `onDelete: SetNull`.
 
@@ -504,8 +506,8 @@ Se uma adição foi feita por engano, cada linha de Adições anteriores tem um 
 
 A aba Cartões cadastra cartões de crédito com visual de cartão:
 
-- Nome do cartão.
-- Banco.
+- Banco, em lista suspensa editável na Administração.
+- Nome exibido, sugerido automaticamente a partir da linha sem sobrescrever nome digitado manualmente pela pessoa.
 - Cor do cartão, com paleta e cor personalizada.
 - Dia de vencimento.
 - Dia de fechamento opcional.
@@ -517,21 +519,38 @@ A aba Cartões cadastra cartões de crédito com visual de cartão:
 - Edição e exclusão pelo menu de três pontos.
 - Prévia do cartão durante a edição.
 
-O MyFinzy não guarda número do cartão. Nome, banco, cor, datas e limite são apenas informações digitadas pela pessoa para organizar a fatura.
+O MyFinzy não guarda número do cartão. Nome, banco, linha, bandeira, cor, datas e limite são apenas informações para organizar a fatura. Cartão antigo com banco em texto livre continua funcionando: o valor atual aparece selecionado mesmo se não estiver na lista.
 
 ### 8.8 Faturas
 
-A fatura de um cartão num mês é a soma de duas partes:
+Na fatura manual, o total do cartão num mês é a soma de duas partes:
 
 ```text
-Total da fatura no mês = valor informado da fatura + parcelas que caem naquele mês
+Total manual no mês = valor informado da fatura + parcelas que caem naquele mês
 ```
 
-O valor informado serve para a parte da fatura fora dos parcelamentos cadastrados. A pessoa pode atualizar esse valor e marcar a fatura como paga ou voltar para em aberto. Fatura paga entra no total pago do Balanço. Fatura em aberto com valor maior que zero aparece em Próximos vencimentos pelo dia de vencimento do cartão.
+O valor informado serve para a parte da fatura fora dos parcelamentos cadastrados.
 
-### 8.9 Parcelamentos
 
-Cada parcelamento tem nome, valor total, quantidade de parcelas e mês inicial. O app distribui o valor total dividido pela quantidade de parcelas nos meses correspondentes. Na tela do cartão, a parcela do mês aparece com progresso, como parcela atual dentro do total. Parcelamento pode ser excluído. O limite de validação atual aceita até 360 parcelas.
+A pessoa pode atualizar o valor manual, importar de novo e marcar a fatura como paga ou voltar para em aberto. Informar a fatura à mão num mês importado volta para a regra manual e apaga o detalhe importado daquele mês, com aviso na tela. Fatura paga entra no total pago do Balanço. Fatura em aberto com valor maior que zero aparece em Próximos vencimentos pelo dia de vencimento do cartão.
+
+### 8.9.1 Posso comprar isso?
+
+O botão Posso comprar isso? fica em destaque no Balanço, com o subtítulo Simule antes de parcelar e veja o mês que aperta, e também no topo da aba Cartões. Ele abre a tela de simulação de compra antes de passar o cartão.
+
+A pessoa informa nome opcional da compra, valor total, número de parcelas com atalhos de à vista, 3, 6, 10 e 12 vezes e campo para outra quantidade, cartão opcional entre os cadastrados e quando a compra começa: agora, na próxima fatura, ou esperando de 1 a 6 meses. A tela responde na hora em linguagem humana: Pode comprar tranquilo, Pode, mas determinado mês vai apertar, ou Não cabe assim. Abaixo do veredito, um gráfico de barras mostra quanto sobra em cada mês projetado, com o mês mais apertado em destaque.
+
+O cálculo fica em `src/lib/purchase-simulator.ts` e roda no aparelho com os dados já carregados da conta, sem coleta nova e sem salvar a simulação no banco. A projeção cobre pelo menos 6 meses e acompanha as parcelas simuladas até um teto de 24 meses; o gráfico mostra os primeiros 12. As premissas são:
+
+- Receitas recorrentes entram todo mês; receita de um mês só entra naquele mês.
+- Contas fixas entram todo mês. Gastos variáveis do mês inicial entram como estão e, nos meses seguintes, entra a média dos últimos meses com gasto variável como estimativa do dia a dia.
+- Aportes mensais de investimentos ativos saem da sobra, igual ao Balanço.
+- Sem receita recorrente cadastrada, a tela avisa e pede quanto sobra por mês hoje depois das contas; a projeção parte desse valor e ajusta o efeito dos parcelamentos que terminam ou começam.
+
+O veredito usa a menor folga projetada: folga negativa é Não cabe assim; folga menor que R$ 150 ou 5% da renda recorrente, o maior dos dois, é aperto; acima disso, cabe tranquilo. Quando um parcelamento atual está para terminar, a tela sugere esperar até o mês em que ele libera dinheiro, dizendo quanto libera por mês, e um toque aplica a espera e recalcula. Quando a compra aperta ou não cabe em menos de 12 parcelas, a tela também oferece simular em 12 vezes.
+
+Se a pessoa comprou, o botão Comprei, adicionar parcela usa o fluxo existente de parcelamentos no cartão escolhido, com tela de confirmação mostrando compra, valor, parcelas, cartão e mês da primeira parcela. Sem cartão escolhido, o botão pede para escolher um cartão antes. Confirmando, o parcelamento é criado uma única vez, o botão fica desabilitado e a tela confirma a adição. Nesta etapa a simulação não tem trava de plano: está aberta para teste. A versão pública sem cadastro na landing page é uma fase seguinte, ainda não implementada.
+
 
 ### 8.10 Metas
 
@@ -646,9 +665,8 @@ A Administração tem três abas: Usuários, descrita acima, Monitoramento e Lis
 
 A aba Listas suspensas é visível somente para admin e edita as opções que aparecem nos selects do app para todos os usuários, agrupadas por lista, com criar, editar o nome, excluir, ativar, desativar e reordenar com setas para cima e para baixo. A ordem definida aqui é a ordem do select.
 
-Hoje o app tem uma única lista suspensa de verdade: Categorias de gastos, as opções do campo Categoria ao criar ou editar conta fixa e gasto variável. As outras opções fixas da tela são botões de escolha ligados à lógica do app, como tipo do gasto, repete todo mês, status do item de Espaço, duração do Premium manual e cores do cartão. Essas não são editáveis, porque mudar os valores quebraria regras do app.
 
-As opções ficam na tabela `DropdownOption` (migração `20261216120000_dropdown_options`, que já cadastra as oito categorias que antes viviam fixas no código). O registro das listas fica em `src/lib/dropdowns.ts`. Os selects leem as opções ativas do banco pelo `GET /api/data`, no campo `dropdowns`, com reserva para os padrões do código enquanto os dados carregam ou se a tabela estiver vazia.
+As opções ficam na tabela `DropdownOption` (migração `20261216120000_dropdown_options` para as categorias e `20261223120000_card_details_invoice_import` para bancos, linhas do BB e bandeiras, com os valores iniciais cadastrados). O registro das listas fica em `src/lib/dropdowns.ts`. Os selects leem as opções ativas do banco pelo `GET /api/data`, no campo `dropdowns`, com reserva para os padrões do código enquanto os dados carregam ou se a tabela estiver vazia.
 
 Proteção de valores em uso: o lançamento guarda o rótulo como texto. Renomear uma opção atualiza os lançamentos que a usam, na mesma transação. Excluir opção em uso é bloqueado com mensagem clara, e o caminho é desativar: a opção sai dos selects sem apagar nada de ninguém. A última opção ativa de uma lista não pode ser desativada nem excluída, para o select nunca ficar vazio. Nome vazio e nome duplicado na mesma lista, sem diferenciar maiúsculas, são recusados na tela e no servidor. A rota é `/api/admin/dropdowns` e confere admin no servidor em leitura e escrita.
 
@@ -988,7 +1006,7 @@ Tipos aceitos em `/api/items`:
 | `updateExpense` | Edita gasto e pode trocar fixo e variável |
 | `toggleExpensePaid` | Marca ou desmarca gasto fixo como pago no mês |
 | `card` | Cria cartão |
-| `updateCard` | Edita nome, banco, datas, limite e cor do cartão |
+| `updateCard` | Edita nome, banco, linha, bandeira, datas, limite e cor do cartão |
 | `bill` | Informa ou atualiza o valor da fatura do mês |
 | `toggleBillPaid` | Marca ou desmarca fatura como paga |
 | `installment` | Cria parcelamento no cartão |
@@ -1177,7 +1195,7 @@ No cadastro, a pessoa aceita os Termos e a Política. O servidor exige o aceite 
 
 ### 17.2 Exportar meus dados
 
-Em Configurações, na área de privacidade, a pessoa baixa um JSON com os próprios dados. A exportação inclui perfil, receitas, gastos, cartões cadastrados, metas, investimentos, estado da integração de mercado sem o código, e espaços dos quais participa com participantes identificados por nome.
+Em Configurações, na área de privacidade, a pessoa baixa um JSON com os próprios dados. A exportação inclui perfil, receitas, gastos, cartões cadastrados com linha e bandeira, faturas com itens importados, parcelamentos, metas, investimentos, estado da integração de mercado sem o código, e espaços dos quais participa com participantes identificados por nome. O PDF da fatura não entra porque ele não é guardado.
 
 A exportação não inclui:
 
@@ -1350,7 +1368,6 @@ O MyFinzy não pede CPF, identidade, dados bancários, número de cartão nem se
 
 ### 21.2 Valores digitados pela pessoa
 
-O app organiza valores informados pela pessoa. Ele não lê banco nem fatura automaticamente hoje. A leitura de PDF de fatura já foi discutida como atualização futura, começando por bancos específicos e com arquivos de exemplo, mas ainda não está implementada.
 
 ### 21.3 Fixas e variáveis separadas
 
@@ -1431,7 +1448,6 @@ Liberar o app de mercado somente para quem tem conta Premium no MyFinzy, com mes
 
 Ideias já conversadas e ainda não implementadas:
 
-- Leitura de PDF de fatura de cartão, começando por bancos específicos e com arquivos de exemplo.
 - Gráfico de evolução mês a mês.
 - Limites por categoria.
 - Repetir fatura anterior com um toque.
