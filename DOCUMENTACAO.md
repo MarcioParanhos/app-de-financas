@@ -221,6 +221,7 @@ app-de-financas-nextjs/
       LegalPage.tsx            Moldura visual das páginas legais
       BackToTop.tsx            Botão voltar ao topo das páginas públicas
       PurchaseSimulator.tsx    Tela Posso comprar isso?
+      LandingPurchaseDemo.tsx  Mini simulação pública da landing
     lib/
       auth.ts                  Sessão, cookie assinado e revogação
       prisma.ts                Cliente Prisma compartilhado
@@ -549,7 +550,7 @@ O cálculo fica em `src/lib/purchase-simulator.ts` e roda no aparelho com os dad
 
 O veredito usa a menor folga projetada: folga negativa é Não cabe assim; folga menor que R$ 150 ou 5% da renda recorrente, o maior dos dois, é aperto; acima disso, cabe tranquilo. Quando um parcelamento atual está para terminar, a tela sugere esperar até o mês em que ele libera dinheiro, dizendo quanto libera por mês, e um toque aplica a espera e recalcula. Quando a compra aperta ou não cabe em menos de 12 parcelas, a tela também oferece simular em 12 vezes.
 
-Se a pessoa comprou, o botão Comprei, adicionar parcela usa o fluxo existente de parcelamentos no cartão escolhido, com tela de confirmação mostrando compra, valor, parcelas, cartão e mês da primeira parcela. Sem cartão escolhido, o botão pede para escolher um cartão antes. Confirmando, o parcelamento é criado uma única vez, o botão fica desabilitado e a tela confirma a adição. Nesta etapa a simulação não tem trava de plano: está aberta para teste. A versão pública sem cadastro na landing page é uma fase seguinte, ainda não implementada.
+Se a pessoa comprou, o botão Comprei, adicionar parcela usa o fluxo existente de parcelamentos no cartão escolhido, com tela de confirmação mostrando compra, valor, parcelas, cartão e mês da primeira parcela. Sem cartão escolhido, o botão pede para escolher um cartão antes. Confirmando, o parcelamento é criado uma única vez, o botão fica desabilitado e a tela confirma a adição. Nesta etapa a simulação não tem trava de plano: está aberta para teste. A landing page apresenta a funcionalidade numa seção própria, logo depois da faixa de benefícios, com uma mini simulação pública sem cadastro: valor da compra, parcelas e quanto sobra por mês hoje, com veredito e barras de sobra por mês, reaproveitando o cálculo de `src/lib/purchase-simulator.ts` no modo de sobra mensal informada. Nenhum dado dessa mini simulação é coletado ou enviado; ela deixa claro que é uma estimativa rápida e que, com conta, o cálculo usa receitas, contas, faturas e parcelas reais.
 
 
 ### 8.10 Metas
@@ -594,7 +595,7 @@ Hoje não há notificação push nem lembrete fora do app. O alerta aparece quan
 
 ### 9.1 Landing page
 
-A landing page fica em `src/app/landing/page.tsx` e abre em `myfinzy.com.br`. Ela apresenta o produto com visual premium em tema escuro no topo, identidade laranja e verde azulado, navbar em pílula, imagens reais das telas, benefícios, funcionalidades, como funciona, integração com o mercado, Espaços, privacidade e LGPD, perguntas frequentes e chamada final.
+A landing page fica em `src/app/landing/page.tsx` e abre em `myfinzy.com.br`. Ela apresenta o produto com visual premium em tema escuro no topo, identidade laranja e verde azulado, navbar em pílula, seção em destaque do Posso comprar isso? com mini simulação pública interativa sem cadastro, imagens reais das telas, benefícios, funcionalidades, como funciona, integração com o mercado, Espaços, privacidade e LGPD, perguntas frequentes e chamada final. A seção do simulador fica logo depois da faixa de benefícios, tem link próprio na navegação e chama para simular com os dados reais no app, lembrando os 7 dias de Premium grátis sem cartão.
 
 Ela também tem botão flutuante de voltar ao topo, compartilhado com a página de planos pelo componente `src/components/BackToTop.tsx`. O botão aparece depois que a pessoa rola a página e volta ao início com rolagem suave. Quem prefere menos movimento no aparelho sobe direto.
 

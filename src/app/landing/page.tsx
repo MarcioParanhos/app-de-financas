@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import BackToTop from "@/components/BackToTop";
 import MobileMenu from "@/components/MobileMenu";
+import LandingPurchaseDemo from "@/components/LandingPurchaseDemo";
 import {
   IconArrowRight,
   IconBellRinging,
@@ -15,6 +16,7 @@ import {
   IconListCheck,
   IconLock,
   IconReceipt,
+  IconShoppingBag,
   IconShieldCheck,
   IconShoppingCart,
   IconSparkles,
@@ -28,7 +30,7 @@ import {
 export const metadata: Metadata = {
   title: "MyFinzy: suas finanças do mês, sem complicação",
   description:
-    "Contas fixas e variáveis, cartões, metas, investimentos e espaços compartilhados para planejar em grupo. Veja quanto entra, quanto sai, onde você mais gasta e quanto guarda no mês.",
+    "Contas fixas e variáveis, cartões, metas e investimentos. Antes de parcelar, pergunte ao MyFinzy: posso comprar isso? Ele mostra se cabe, qual mês aperta e se vale esperar.",
 };
 
 const APP_URL = "https://app.myfinzy.com.br";
@@ -299,6 +301,11 @@ const PAINS = [
 
 const FEATURES = [
   {
+    icon: IconShoppingBag,
+    title: "Posso comprar isso?",
+    text: "Antes de passar o cartão, simule a compra e veja se cabe, qual mês aperta e se vale esperar uma parcela terminar.",
+  },
+  {
     icon: IconListCheck,
     title: "Fixas e variáveis, em abas",
     text: "Aluguel e energia numa aba; pão, carne e gastos do dia a dia na outra. As duas somam no Balanço.",
@@ -400,6 +407,10 @@ const FAQS = [
     a: "Não, a integração é opcional. Se conectar, o total da lista entra sozinho nos gastos variáveis; se não quiser, é só lançar o valor do mercado manualmente, como qualquer gasto do dia a dia.",
   },
   {
+    q: "O que é o Posso comprar isso?",
+    a: "É o simulador de compra do MyFinzy. Antes de parcelar, você informa o valor e as parcelas e ele cruza suas receitas, contas, faturas e parcelas já cadastradas para responder se cabe, qual mês fica mais apertado e se vale esperar uma parcela atual terminar. Na página inicial dá para testar uma estimativa rápida sem cadastro.",
+  },
+  {
     q: "Como começo?",
     a: "Abra o app, crie sua conta com e-mail e senha e cadastre suas receitas, contas e cartões. Em minutos você já vê a sobra do seu mês.",
   },
@@ -488,7 +499,10 @@ export default function LandingPage() {
             <Logo size={40} />
             <span className="font-display whitespace-nowrap text-lg font-extrabold text-[#f4f1ea] max-[379px]:hidden sm:text-xl">MyFinzy</span>
           </div>
-          <nav className="hidden items-center gap-5 text-sm font-semibold text-[#c9cdd6] lg:flex xl:gap-8">
+          <nav className="hidden items-center gap-5 whitespace-nowrap text-sm font-semibold text-[#c9cdd6] lg:flex xl:gap-7">
+            <a href="#posso-comprar" className="transition hover:text-white">
+              Posso comprar?
+            </a>
             <a href="#telas" className="transition hover:text-white">
               O app
             </a>
@@ -498,7 +512,7 @@ export default function LandingPage() {
             <a href="#espacos" className="transition hover:text-white">
               Espaços
             </a>
-            <a href="#desktop" className="transition hover:text-white">
+            <a href="#desktop" className="hidden transition hover:text-white xl:block">
               No computador
             </a>
             <a href="#funcionalidades" className="transition hover:text-white">
@@ -507,7 +521,7 @@ export default function LandingPage() {
             <a href="/planos" className="transition hover:text-white">
               Planos
             </a>
-            <a href="#como-funciona" className="hidden transition hover:text-white xl:block">
+            <a href="#como-funciona" className="hidden transition hover:text-white min-[1400px]:block">
               Como funciona
             </a>
             <a href="#duvidas" className="transition hover:text-white">
@@ -525,6 +539,7 @@ export default function LandingPage() {
             </a>
             <MobileMenu
               links={[
+                { label: "Posso comprar isso?", href: "#posso-comprar" },
                 { label: "O app", href: "#telas" },
                 { label: "Mercado", href: "#mercado" },
                 { label: "Espaços", href: "#espacos" },
@@ -654,7 +669,7 @@ export default function LandingPage() {
           <div className="lp-marquee px-5">
             {[0, 1].map((copy) => (
               <div key={copy} className="flex gap-12" aria-hidden={copy === 1}>
-                {["Fixas e variáveis", "Onde você mais gasta", "Cartões editáveis", "App de mercado integrado", "Espaços compartilhados", "Metas e investimentos", "PDF completo"].map(
+                {["Posso comprar isso?", "Fixas e variáveis", "Onde você mais gasta", "Cartões editáveis", "App de mercado integrado", "Espaços compartilhados", "Metas e investimentos", "PDF completo"].map(
                   (item) => (
                     <span key={item} className="font-display flex items-center gap-2 whitespace-nowrap text-sm font-bold">
                       <IconCheck size={16} stroke={3} /> {item}
@@ -664,6 +679,53 @@ export default function LandingPage() {
               </div>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* Posso comprar isso? */}
+      <section
+        id="posso-comprar"
+        className="relative overflow-hidden py-24 text-[#f4f1ea] sm:py-28"
+        style={{
+          background:
+            "radial-gradient(860px 500px at 92% -8%, rgba(255,122,26,0.3), transparent 62%), radial-gradient(760px 500px at -10% 108%, rgba(45,212,191,0.22), transparent 60%), linear-gradient(160deg, #171a20 0%, #101215 58%, #0c0e11 100%)",
+        }}
+      >
+        <div aria-hidden="true" className="lp-pulse pointer-events-none absolute -right-24 top-20 h-72 w-72 rounded-full bg-[#ff7a1a]/25 blur-3xl" />
+        <div className="relative mx-auto grid w-full max-w-7xl items-center gap-12 px-5 lg:grid-cols-[0.92fr_1.08fr] lg:gap-16">
+          <div className="text-center lg:text-left">
+            <p className="lp-eyebrow lp-eyebrow-dark font-display text-xs font-extrabold uppercase tracking-[0.22em]" style={{ color: "#2dd4bf" }}>
+              Novidade no MyFinzy
+            </p>
+            <h2 className="lp-title font-display mt-5 text-4xl font-extrabold leading-[1.05] sm:text-5xl">
+              Na loja, antes de passar o cartão, pergunte:{" "}
+              <span className="bg-gradient-to-r from-[#ff7a1a] via-[#ffb27a] to-[#2dd4bf] bg-clip-text text-transparent">
+                posso comprar isso?
+              </span>
+            </h2>
+            <p className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-[#c9cdd6] lg:mx-0">
+              O MyFinzy cruza suas receitas, contas, faturas e parcelas já cadastradas e responde na hora,
+              em linguagem simples: cabe tranquilo, aperta em tal mês ou não cabe assim.
+            </p>
+            <ul className="mx-auto mt-8 max-w-xl space-y-3.5 text-left lg:mx-0">
+              {[
+                "Veja quanto sobra em cada mês, com o mês mais apertado em destaque",
+                "Descubra se vale esperar uma parcela atual terminar e quanto ela libera",
+                "Comprou de verdade? Um toque cadastra o parcelamento no seu cartão",
+              ].map((item) => (
+                <li key={item} className="flex items-start gap-3 font-medium leading-relaxed text-[#e7e4dc]">
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0d9488] text-white">
+                    <IconCheck size={12} stroke={3.5} />
+                  </span>
+                  {item}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-7 text-sm font-semibold text-[#9aa0ab]">
+              Botão em destaque no Balanço e em Cartões, no celular e no computador.
+            </p>
+          </div>
+          <LandingPurchaseDemo />
         </div>
       </section>
 
