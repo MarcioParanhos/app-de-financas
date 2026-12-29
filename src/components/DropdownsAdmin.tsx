@@ -1,9 +1,10 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   IconArrowDown, IconArrowUp, IconCheck, IconEye, IconEyeOff,
   IconListDetails, IconPencil, IconPlus, IconTrash, IconX,
 } from "@tabler/icons-react";
+import ModalError from "@/components/ModalError";
 
 type Any = any;
 
@@ -20,12 +21,13 @@ async function api(body?: Any) {
 
 // Aba Listas suspensas da Administração: CRUD completo das opções
 // que aparecem nos selects do app, agrupado por lista. Opção em uso
-// não exclui, só desativa. Renomear acompanha os lançamentos.
+// não exclui, só desativa. Renomear acompanha os registros que usam a opção.
 export default function DropdownsAdmin() {
   const [lists, setLists] = useState<Any[] | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   const [newLabel, setNewLabel] = useState<Record<string, string>>({});
   const [editing, setEditing] = useState<{ listKey: string; id: string; label: string } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<{ listKey: string; option: Any } | null>(null);
@@ -37,13 +39,15 @@ export default function DropdownsAdmin() {
   useEffect(() => { load(); }, [load]);
 
   const act = async (body: Any, done: string) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true); setError(""); setNotice("");
     try {
       setLists((await api(body)).lists);
       setNotice(done);
       setEditing(null); setConfirmDelete(null);
       if (body.action === "create") setNewLabel((v) => ({ ...v, [body.listKey]: "" }));
-    } catch (e: Any) { setError(e.message); } finally { setBusy(false); }
+    } catch (e: Any) { setError(e.message || "Não consegui salvar agora. Tente de novo."); } finally { busyRef.current = false; setBusy(false); }
   };
 
   if (lists === null && !error) {
@@ -127,7 +131,7 @@ export default function DropdownsAdmin() {
                         <p className="truncate whitespace-nowrap text-sm font-semibold font-display" title={option.label}>{option.label}</p>
                         <p className="truncate whitespace-nowrap text-[10.5px] text-[var(--dim)] sm:text-[11px]">
                           {option.active ? "Ativa" : "Desativada"}
-                          {option.usage > 0 ? ` · ${option.usage} ${option.usage === 1 ? "lançamento" : "lançamentos"}` : " · sem uso"}
+                          {option.usage > 0 ? ` · ${option.usage} ${option.usage === 1 ? "registro" : "registros"}` : " · sem uso"}
                         </p>
                       </div>
                       <button disabled={busy || index === 0} aria-label={`Mover ${option.label} para cima`} title="Subir" onClick={() => act({ action: "move", listKey: list.key, id: option.id, direction: "up" }, "Ordem atualizada.")} className={iconBtn}><IconArrowUp size={16} /></button>
@@ -136,7 +140,7 @@ export default function DropdownsAdmin() {
                       <button disabled={busy} aria-label={option.active ? `Desativar ${option.label}` : `Ativar ${option.label}`} title={option.active ? "Desativar" : "Ativar"} onClick={() => act({ action: "toggle", listKey: list.key, id: option.id }, option.active ? `${option.label} desativada. Saiu dos selects.` : `${option.label} ativada.`)} className={iconBtn}>
                         {option.active ? <IconEyeOff size={16} /> : <IconEye size={16} />}
                       </button>
-                      <button disabled={busy} aria-label={`Excluir ${option.label}`} title="Excluir" onClick={() => setConfirmDelete({ listKey: list.key, option })} className={`${iconBtn} hover:!bg-red-500/10 hover:!text-[var(--danger)]`}><IconTrash size={16} /></button>
+                      <button disabled={busy} aria-label={`Excluir ${option.label}`} title="Excluir" onClick={() => { setError(""); setConfirmDelete({ listKey: list.key, option }); }} className={`${iconBtn} hover:!bg-red-500/10 hover:!text-[var(--danger)]`}><IconTrash size={16} /></button>
                     </>
                   )}
                 </div>
@@ -155,11 +159,12 @@ export default function DropdownsAdmin() {
             <h3 className="flex items-center gap-2 text-lg font-extrabold tracking-tight font-display"><IconTrash size={20} className="shrink-0 text-[var(--danger)]" />Excluir opção?</h3>
             <p className="mt-2 text-sm leading-snug text-[var(--dim)]">
               {confirmDelete.option.usage > 0
-                ? `${confirmDelete.option.label} está em uso em ${confirmDelete.option.usage} ${confirmDelete.option.usage === 1 ? "lançamento" : "lançamentos"}. A exclusão será bloqueada para não quebrar nada. Desative a opção para ela sair dos selects.`
-                : `${confirmDelete.option.label} sai da lista de vez. Nenhum lançamento usa esta opção.`}
+                ? `${confirmDelete.option.label} está em uso em ${confirmDelete.option.usage} ${confirmDelete.option.usage === 1 ? "registro" : "registros"}. A exclusão será bloqueada para não quebrar nada. Desative a opção para ela sair dos selects.`
+                : `${confirmDelete.option.label} sai da lista de vez. Nenhum registro usa esta opção.`}
             </p>
+            {error && <div className="mt-4"><ModalError message={error} /></div>}
             <div className="mt-5 grid grid-cols-2 gap-2">
-              <button onClick={() => setConfirmDelete(null)} className="min-h-[48px] whitespace-nowrap rounded-2xl bg-[var(--surface-2)] text-sm font-semibold text-[var(--dim)] font-display">Cancelar</button>
+              <button disabled={busy} onClick={() => setConfirmDelete(null)} className="min-h-[48px] whitespace-nowrap rounded-2xl bg-[var(--surface-2)] text-sm font-semibold text-[var(--dim)] font-display">Cancelar</button>
               <button disabled={busy} onClick={() => act({ action: "delete", listKey: confirmDelete.listKey, id: confirmDelete.option.id }, `${confirmDelete.option.label} excluída.`)} className="min-h-[48px] whitespace-nowrap rounded-2xl bg-red-500/15 text-sm font-bold text-[var(--danger)] disabled:opacity-50 font-display">
                 {busy ? "Excluindo…" : "Excluir"}
               </button>

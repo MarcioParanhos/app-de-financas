@@ -3,13 +3,21 @@ import { prisma } from "@/lib/prisma";
 import { currentUserId } from "@/lib/auth";
 import { errorResponse, userError } from "@/lib/errors";
 import { requireGoalSlot, requirePremium } from "@/lib/plan-server";
+import { parseMoneyInput } from "@/lib/money-input";
 
 // Limites básicos de entrada (segurança/higiene, sem mudar o uso
 // normal): textos com tamanho máximo, valores dentro de uma faixa
 // sã e mês no formato AAAA-MM que a interface sempre envia.
 const MAX_AMOUNT = 999_999_999;
-const num = (v: any) => { const n = Number(v); return Number.isFinite(n) ? Math.min(MAX_AMOUNT, Math.max(-MAX_AMOUNT, n)) : 0; };
+const num = (v: any) => { const n = parseMoneyInput(v); return n === null ? 0 : Math.min(MAX_AMOUNT, Math.max(-MAX_AMOUNT, n)); };
 const money = (v: any) => Math.max(0, num(v));
+// Valor obrigatório inválido ou zerado volta como erro explicado,
+// nunca vira lançamento de R$ 0,00 em silêncio.
+const requiredMoney = (v: any, message: string) => {
+  const n = parseMoneyInput(v);
+  if (n === null || n <= 0) throw userError(message);
+  return Math.min(MAX_AMOUNT, n);
+};
 const int = (v: any, d = 1) => { const n = parseInt(String(v), 10); return Number.isFinite(n) ? n : d; };
 const str = (v: any, max = 120) => String(v ?? "").trim().slice(0, max);
 const day = (v: any, d = 10) => Math.min(31, Math.max(1, int(v, d)));
@@ -37,7 +45,7 @@ export async function POST(req: Request) {
   try {
     switch (type) {
       case "income":
-        await prisma.income.create({ data: { userId, name: str(data.name) || "Receita", amount: money(data.amount), day: day(data.day, 1), recurring: data.recurring !== false, month: data.recurring === false ? (month(data.month) || null) : null } });
+        await prisma.income.create({ data: { userId, name: str(data.name) || "Receita", amount: requiredMoney(data.amount, "Informe o valor da receita maior que zero. Exemplo: 1.500,00."), day: day(data.day, 1), recurring: data.recurring !== false, month: data.recurring === false ? (month(data.month) || null) : null } });
         break;
       case "card":
         await prisma.card.create({ data: { userId, ...cardData(data) } });
@@ -50,21 +58,24 @@ export async function POST(req: Request) {
       }
       case "bill": {
         await ownCard(userId, str(data.cardId));
-        await prisma.bill.upsert({ where: { cardId_month: { cardId: str(data.cardId), month: month(data.month) } }, create: { cardId: str(data.cardId), month: month(data.month), amount: money(data.amount) }, update: { amount: money(data.amount) } });
+        // Valor da fatura fora dos parcelamentos cadastrados.
+        await prisma.$transaction(async (tx: any) => {
+          const bill = await tx.bill.upsert({ where: { cardId_month: { cardId: str(data.cardId), month: month(data.month) } }, create: { cardId: str(data.cardId), month: month(data.month), amount: money(data.amount) }, update: { amount: money(data.amount) } });
+        });
         break;
       }
       case "installment":
         await ownCard(userId, str(data.cardId));
-        await prisma.installment.create({ data: { cardId: str(data.cardId), name: str(data.name) || "Parcelamento", total: money(data.total), count: Math.min(360, Math.max(1, int(data.count))), startMonth: month(data.startMonth) } });
+        await prisma.installment.create({ data: { cardId: str(data.cardId), name: str(data.name) || "Parcelamento", total: requiredMoney(data.total, "Informe o valor total maior que zero. Exemplo: 1.500,00."), count: Math.min(360, Math.max(1, int(data.count))), startMonth: month(data.startMonth) } });
         break;
       case "expense":
-        await prisma.expense.create({ data: { userId, name: str(data.name) || "Gasto", amount: money(data.amount), category: str(data.category, 60) || "Outros", kind: data.kind === "variable" ? "variable" : "fixed", month: data.kind === "variable" ? (month(data.month) || null) : null, dueDay: data.dueDay ? day(data.dueDay) : null } });
+        await prisma.expense.create({ data: { userId, name: str(data.name) || "Gasto", amount: requiredMoney(data.amount, "Informe o valor maior que zero. Exemplo: 1.500,00."), category: str(data.category, 60) || "Outros", kind: data.kind === "variable" ? "variable" : "fixed", month: data.kind === "variable" ? (month(data.month) || null) : null, dueDay: data.dueDay ? day(data.dueDay) : null } });
         break;
       case "goal":
         // Free: 1 meta. Premium: ilimitadas. As que já existem
         // continuam visíveis e editáveis em qualquer plano.
         await requireGoalSlot(userId);
-        await prisma.goal.create({ data: { userId, name: str(data.name) || "Meta", target: money(data.target), saved: money(data.saved), deadlineMonth: month(data.deadlineMonth) || null } });
+        await prisma.goal.create({ data: { userId, name: str(data.name) || "Meta", target: requiredMoney(data.target, "Informe o valor alvo maior que zero. Exemplo: 1.500,00."), saved: money(data.saved), deadlineMonth: month(data.deadlineMonth) || null } });
         break;
       case "investment":
         await requirePremium(userId, "investments");
@@ -74,7 +85,7 @@ export async function POST(req: Request) {
         const inc = await prisma.income.findFirst({ where: { id: str(data.id), userId } });
         if (!inc) throw userError("Receita não encontrada");
         const recurring = data.recurring !== false;
-        await prisma.income.update({ where: { id: inc.id }, data: { name: str(data.name) || "Receita", amount: money(data.amount), day: day(data.day, 1), recurring, month: recurring ? null : (month(data.month) || inc.month) } });
+        await prisma.income.update({ where: { id: inc.id }, data: { name: str(data.name) || "Receita", amount: requiredMoney(data.amount, "Informe o valor da receita maior que zero. Exemplo: 1.500,00."), day: day(data.day, 1), recurring, month: recurring ? null : (month(data.month) || inc.month) } });
         break;
       }
       case "updateExpense": {
@@ -83,7 +94,7 @@ export async function POST(req: Request) {
         if (exp.source) throw userError("Esse gasto vem do app de mercado e é atualizado sozinho.");
         const kind = data.kind === "variable" ? "variable" : "fixed";
         // Não toca em ExpensePayment: o estado pago de cada mês é preservado.
-        await prisma.expense.update({ where: { id: exp.id }, data: { name: str(data.name) || "Gasto", amount: money(data.amount), category: str(data.category, 60) || "Outros", kind, month: kind === "variable" ? (month(data.month) || exp.month) : null, dueDay: data.dueDay ? day(data.dueDay) : null } });
+        await prisma.expense.update({ where: { id: exp.id }, data: { name: str(data.name) || "Gasto", amount: requiredMoney(data.amount, "Informe o valor maior que zero. Exemplo: 1.500,00."), category: str(data.category, 60) || "Outros", kind, month: kind === "variable" ? (month(data.month) || exp.month) : null, dueDay: data.dueDay ? day(data.dueDay) : null } });
         break;
       }
       case "addToExpense": {
@@ -92,7 +103,7 @@ export async function POST(req: Request) {
         // é incremento atômico no banco, sem duplicar lançamento e
         // sem tocar em categoria, mês ou estado de pago. Cada soma
         // fica registrada para conferir depois no modal.
-        const raw = Number(String(data.delta ?? "").replace(",", "."));
+        const raw = parseMoneyInput(data.delta) ?? NaN;
         const delta = Math.round(raw * 100) / 100;
         if (!Number.isFinite(raw) || delta <= 0) throw userError("Informe um valor maior que zero para adicionar.");
         if (delta > MAX_AMOUNT) throw userError("Esse valor é alto demais para adicionar.");
@@ -157,6 +168,7 @@ export async function POST(req: Request) {
         break;
       }
       case "adjustGoal": {
+        if (!parseMoneyInput(data.delta)) throw userError("Informe um valor diferente de zero. Exemplo: 100,00 ou -50,00 para retirar.");
         const goal = await prisma.goal.findFirst({ where: { id: str(data.id), userId } });
         if (!goal) throw userError("Meta não encontrada");
         await prisma.goal.update({ where: { id: goal.id }, data: { saved: Math.max(0, goal.saved + num(data.delta)) } });
@@ -164,6 +176,7 @@ export async function POST(req: Request) {
       }
       case "adjustInvestment": {
         await requirePremium(userId, "investments");
+        if (!parseMoneyInput(data.delta)) throw userError("Informe um valor diferente de zero. Exemplo: 100,00 ou -50,00 para retirar.");
         const inv = await prisma.investment.findFirst({ where: { id: str(data.id), userId } });
         if (!inv) throw userError("Investimento não encontrado");
         await prisma.investment.update({ where: { id: inv.id }, data: { balance: Math.max(0, inv.balance + num(data.delta)) } });

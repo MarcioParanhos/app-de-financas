@@ -2,6 +2,8 @@
 import { useMemo, useRef, useState } from "react";
 import { IconAlertTriangle, IconBulb, IconCalendarClock, IconCheck, IconCreditCard, IconShoppingBag, IconX } from "@tabler/icons-react";
 import { addMonthsKey, simulatePurchase, type SimulatorData } from "@/lib/purchase-simulator";
+import ModalError from "@/components/ModalError";
+import { parseMoneyInput } from "@/lib/money-input";
 
 type Any = any;
 
@@ -15,10 +17,7 @@ const monthShort = (m: string) => {
   const label = new Date(y, mo - 1, 1).toLocaleDateString("pt-BR", { month: "short" }).replace(".", "");
   return mo === 1 ? `${label}/${String(y).slice(2)}` : label;
 };
-const parseValue = (v: string) => {
-  const n = Number(String(v).replace(/\./g, "").replace(",", "."));
-  return Number.isFinite(n) ? n : 0;
-};
+const parseValue = (v: string) => parseMoneyInput(v) ?? 0;
 
 export default function PurchaseSimulator({
   data,
@@ -151,7 +150,7 @@ export default function PurchaseSimulator({
             </div>
             <div>
               <label>Valor total (R$)</label>
-              <input type="number" inputMode="decimal" step="0.01" min="0" value={valueText} onChange={(e) => setValueText(e.target.value)} />
+              <input type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 1.800,00" value={valueText} onChange={(e) => { setError(""); setValueText(e.target.value); }} />
             </div>
           </div>
           <input
@@ -221,7 +220,7 @@ export default function PurchaseSimulator({
               </p>
               <div className="mt-3">
                 <label>Quanto sobra por mês hoje, depois das contas? (R$)</label>
-                <input type="number" inputMode="decimal" step="0.01" placeholder="Ex.: 500" value={manualText} onChange={(e) => setManualText(e.target.value)} />
+                <input type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 500,00" value={manualText} onChange={(e) => setManualText(e.target.value)} />
               </div>
             </div>
           )}
@@ -289,7 +288,7 @@ export default function PurchaseSimulator({
             Estimativa com o que está cadastrado hoje: receitas e contas recorrentes, faturas e parcelas atuais{result.usedManualLeftover ? " e a sobra mensal que você informou" : ""}. Compras novas fora daqui e renda que muda alteram o resultado.
           </p>
 
-          {error && <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2.5 text-sm leading-snug text-[var(--danger)]">{error}</p>}
+          <ModalError message={error} />
           {saved && (
             <p role="status" className="flex items-center gap-2 rounded-xl bg-[var(--teal-soft)] px-3 py-2.5 text-sm font-semibold text-[var(--teal)]">
               <IconCheck size={17} className="shrink-0" /> Parcela adicionada ao cartão {card?.name}. Ela já entra nas próximas faturas.

@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   IconCalendarClock, IconChevronRight, IconClockExclamation, IconCrown,
   IconSearch, IconShieldCheck, IconUser, IconUsers, IconX,
@@ -8,6 +8,7 @@ import { PREMIUM_SOURCE_LABEL } from "@/lib/plan";
 import { displayName } from "@/lib/user-name";
 import Monitoring from "@/components/Monitoring";
 import DropdownsAdmin from "@/components/DropdownsAdmin";
+import ModalError from "@/components/ModalError";
 
 type Any = any;
 
@@ -112,6 +113,7 @@ export default function Admin() {
   const [confirmRevoke, setConfirmRevoke] = useState<Any>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   const [section, setSection] = useState<"usuarios" | "monitoramento" | "listas">("usuarios");
 
   const load = useCallback(async () => {
@@ -141,12 +143,14 @@ export default function Admin() {
   const detail = (users || []).find(u => u.id === detailId) || null;
 
   const act = async (body: Any) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true); setError("");
     try {
       const { user } = await api("/api/admin/users", body);
       setUsers(list => (list || []).map(u => (u.id === user.id ? user : u)));
       setGrantFor(null); setConfirmRevoke(null);
-    } catch (e: Any) { setError(e.message); } finally { setBusy(false); }
+    } catch (e: Any) { setError(e.message || "Não consegui salvar agora. Tente de novo."); } finally { busyRef.current = false; setBusy(false); }
   };
 
   const premiumPct = stats.total ? Math.round((stats.premium / stats.total) * 100) : 0;
@@ -335,11 +339,11 @@ export default function Admin() {
               <p className="mt-3 break-all text-xs leading-snug text-[var(--dim)]">Concedido por {detail.premiumGrantedBy}</p>
             )}
             <div className="mt-5 flex flex-wrap gap-2">
-              <button onClick={() => { setDuration("1y"); setGrantFor(detail); }} className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[13px] font-bold text-white shadow-sm transition hover:brightness-110 font-display" style={{ background: "linear-gradient(135deg,#ff7a1a,#e85d04)" }}>
+              <button onClick={() => { setDuration("1y"); setError(""); setGrantFor(detail); }} className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[13px] font-bold text-white shadow-sm transition hover:brightness-110 font-display" style={{ background: "linear-gradient(135deg,#ff7a1a,#e85d04)" }}>
                 <IconCrown size={15} />{detail.premium ? "Alterar duração" : "Tornar Premium"}
               </button>
               {detail.plan === "premium" && (
-                <button onClick={() => setConfirmRevoke(detail)} className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full bg-[var(--surface-2)] px-4 text-[13px] font-semibold text-[var(--danger)] transition hover:bg-red-500/10 font-display">Voltar para Free</button>
+                <button onClick={() => { setError(""); setConfirmRevoke(detail); }} className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full bg-[var(--surface-2)] px-4 text-[13px] font-semibold text-[var(--danger)] transition hover:bg-red-500/10 font-display">Voltar para Free</button>
               )}
             </div>
           </div>
@@ -351,7 +355,7 @@ export default function Admin() {
           <div className="w-full max-w-md rounded-[28px] bg-[var(--surface)] p-5 shadow-2xl sm:p-6">
             <div className="flex items-start justify-between gap-3">
               <h3 className="flex min-w-0 items-center gap-2 text-lg font-extrabold tracking-tight font-display"><IconCrown size={20} className="shrink-0 text-[var(--accent)]" />Tornar Premium</h3>
-              <button aria-label="Fechar" onClick={() => setGrantFor(null)} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)] transition hover:text-[var(--text)]"><IconX size={17} /></button>
+              <button aria-label="Fechar" disabled={busy} onClick={() => setGrantFor(null)} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)] transition hover:text-[var(--text)]"><IconX size={17} /></button>
             </div>
             <p className="mt-2 break-all text-sm leading-snug text-[var(--dim)]">{displayName(grantFor)} ({grantFor.email}) vira Premium manualmente, sem pagar. Por quanto tempo?</p>
             <div className="mt-4 grid grid-cols-2 gap-2">
@@ -359,6 +363,7 @@ export default function Admin() {
                 <button key={value} onClick={() => setDuration(value)} aria-pressed={duration === value} className={`min-h-[46px] whitespace-nowrap rounded-2xl px-3 text-sm font-semibold transition font-display ${duration === value ? "text-white shadow-sm" : "bg-[var(--surface-2)] text-[var(--dim)] hover:text-[var(--text)]"}`} style={duration === value ? { background: "linear-gradient(135deg,#ff7a1a,#e85d04)" } : undefined}>{label}</button>
               ))}
             </div>
+            {error && <div className="mt-4"><ModalError message={error} /></div>}
             <button disabled={busy} onClick={() => act({ action: "grantPremium", userId: grantFor.id, duration })} className="mt-5 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl text-sm font-bold text-white shadow-sm transition hover:brightness-110 disabled:opacity-50 font-display" style={{ background: "linear-gradient(135deg,#ff7a1a,#e85d04)" }}>
               <IconCrown size={17} />{busy ? "Concedendo…" : "Conceder Premium"}
             </button>
@@ -371,8 +376,9 @@ export default function Admin() {
           <div className="w-full max-w-md rounded-[28px] bg-[var(--surface)] p-5 shadow-2xl sm:p-6">
             <h3 className="flex items-center gap-2 text-lg font-extrabold tracking-tight font-display"><IconUsers size={20} className="shrink-0 text-[var(--danger)]" />Voltar para Free?</h3>
             <p className="mt-2 break-all text-sm leading-snug text-[var(--dim)]">{displayName(confirmRevoke)} ({confirmRevoke.email}) perde o Premium agora. Os dados da conta não são apagados.</p>
+            {error && <div className="mt-4"><ModalError message={error} /></div>}
             <div className="mt-5 grid grid-cols-2 gap-2">
-              <button onClick={() => setConfirmRevoke(null)} className="min-h-[48px] whitespace-nowrap rounded-2xl bg-[var(--surface-2)] text-sm font-semibold text-[var(--dim)] transition hover:text-[var(--text)] font-display">Cancelar</button>
+              <button disabled={busy} onClick={() => setConfirmRevoke(null)} className="min-h-[48px] whitespace-nowrap rounded-2xl bg-[var(--surface-2)] text-sm font-semibold text-[var(--dim)] transition hover:text-[var(--text)] font-display">Cancelar</button>
               <button disabled={busy} onClick={() => act({ action: "revokePremium", userId: confirmRevoke.id })} className="min-h-[48px] whitespace-nowrap rounded-2xl bg-red-500/15 text-sm font-bold text-[var(--danger)] transition hover:bg-red-500/20 disabled:opacity-50 font-display">{busy ? "Voltando…" : "Voltar para Free"}</button>
             </div>
           </div>

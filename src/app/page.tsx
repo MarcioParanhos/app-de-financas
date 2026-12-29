@@ -5,6 +5,8 @@ import Spaces from "@/components/Spaces";
 import Admin from "@/components/Admin";
 import PurchaseSimulator from "@/components/PurchaseSimulator";
 import UpdateNotice from "@/components/UpdateNotice";
+import ModalError from "@/components/ModalError";
+import { checkMoneyInput, formatMoneyInput, parseMoneyInput } from "@/lib/money-input";
 import { LimitNote, PlanBadge, PremiumBadge, PremiumInviteModal, type PremiumInviteState } from "@/components/Premium";
 import { FREE_LIMITS, shouldShowEmailConfirmation, type PremiumFeature } from "@/lib/plan";
 import { NO_DOCUMENTS_OR_BANK_DATA_SHORT } from "@/lib/legal";
@@ -62,6 +64,11 @@ export default function Page() {
   const [month, setMonth] = useState(monthKey());
   const [modal, setModal] = useState<string | null>(null);
   const [form, setForm] = useState<Any>({});
+  // Erro e estado de salvar da janelinha aberta: a mensagem fica
+  // dentro dela, perto do botão Salvar, nunca atrás do modal.
+  const [modalError, setModalError] = useState("");
+  const [modalBusy, setModalBusy] = useState(false);
+  const modalBusyRef = useRef(false);
   const [error, setError] = useState("");
   const [dark, setDark] = useState(false);
   const [installEvt, setInstallEvt] = useState<Any>(null);
@@ -169,7 +176,7 @@ export default function Page() {
       
       else if (premiumInvite) setPremiumInvite(null);
       else if (confirmState) setConfirmState(null);
-      else if (modal) setModal(null);
+      else if (modal && !modalBusyRef.current) setModal(null);
       else setSettingsOpen(false);
     };
     window.addEventListener("keydown", onKey);
@@ -231,7 +238,26 @@ export default function Page() {
     }
   };
 
-  const act = async (fn: () => Promise<Any>) => { try { setError(""); await fn(); setModal(null); setForm({}); await load(); } catch (e: Any) { if (e.code === "premium_required") { setModal(null); setPremiumInvite({ feature: e.feature || "goals" }); } else setError(e.message); } };
+  const act = async (fn: () => Promise<Any>) => {
+    // Com a janelinha aberta, o erro aparece dentro dela e o que a
+    // pessoa digitou fica preservado. O botão mostra Salvando e o
+    // toque duplo não duplica o lançamento.
+    const inModal = !!modal;
+    if (inModal && modalBusyRef.current) return;
+    if (inModal) { modalBusyRef.current = true; setModalBusy(true); setModalError(""); }
+    else setError("");
+    try {
+      await fn();
+      if (inModal) { setModal(null); setForm({}); setModalError(""); }
+      await load();
+    } catch (e: Any) {
+      if (e.code === "premium_required") { setModal(null); setPremiumInvite({ feature: e.feature || "goals" }); }
+      else if (inModal) setModalError(e.message || "Não consegui salvar agora. Confira os dados e tente de novo.");
+      else setError(e.message);
+    } finally {
+      if (inModal) { modalBusyRef.current = false; setModalBusy(false); }
+    }
+  };
   const premium = !!user?.premium;
   const openPremium = (feature: PremiumFeature) => setPremiumInvite({ feature });
   const post = (type: string, d: Any) => act(() => api("/api/items", { type, data: d }));
@@ -317,13 +343,106 @@ export default function Page() {
     ["balanco", "Balanço", IconChartBar], ["contas", "Contas", IconListCheck], ["cartoes", "Cartões", IconCreditCard],
     ["metas", "Metas", IconTarget], ["investir", "Investir", IconTrendingUp], ["receitas", "Receitas", IconWallet], ["espacos", "Espaços", IconUsers],
   ] as const;
-  const F = (k: string) => ({ value: form[k] ?? "", onChange: (e: Any) => setForm({ ...form, [k]: e.target.value }) });
-  const set = (k: string, v: Any) => setForm({ ...form, [k]: v });
-  const open = (m: string, init: Any = {}) => { setForm(init); setModal(m); };
+  const F = (k: string) => ({ value: form[k] ?? "", onChange: (e: Any) => { setModalError(""); setForm({ ...form, [k]: e.target.value }); } });
+  // Campo de dinheiro: aceita digitar 1.500,00 e mostra o valor já
+  // salvo formatado ao editar. Sem type number, para o navegador
+  // não barrar a vírgula em silêncio.
+  const FM = (k: string) => ({
+    value: typeof form[k] === "number" ? formatMoneyInput(form[k]) : form[k] ?? "",
+    onChange: (e: Any) => { setModalError(""); setForm({ ...form, [k]: e.target.value }); },
+  });
+  const set = (k: string, v: Any) => { setModalError(""); setForm({ ...form, [k]: v }); };
+  const open = (m: string, init: Any = {}) => { setForm(init); setModalError(""); setModal(m); };
   const categories: string[] = data?.dropdowns?.expenseCategories?.length ? data.dropdowns.expenseCategories : CATEGORIES;
   const defaultCategory = (kind: string) => {
     const preferred = kind === "variable" ? "Mercado" : "Contas da casa";
     return categories.includes(preferred) ? preferred : categories[0];
+  };
+
+  // Conferência da janelinha antes de enviar: valor em dinheiro do
+  // jeito brasileiro, nome preenchido e dia válido. Se algo estiver
+  // errado, a explicação aparece dentro da janelinha e nada do que
+  // a pessoa digitou se perde.
+  const submitModal = () => {
+    if (modalBusyRef.current) return;
+    const fail = (message: string) => setModalError(message);
+    const name = String(form.name ?? "").trim();
+    const dayCheck = (raw: Any, label: string) => {
+      if (raw === "" || raw === null || raw === undefined) return { value: "", error: "" };
+      const n = Number(String(raw).trim());
+      return Number.isInteger(n) && n >= 1 && n <= 31
+        ? { value: n, error: "" }
+        : { value: "", error: `Informe ${label} com um dia de 1 a 31.` };
+    };
+    const monthCheck = (raw: Any, label: string) =>
+      /^\d{4}-(0[1-9]|1[0-2])$/.test(String(raw ?? ""))
+        ? ""
+        : `Informe ${label}.`;
+
+    if (modal === "income") {
+      if (!name) return fail("Informe o nome da receita. Exemplo: Salário.");
+      const amount = checkMoneyInput(form.amount, { label: "o valor da receita", required: true });
+      if (amount.error) return fail(amount.error);
+      const day = dayCheck(form.day, "o dia que cai");
+      if (day.error) return fail(day.error);
+      post(form.id ? "updateIncome" : "income", { ...form, name, amount: amount.value, day: day.value || 5, recurring: form.recurring !== "nao" });
+    } else if (modal === "expense") {
+      if (!name) return fail(form.kind === "variable" ? "Informe o nome do gasto. Exemplo: Mercado." : "Informe o nome da conta. Exemplo: Aluguel.");
+      const amount = checkMoneyInput(form.amount, { label: "o valor", required: true });
+      if (amount.error) return fail(amount.error);
+      const dueDay = form.kind === "variable" ? { value: "", error: "" } : dayCheck(form.dueDay, "o vencimento");
+      if (dueDay.error) return fail(dueDay.error);
+      setContasKind(form.kind === "variable" ? "variable" : "fixed");
+      post(form.id ? "updateExpense" : "expense", { ...form, name, amount: amount.value, category: form.category ?? defaultCategory(form.kind === "variable" ? "variable" : "fixed"), month: form.month || month, dueDay: dueDay.value });
+    } else if (modal === "card") {
+      if (!name) return fail("Informe o nome do cartão. Exemplo: Ourocard.");
+      const limit = checkMoneyInput(form.limit, { label: "o limite", allowZero: true });
+      if (limit.error) return fail(limit.error);
+      const dueDay = dayCheck(form.dueDay, "o vencimento");
+      if (dueDay.error) return fail(dueDay.error);
+      const closingDay = dayCheck(form.closingDay, "o fechamento");
+      if (closingDay.error) return fail(closingDay.error);
+      post(form.id ? "updateCard" : "card", { ...form, name, bank: String(form.bank ?? "").trim(), limit: limit.value ?? "", dueDay: dueDay.value || 10, closingDay: closingDay.value });
+    } else if (modal === "bill") {
+      const amount = checkMoneyInput(form.amount, { label: "o valor da fatura fora das parcelas", required: true, allowZero: true });
+      if (amount.error) return fail(amount.error);
+      post("bill", { ...form, amount: amount.value });
+    } else if (modal === "installment") {
+      if (!name) return fail("Informe o que você parcelou. Exemplo: Geladeira.");
+      const total = checkMoneyInput(form.total, { label: "o valor total", required: true });
+      if (total.error) return fail(total.error);
+      const count = Number(String(form.count ?? "").trim());
+      if (!Number.isInteger(count) || count < 1 || count > 60) return fail("Informe o número de parcelas, de 1 a 60.");
+      const monthError = monthCheck(form.startMonth, "o mês da primeira parcela");
+      if (monthError) return fail(monthError);
+      post("installment", { ...form, name, total: total.value, count });
+    } else if (modal === "goal") {
+      if (!name) return fail("Informe o nome da meta. Exemplo: Reserva.");
+      const target = checkMoneyInput(form.target, { label: "o valor alvo", required: true });
+      if (target.error) return fail(target.error);
+      const saved = checkMoneyInput(form.saved, { label: "o valor já guardado", allowZero: true });
+      if (saved.error) return fail(saved.error);
+      post("goal", { ...form, name, target: target.value, saved: saved.value ?? 0 });
+    } else if (modal === "investment") {
+      if (!name) return fail("Informe o nome do investimento. Exemplo: Caixinha.");
+      const balance = checkMoneyInput(form.balance, { label: "o saldo atual", allowZero: true });
+      if (balance.error) return fail(balance.error);
+      const monthlyAmount = checkMoneyInput(form.monthlyAmount, { label: "o aporte mensal", allowZero: true });
+      if (monthlyAmount.error) return fail(monthlyAmount.error);
+      const monthError = monthCheck(form.startMonth, "o mês em que começa");
+      if (monthError) return fail(monthError);
+      post("investment", { ...form, name, bank: String(form.bank ?? "").trim(), balance: balance.value ?? 0, monthlyAmount: monthlyAmount.value ?? 0 });
+    } else if (modal === "addExpense") {
+      const delta = checkMoneyInput(form.delta, { label: "o valor a adicionar", required: true });
+      if (delta.error) return fail(delta.error);
+      post("addToExpense", { id: form.id, delta: delta.value });
+    } else if (modal === "adjustGoal" || modal === "adjustInvestment") {
+      const delta = checkMoneyInput(form.delta, { label: "o valor", required: true, allowNegative: true });
+      if (delta.error) return fail(delta.error);
+      post(modal, { ...form, delta: delta.value });
+    } else if (modal) {
+      post(modal, form);
+    }
   };
 
   return (
@@ -742,19 +861,12 @@ export default function Page() {
       </nav>
 
       {modal && (
-        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/55 p-4" onClick={() => setModal(null)}>
+        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/55 p-4" onClick={() => { if (!modalBusy) setModal(null); }}>
           <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-5 pt-5 lg:max-w-xl lg:rounded-[28px] lg:px-8 lg:pt-8 lg:desktop-modal pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl" onClick={e => e.stopPropagation()}>
             <div className="mb-5 flex items-center justify-between gap-3">{(() => { const title = form.id && modal === "income" ? `Editar receita${form.name ? ` · ${form.name}` : ""}` : form.id && modal === "expense" ? `Editar gasto${form.name ? ` · ${form.name}` : ""}` : form.id && modal === "card" ? `Editar cartão${form.name ? ` · ${form.name}` : ""}` : ({ income: "Nova receita", card: "Novo cartão", bill: `Informar fatura${form.cardName ? ` · ${form.cardName}` : ""}`, installment: `Novo parcelamento${form.cardName ? ` · ${form.cardName}` : ""}`, expense: form.kind === "variable" ? "Novo gasto variável" : "Nova conta fixa", goal: "Nova meta", investment: "Novo investimento", adjustGoal: `Guardar / retirar${form.goalName ? ` · ${form.goalName}` : ""}`, adjustInvestment: `Aporte / resgate${form.investmentName ? ` · ${form.investmentName}` : ""}`, addExpense: `Adicionar valor${form.expenseName ? ` · ${form.expenseName}` : ""}` } as Any)[modal]; return <h2 className="min-w-0 overflow-hidden whitespace-nowrap font-bold font-display" style={fitLine(title, 18, 560, 12)}>{title}</h2>; })()}
-              <button aria-label="Fechar" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)]" onClick={() => setModal(null)}><IconX size={19} /></button></div>
-            <form className="space-y-4" onSubmit={e => { e.preventDefault();
-              if (modal === "income") post(form.id ? "updateIncome" : "income", { ...form, recurring: form.recurring !== "nao" });
-              else if (modal === "expense") { setContasKind(form.kind === "variable" ? "variable" : "fixed"); post(form.id ? "updateExpense" : "expense", { ...form, month: form.month || month, dueDay: form.kind === "variable" ? "" : form.dueDay }); }
-              else if (modal === "card") post(form.id ? "updateCard" : "card", form);
-              else if (modal === "addExpense") { const delta = Number(String(form.delta ?? "").replace(",", ".")); if (!Number.isFinite(delta) || Math.round(delta * 100) / 100 <= 0) setError("Informe um valor maior que zero para adicionar."); else post("addToExpense", { id: form.id, delta }); }
-              else if (modal === "adjustGoal" || modal === "adjustInvestment") post(modal, form);
-              else post(modal, form);
-            }}>
-              {modal === "income" && <><div><label>Nome</label><input required placeholder="Salário, renda extra…" {...F("name")} /></div><div><label>Valor (R$)</label><input required type="number" step="0.01" min="0" {...F("amount")} /></div><div><label>Dia que cai</label><input type="number" min="1" max="31" {...F("day")} /></div><div><label>Repete todo mês?</label><Segmented value={form.recurring ?? "sim"} onChange={(v: string) => set("recurring", v)} options={[["sim", "Sim"], ["nao", "Não, só neste mês"]]} /></div></>}
+              <button aria-label="Fechar" disabled={modalBusy} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)] disabled:opacity-50" onClick={() => setModal(null)}><IconX size={19} /></button></div>
+            <form className="space-y-4" noValidate onSubmit={e => { e.preventDefault(); submitModal(); }}>
+              {modal === "income" && <><div><label>Nome</label><input placeholder="Salário, renda extra…" {...F("name")} /></div><div><label>Valor (R$)</label><input type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 1.500,00" {...FM("amount")} /></div><div><label>Dia que cai</label><input type="text" inputMode="numeric" autoComplete="off" placeholder="Ex.: 5" {...F("day")} /></div><div><label>Repete todo mês?</label><Segmented value={form.recurring ?? "sim"} onChange={(v: string) => set("recurring", v)} options={[["sim", "Sim"], ["nao", "Não, só neste mês"]]} /></div></>}
               {modal === "card" && <>{(() => { const color = form.color || "#0f766e"; const fg = readableOn(color); return (
                 <div className="relative overflow-hidden rounded-3xl p-5 shadow-lg" style={{ background: `linear-gradient(125deg, color-mix(in srgb, ${color} 72%, white) 0%, ${color} 42%, color-mix(in srgb, ${color} 52%, black) 100%)`, color: fg }}>
                   <div aria-hidden className="pointer-events-none absolute -right-12 -top-16 h-40 w-40 rounded-full bg-white/15 blur-2xl" />
@@ -767,13 +879,13 @@ export default function Page() {
                       <ContactlessMark />
                     </div>
                     <div className="mt-4"><CardChip /></div>
-                    <p className="mt-3 overflow-hidden whitespace-nowrap text-[12px] font-semibold opacity-90" style={fitLine(`Vence dia ${form.dueDay || 10}${form.closingDay ? ` · fecha dia ${form.closingDay}` : ""}${form.limit ? ` · limite ${fmt(Number(form.limit) || 0)}` : ""}`, 12, 430, 9)}>Vence dia {form.dueDay || 10}{form.closingDay ? ` · fecha dia ${form.closingDay}` : ""}{form.limit ? ` · limite ${fmt(Number(form.limit) || 0)}` : ""}</p>
+                    <p className="mt-3 overflow-hidden whitespace-nowrap text-[12px] font-semibold opacity-90" style={fitLine(`Vence dia ${form.dueDay || 10}${form.closingDay ? ` · fecha dia ${form.closingDay}` : ""}${parseMoneyInput(form.limit) ? ` · limite ${fmt(parseMoneyInput(form.limit) || 0)}` : ""}`, 12, 430, 9)}>Vence dia {form.dueDay || 10}{form.closingDay ? ` · fecha dia ${form.closingDay}` : ""}{form.limit ? ` · limite ${fmt(Number(form.limit) || 0)}` : ""}</p>
                   </div>
                 </div>); })()}
-                <div><label>Nome do cartão</label><input required placeholder="Ourocard, Click…" {...F("name")} /></div>
+                <div><label>Nome do cartão</label><input placeholder="Ourocard, Click…" {...F("name")} /></div>
                 <div><label>Banco</label><input placeholder="Banco do Brasil, Itaú, Nubank…" {...F("bank")} /></div>
-                <div className="grid grid-cols-2 gap-2"><div><label>Vencimento (dia)</label><input type="number" min="1" max="31" {...F("dueDay")} /></div><div><label>Fechamento (dia)</label><input type="number" min="1" max="31" {...F("closingDay")} /></div></div>
-                <div><label>Limite (R$, opcional)</label><input type="number" step="0.01" min="0" {...F("limit")} /></div>
+                <div className="grid grid-cols-2 gap-2"><div><label>Vencimento (dia)</label><input type="text" inputMode="numeric" autoComplete="off" placeholder="Ex.: 10" {...F("dueDay")} /></div><div><label>Fechamento (dia)</label><input type="text" inputMode="numeric" autoComplete="off" placeholder="Ex.: 3" {...F("closingDay")} /></div></div>
+                <div><label>Limite (R$, opcional)</label><input type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 1.500,00" {...FM("limit")} /></div>
                 <div><label>Cor do cartão</label>
                   <div className="flex flex-wrap items-center gap-2">
                     {CARD_COLORS.map(c => (
@@ -789,28 +901,28 @@ export default function Page() {
                   </div>
                 </div></>}
               {modal === "bill" && <><p className="text-sm text-[var(--dim)]">Valor da fatura fora das parcelas cadastradas (as parcelas entram sozinhas).</p>
-                <div><label>Valor fora das parcelas (R$)</label><input required type="number" step="0.01" min="0" {...F("amount")} /></div></>}
-              {modal === "installment" && <><div><label>O que você parcelou</label><input required placeholder="Geladeira, celular…" {...F("name")} /></div><div><label>Valor total (R$)</label><input required type="number" step="0.01" min="0" {...F("total")} /></div><div className="grid grid-cols-2 gap-2"><div><label>Nº de parcelas</label><input required type="number" min="1" max="60" {...F("count")} /></div><div><label>Primeira parcela</label><input required type="month" {...F("startMonth")} /></div></div></>}
-              {modal === "expense" && <><div><label>Nome</label><input required placeholder={form.kind === "variable" ? "Pão, carne, mercado…" : "Aluguel, energia, internet…"} {...F("name")} /></div><div><label>Valor (R$)</label><input required type="number" step="0.01" min="0" {...F("amount")} /></div>{form.id && <div><label>Tipo</label><Segmented value={form.kind ?? "fixed"} onChange={(v: string) => set("kind", v)} options={[["fixed", "Fixo (todo mês)"], ["variable", "Variável (este mês)"]]} /></div>}{form.kind !== "variable" && <div><label>Vencimento (dia)</label><input type="number" min="1" max="31" {...F("dueDay")} /></div>}<div><label>Categoria</label><CustomSelect value={form.category ?? defaultCategory(form.kind === "variable" ? "variable" : "fixed")} onChange={(v: string) => set("category", v)} options={categories} /></div>{form.kind === "variable" && <p className="text-sm leading-snug text-[var(--dim)]">Gasto já feito neste mês: entra no Balanço junto com as contas fixas, sem vencimento e sem marcar como pago.</p>}</>}
-              {modal === "goal" && <><div><label>Nome da meta</label><input required placeholder="Reserva, viagem…" {...F("name")} /></div><div><label>Valor alvo (R$)</label><input required type="number" step="0.01" min="0" {...F("target")} /></div><div><label>Já guardado (R$)</label><input type="number" step="0.01" min="0" {...F("saved")} /></div><div><label>Prazo (mês, opcional)</label><input type="month" {...F("deadlineMonth")} /></div></>}
-              {modal === "investment" && <><div><label>Nome</label><input required placeholder="Caixinha, Cofrinho…" {...F("name")} /></div><div><label>Banco</label><input placeholder="Nubank, Banco do Brasil…" {...F("bank")} /></div><div><label>Saldo atual (R$)</label><input type="number" step="0.01" min="0" {...F("balance")} /></div><div><label>Aporte mensal (R$)</label><input type="number" step="0.01" min="0" {...F("monthlyAmount")} /></div><div><label>Começando em</label><input required type="month" {...F("startMonth")} /></div></>}
-              {modal === "addExpense" && (() => { const delta = Number(String(form.delta ?? "").replace(",", ".")); const valid = Number.isFinite(delta) && Math.round(delta * 100) / 100 > 0; const current = Number(form.currentAmount) || 0; return <>
+                <div><label>Valor fora das parcelas (R$)</label><input type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 1.500,00" {...FM("amount")} /></div></>}
+              {modal === "installment" && <><div><label>O que você parcelou</label><input placeholder="Geladeira, celular…" {...F("name")} /></div><div><label>Valor total (R$)</label><input type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 1.500,00" {...FM("total")} /></div><div className="grid grid-cols-2 gap-2"><div><label>Nº de parcelas</label><input type="text" inputMode="numeric" autoComplete="off" placeholder="Ex.: 10" {...F("count")} /></div><div><label>Primeira parcela</label><input type="month" {...F("startMonth")} /></div></div></>}
+              {modal === "expense" && <><div><label>Nome</label><input placeholder={form.kind === "variable" ? "Pão, carne, mercado…" : "Aluguel, energia, internet…"} {...F("name")} /></div><div><label>Valor (R$)</label><input type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 1.500,00" {...FM("amount")} /></div>{form.id && <div><label>Tipo</label><Segmented value={form.kind ?? "fixed"} onChange={(v: string) => set("kind", v)} options={[["fixed", "Fixo (todo mês)"], ["variable", "Variável (este mês)"]]} /></div>}{form.kind !== "variable" && <div><label>Vencimento (dia)</label><input type="text" inputMode="numeric" autoComplete="off" placeholder="Ex.: 10" {...F("dueDay")} /></div>}<div><label>Categoria</label><CustomSelect value={form.category ?? defaultCategory(form.kind === "variable" ? "variable" : "fixed")} onChange={(v: string) => set("category", v)} options={categories} /></div>{form.kind === "variable" && <p className="text-sm leading-snug text-[var(--dim)]">Gasto já feito neste mês: entra no Balanço junto com as contas fixas, sem vencimento e sem marcar como pago.</p>}</>}
+              {modal === "goal" && <><div><label>Nome da meta</label><input placeholder="Reserva, viagem…" {...F("name")} /></div><div><label>Valor alvo (R$)</label><input type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 1.500,00" {...FM("target")} /></div><div><label>Já guardado (R$)</label><input type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 1.500,00" {...FM("saved")} /></div><div><label>Prazo (mês, opcional)</label><input type="month" {...F("deadlineMonth")} /></div></>}
+              {modal === "investment" && <><div><label>Nome</label><input placeholder="Caixinha, Cofrinho…" {...F("name")} /></div><div><label>Banco</label><input placeholder="Nubank, Banco do Brasil…" {...F("bank")} /></div><div><label>Saldo atual (R$)</label><input type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 1.500,00" {...FM("balance")} /></div><div><label>Aporte mensal (R$)</label><input type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 1.500,00" {...FM("monthlyAmount")} /></div><div><label>Começando em</label><input type="month" {...F("startMonth")} /></div></>}
+              {modal === "addExpense" && (() => { const delta = parseMoneyInput(form.delta) ?? 0; const valid = delta > 0; const current = Number(form.currentAmount) || 0; return <>
                 <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] px-4 py-3.5 lg:rounded-3xl lg:px-5">
                   <div className="flex items-baseline justify-between gap-3"><span className="min-w-0 overflow-hidden whitespace-nowrap text-sm text-[var(--dim)]" style={fitLine(form.expenseName || "Gasto variável", 14, 300, 10)}>{form.expenseName || "Gasto variável"}</span><span className="shrink-0 whitespace-nowrap font-bold font-display" style={fit(fmt(current), 16)}>{fmt(current)}</span></div>
                   <p className="mt-1 text-xs leading-snug text-[var(--dim)]">Valor atual neste mês. A soma entra neste lançamento, sem criar outro gasto.</p>
                 </div>
-                <div><label>Valor a adicionar (R$)</label><input required autoFocus type="number" inputMode="decimal" step="0.01" min="0.01" placeholder="Ex.: 50,00" {...F("delta")} /></div>
-                {String(form.delta ?? "") !== "" && !valid && <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2 text-sm leading-snug text-[var(--danger)]">Informe um valor maior que zero para adicionar.</p>}
-                <div className="flex items-baseline justify-between gap-3 rounded-2xl bg-[var(--teal-soft)] px-4 py-3.5 lg:rounded-3xl lg:px-5"><span className="whitespace-nowrap text-sm font-semibold">Novo total</span><span className="shrink-0 whitespace-nowrap font-extrabold text-[var(--teal)] font-display" style={fit(fmt(current + (valid ? Math.round(delta * 100) / 100 : 0)), 19)}>{fmt(current + (valid ? Math.round(delta * 100) / 100 : 0))}</span></div>
+                <div><label>Valor a adicionar (R$)</label><input autoFocus type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 50,00" {...FM("delta")} /></div>
+                <div className="flex items-baseline justify-between gap-3 rounded-2xl bg-[var(--teal-soft)] px-4 py-3.5 lg:rounded-3xl lg:px-5"><span className="whitespace-nowrap text-sm font-semibold">Novo total</span><span className="shrink-0 whitespace-nowrap font-extrabold text-[var(--teal)] font-display" style={fit(fmt(current + (valid ? delta : 0)), 19)}>{fmt(current + (valid ? delta : 0))}</span></div>
                 {form.additions?.length > 0 && <div>
                   <p className="mb-2 text-xs font-bold uppercase tracking-wide text-[var(--dim)]">Adições anteriores</p>
                   <div className="space-y-1.5">{form.additions.slice(0, 5).map((a: Any) => <div key={a.id} className="flex items-center justify-between gap-2 rounded-xl bg-[var(--surface-2)] py-1 pl-3 pr-1.5 text-sm"><span className="shrink-0 whitespace-nowrap text-[var(--dim)]">{new Date(a.createdAt).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" })}</span><span className="flex min-w-0 items-center gap-1"><span className="shrink-0 whitespace-nowrap font-semibold font-display" style={fit(`+ ${fmt(a.amount)}`, 14)}>+ {fmt(a.amount)}</span><button type="button" aria-label={`Desfazer adição de ${fmt(a.amount)}`} title="Desfazer esta adição" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[var(--dim)]" onClick={() => askConfirm({ title: "Desfazer esta adição?", message: `${fmt(a.amount)} será subtraído do total de ${form.expenseName || "este gasto"} e o registro desta adição será removido.`, confirmLabel: "Desfazer", danger: true, onConfirm: () => post("removeExpenseAddition", { id: a.id }) })}><IconTrash size={16} /></button></span></div>)}</div>
                 </div>}
               </>; })()}
-              {(modal === "adjustGoal" || modal === "adjustInvestment") && <div><label>Valor (use negativo para retirar)</label><input required type="number" step="0.01" {...F("delta")} /></div>}
+              {(modal === "adjustGoal" || modal === "adjustInvestment") && <div><label>Valor (use negativo para retirar)</label><input type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 100,00 ou -50,00" {...FM("delta")} /></div>}
+              <ModalError message={modalError} />
               <div className="grid grid-cols-[1fr_2fr] gap-2.5">
-                <button type="button" onClick={() => setModal(null)} className="min-h-[44px] min-w-0 whitespace-nowrap rounded-xl bg-[var(--surface-2)] px-2 py-2.5 text-sm font-semibold text-[var(--dim)] font-display">Cancelar</button>
-                <button className="min-h-[44px] min-w-0 whitespace-nowrap rounded-xl bg-[var(--accent)] px-2 py-2.5 text-sm font-semibold text-[var(--on-accent)] font-display">{modal === "addExpense" ? "Adicionar e somar" : "Salvar"}</button>
+                <button type="button" disabled={modalBusy} onClick={() => setModal(null)} className="min-h-[44px] min-w-0 whitespace-nowrap rounded-xl bg-[var(--surface-2)] px-2 py-2.5 text-sm font-semibold text-[var(--dim)] disabled:opacity-50 font-display">Cancelar</button>
+                <button disabled={modalBusy} className="min-h-[44px] min-w-0 whitespace-nowrap rounded-xl bg-[var(--accent)] px-2 py-2.5 text-sm font-semibold text-[var(--on-accent)] disabled:opacity-60 font-display">{modalBusy ? "Salvando…" : modal === "addExpense" ? "Adicionar e somar" : "Salvar"}</button>
               </div>
             </form>
           </div>
@@ -1264,25 +1376,30 @@ function SettingsModal({ name, email, emailVerified, pendingEmail, premium, prem
           ))}
         </div>
 
-        {error && <p role="alert" className="mb-4 rounded-2xl bg-red-500/10 px-4 py-3 text-sm leading-snug text-[var(--danger)]">{error}</p>}
+        {error && <div className="mb-4"><ModalError message={error} /></div>}
         {success && <p role="status" className="mb-4 flex items-center gap-2 rounded-2xl bg-[var(--teal-soft)] px-4 py-3 text-sm font-semibold leading-snug text-[var(--teal)]"><IconCheck size={16} className="shrink-0" />{success}</p>}
 
         {settingsTab === "name" ? (
-          <form className="space-y-4" onSubmit={e => { e.preventDefault(); run("name", async () => {
+          <form className="space-y-4" noValidate onSubmit={e => { e.preventDefault();
+            if (!displayNameValue.trim()) { setSuccess(""); setError("Informe seu nome para salvar."); return; }
+            run("name", async () => {
             const j = await api("/api/auth/settings", { action: "changeName", name: displayNameValue });
             onNameChanged(j.name); setDisplayNameValue(j.name); setSuccess("Nome atualizado.");
           }); }}>
-            <div><label>Seu nome</label><input required type="text" autoComplete="name" maxLength={60} placeholder="Como você quer ser chamado" value={displayNameValue} onChange={e => setDisplayNameValue(e.target.value)} /></div>
+            <div><label>Seu nome</label><input type="text" autoComplete="name" maxLength={60} placeholder="Como você quer ser chamado" value={displayNameValue} onChange={e => setDisplayNameValue(e.target.value)} /></div>
             <p className="text-xs leading-snug text-[var(--dim)]">É esse nome que aparece nos Espaços compartilhados e na Administração, em vez do seu e-mail.</p>
             <button disabled={!!busy} className="min-h-[44px] w-full rounded-xl bg-[var(--accent)] py-2.5 text-sm font-semibold text-[var(--on-accent)] disabled:opacity-50 font-display">{busy === "name" ? "Salvando…" : "Salvar nome"}</button>
           </form>
         ) : settingsTab === "email" ? (
-          <form className="space-y-4" onSubmit={e => { e.preventDefault(); run("email", async () => {
+          <form className="space-y-4" noValidate onSubmit={e => { e.preventDefault();
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail.trim())) { setSuccess(""); setError("Informe um e-mail válido. Exemplo: nome@email.com."); return; }
+            if (!emailPassword) { setSuccess(""); setError("Informe sua senha atual para trocar o e-mail."); return; }
+            run("email", async () => {
             const j = await api("/api/auth/settings", { action: "changeEmail", email: newEmail, currentPassword: emailPassword });
             onEmailChanged({ pendingEmail: j.pendingEmail }); setNewEmail(""); setEmailPassword(""); setSuccess(j.message || "Link de confirmação enviado.");
           }); }}>
-            <div><label>Novo e-mail</label><input required type="email" autoComplete="email" placeholder="novo@email.com" value={newEmail} onChange={e => setNewEmail(e.target.value)} /></div>
-            <div><label>Senha atual</label><input required type="password" autoComplete="current-password" value={emailPassword} onChange={e => setEmailPassword(e.target.value)} /></div>
+            <div><label>Novo e-mail</label><input type="email" autoComplete="email" placeholder="novo@email.com" value={newEmail} onChange={e => setNewEmail(e.target.value)} /></div>
+            <div><label>Senha atual</label><input type="password" autoComplete="current-password" value={emailPassword} onChange={e => setEmailPassword(e.target.value)} /></div>
             <p className="text-balance text-xs leading-snug text-[var(--dim)]">Enviamos um link para o novo endereço. A troca só vale depois de confirmar por lá, sem perder dados nem plano.</p>
             <button disabled={!!busy} className="min-h-[44px] w-full whitespace-nowrap rounded-xl bg-[var(--accent)] py-2.5 text-sm font-semibold text-[var(--on-accent)] disabled:opacity-50 font-display">{busy === "email" ? "Enviando…" : "Enviar link de confirmação"}</button>
             {pendingEmail && (
@@ -1316,16 +1433,18 @@ function SettingsModal({ name, email, emailVerified, pendingEmail, premium, prem
           </form>
         ) : settingsTab === "password" ? (
           <>
-            <form className="space-y-4" onSubmit={e => { e.preventDefault();
+            <form className="space-y-4" noValidate onSubmit={e => { e.preventDefault();
+              if (!currentPassword) { setSuccess(""); setError("Informe sua senha atual."); return; }
+              if (newPassword.length < 8) { setSuccess(""); setError("A nova senha precisa de pelo menos 8 caracteres."); return; }
               if (newPassword !== confirmPassword) { setSuccess(""); setError("A confirmação não bate com a nova senha."); return; }
               run("password", async () => {
                 await api("/api/auth/settings", { action: "changePassword", currentPassword, newPassword });
                 setCurrentPassword(""); setNewPassword(""); setConfirmPassword(""); setSuccess("Senha atualizada.");
               });
             }}>
-              <div><label>Senha atual</label><input required type="password" autoComplete="current-password" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} /></div>
-              <div><label>Nova senha (pelo menos 8 caracteres)</label><input required type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={e => setNewPassword(e.target.value)} /></div>
-              <div><label>Confirmar nova senha</label><input required type="password" autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} /></div>
+              <div><label>Senha atual</label><input type="password" autoComplete="current-password" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} /></div>
+              <div><label>Nova senha (pelo menos 8 caracteres)</label><input type="password" autoComplete="new-password" value={newPassword} onChange={e => setNewPassword(e.target.value)} /></div>
+              <div><label>Confirmar nova senha</label><input type="password" autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} /></div>
               <button disabled={!!busy} className="min-h-[44px] w-full rounded-xl bg-[var(--accent)] py-2.5 text-sm font-semibold text-[var(--on-accent)] disabled:opacity-50 font-display">{busy === "password" ? "Salvando…" : "Salvar nova senha"}</button>
             </form>
 
@@ -1362,12 +1481,14 @@ function SettingsModal({ name, email, emailVerified, pendingEmail, premium, prem
                   <IconTrash size={16} />Excluir minha conta
                 </button>
               ) : (
-                <form className="mt-3 space-y-3" onSubmit={e => { e.preventDefault(); run("delete", async () => {
+                <form className="mt-3 space-y-3" noValidate onSubmit={e => { e.preventDefault();
+                  if (!deletePassword) { setSuccess(""); setError("Informe sua senha atual para excluir a conta."); return; }
+                  run("delete", async () => {
                   await api("/api/account/delete", { currentPassword: deletePassword, confirmation: deleteConfirm });
                   onAccountDeleted();
                 }); }}>
-                  <div><label>Senha atual</label><input required type="password" autoComplete="current-password" value={deletePassword} onChange={e => setDeletePassword(e.target.value)} /></div>
-                  <div><label>Digite EXCLUIR para confirmar</label><input required type="text" autoComplete="off" placeholder="EXCLUIR" value={deleteConfirm} onChange={e => setDeleteConfirm(e.target.value)} /></div>
+                  <div><label>Senha atual</label><input type="password" autoComplete="current-password" value={deletePassword} onChange={e => setDeletePassword(e.target.value)} /></div>
+                  <div><label>Digite EXCLUIR para confirmar</label><input type="text" autoComplete="off" placeholder="EXCLUIR" value={deleteConfirm} onChange={e => setDeleteConfirm(e.target.value)} /></div>
                   <button disabled={!!busy || deleteConfirm.trim().toUpperCase() !== "EXCLUIR"} className="flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[var(--danger)] py-2.5 text-sm font-bold text-white disabled:opacity-40 font-display">
                     <IconTrash size={16} />{busy === "delete" ? "Excluindo…" : "Excluir para sempre"}
                   </button>

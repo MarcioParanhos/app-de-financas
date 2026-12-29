@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   IconCalendarEvent, IconCashBanknoteHeart, IconCheck, IconChevronLeft, IconConfetti,
@@ -10,6 +10,8 @@ import {
 import { displayName } from "@/lib/user-name";
 import { LimitNote } from "@/components/Premium";
 import { FREE_LIMITS } from "@/lib/plan";
+import ModalError from "@/components/ModalError";
+import { checkMoneyInput, formatMoneyInput } from "@/lib/money-input";
 
 // Espaços compartilhados (casal, família, amigos): área separada das
 // finanças pessoais — nada aqui entra no Balanço. Só os membros veem
@@ -104,6 +106,7 @@ export default function Spaces({ askConfirm, premium, onPremium }: Any) {
   const [form, setForm] = useState<Any>({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   const [copied, setCopied] = useState(false);
 
   const load = useCallback(async () => {
@@ -119,6 +122,8 @@ export default function Spaces({ askConfirm, premium, onPremium }: Any) {
   }, [modal]);
 
   const act = async (action: string, data: Any = {}, keepModal = false) => {
+    if (busyRef.current) return false;
+    busyRef.current = true;
     setBusy(true); setError("");
     try {
       const j = await api({ action, data });
@@ -135,11 +140,15 @@ export default function Spaces({ askConfirm, premium, onPremium }: Any) {
       else setError(e.message);
       return false;
     }
-    finally { setBusy(false); }
+    finally { busyRef.current = false; setBusy(false); }
   };
 
   const open = (m: string, init: Any = {}) => { setForm(init); setError(""); setCopied(false); setModal(m); };
-  const F = (k: string) => ({ value: form[k] ?? "", onChange: (e: Any) => setForm({ ...form, [k]: e.target.value }) });
+  const F = (k: string) => ({ value: form[k] ?? "", onChange: (e: Any) => { setError(""); setForm({ ...form, [k]: e.target.value }); } });
+  const FM = (k: string) => ({
+    value: typeof form[k] === "number" ? formatMoneyInput(form[k]) : form[k] ?? "",
+    onChange: (e: Any) => { setError(""); setForm({ ...form, [k]: e.target.value }); },
+  });
   const space = spaces?.find((s) => s.id === selectedId) || null;
   // Limite do Free é de espaços criados. Entrar por convite é sempre
   // grátis, então espaços dos outros não contam aqui.
@@ -232,13 +241,13 @@ export default function Spaces({ askConfirm, premium, onPremium }: Any) {
       )}
 
       {modal && (
-        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/55 p-4" onClick={() => setModal(null)}>
+        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/55 p-4" onClick={() => { if (!busy) setModal(null); }}>
           <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl lg:max-w-xl lg:rounded-[28px] lg:px-8 lg:pt-8 lg:desktop-modal" onClick={(e) => e.stopPropagation()}>
             <div className="mb-5 flex items-center justify-between gap-3">
               <h2 className="min-w-0 overflow-hidden whitespace-nowrap font-bold font-display" style={fitLine(modalTitle(modal, form), 18, 560, 13)}>{modalTitle(modal, form)}</h2>
-              <button aria-label="Fechar" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)]" onClick={() => setModal(null)}><IconX size={19} /></button>
+              <button aria-label="Fechar" disabled={busy} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)] disabled:opacity-50" onClick={() => setModal(null)}><IconX size={19} /></button>
             </div>
-            {error && <p role="alert" className="mb-4 rounded-2xl border border-[var(--danger)]/30 bg-red-500/10 px-4 py-3 text-sm leading-snug text-[var(--danger)]">{error}</p>}
+            {error && modal === "members" && <div className="mb-4"><ModalError message={error} /></div>}
 
             {modal === "members" && space ? (
               <MembersBody
@@ -254,10 +263,10 @@ export default function Spaces({ askConfirm, premium, onPremium }: Any) {
                 close={() => setModal(null)}
               />
             ) : (
-              <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); submitModal(modal, form, space, act); }}>
+              <form className="space-y-4" noValidate onSubmit={(e) => { e.preventDefault(); submitModal(modal, form, space, act, setError); }}>
                 {modal === "createSpace" && (
                   <>
-                    <div><label>Nome do espaço</label><input required autoFocus placeholder="Nosso casamento, Viagem em família…" {...F("name")} /></div>
+                    <div><label>Nome do espaço</label><input autoFocus placeholder="Nosso casamento, Viagem em família…" {...F("name")} /></div>
                     <div><label>Data alvo (opcional)</label><input type="date" {...F("targetDate")} /></div>
                   </>
                 )}
@@ -271,7 +280,7 @@ export default function Spaces({ askConfirm, premium, onPremium }: Any) {
                 )}
                 {modal === "task" && space && (
                   <>
-                    <div><label>Tarefa</label><input required autoFocus placeholder="Pedir orçamento do buffet…" {...F("title")} /></div>
+                    <div><label>Tarefa</label><input autoFocus placeholder="Pedir orçamento do buffet…" {...F("title")} /></div>
                     <div>
                       <label>Responsável</label>
                       <div className="flex flex-wrap gap-2">
@@ -295,20 +304,20 @@ export default function Spaces({ askConfirm, premium, onPremium }: Any) {
                 )}
                 {modal === "payment" && (
                   <>
-                    <div><label>Valor pago (R$)</label><input required autoFocus type="number" step="0.01" min="0" {...F("amount")} /></div>
+                    <div><label>Valor pago (R$)</label><input autoFocus type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 1.500,00" {...FM("amount")} /></div>
                     <div><label>Observação (opcional)</label><input placeholder="Entrada, 1ª parcela…" {...F("note")} /></div>
                   </>
                 )}
                 {modal === "joinSpace" && (
-                  <div><label>Código de convite</label><input required autoFocus placeholder="Ex.: ABCD-1234" className="uppercase" {...F("code")} /></div>
+                  <div><label>Código de convite</label><input autoFocus placeholder="Ex.: ABCD-1234" className="uppercase" {...F("code")} /></div>
                 )}
                 {modal === "renameSpace" && (
-                  <div><label>Nome do espaço</label><input required autoFocus {...F("name")} /></div>
+                  <div><label>Nome do espaço</label><input autoFocus {...F("name")} /></div>
                 )}
                 {modal === "item" && (
                   <>
-                    <div><label>Item do planejamento</label><input required autoFocus placeholder="Buffet, espaço, fotógrafo…" {...F("name")} /></div>
-                    <div><label>Valor médio pretendido (R$)</label><input type="number" step="0.01" min="0" placeholder="Ex.: 8000" {...F("targetAmount")} /></div>
+                    <div><label>Item do planejamento</label><input autoFocus placeholder="Buffet, espaço, fotógrafo…" {...F("name")} /></div>
+                    <div><label>Valor médio pretendido (R$)</label><input type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 1.500,00" {...FM("targetAmount")} /></div>
                     <div>
                       <label>Status</label>
                       <div className="grid grid-cols-3 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-1">
@@ -325,16 +334,17 @@ export default function Spaces({ askConfirm, premium, onPremium }: Any) {
                 )}
                 {modal === "quote" && (
                   <>
-                    <div><label>Fornecedor</label><input required autoFocus placeholder="Nome de quem passou o orçamento" {...F("supplier")} /></div>
-                    <div><label>Valor do orçamento (R$)</label><input required type="number" step="0.01" min="0" {...F("amount")} /></div>
+                    <div><label>Fornecedor</label><input autoFocus placeholder="Nome de quem passou o orçamento" {...F("supplier")} /></div>
+                    <div><label>Valor do orçamento (R$)</label><input type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 1.500,00" {...FM("amount")} /></div>
                   </>
                 )}
                 {modal === "contribution" && (
                   <>
-                    <div><label>Quanto você guardou (R$)</label><input required autoFocus type="number" step="0.01" min="0" {...F("amount")} /></div>
+                    <div><label>Quanto você guardou (R$)</label><input autoFocus type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 1.500,00" {...FM("amount")} /></div>
                     <div><label>Observação (opcional)</label><input placeholder="Ex.: salário de dezembro" {...F("note")} /></div>
                   </>
                 )}
+                <ModalError message={error} />
                 <div className="grid grid-cols-[1fr_2fr] gap-2.5">
                   <button type="button" disabled={busy} onClick={() => setModal(null)} className="min-h-[44px] min-w-0 whitespace-nowrap rounded-xl bg-[var(--surface-2)] px-2 py-2.5 text-sm font-semibold text-[var(--dim)] disabled:opacity-50 font-display">Cancelar</button>
                   <button disabled={busy} className="min-h-[44px] min-w-0 whitespace-nowrap rounded-xl bg-[var(--accent)] px-2 py-2.5 text-sm font-semibold text-[var(--on-accent)] disabled:opacity-50 font-display">
@@ -365,16 +375,42 @@ function modalTitle(modal: string, form: Any) {
   } as Any)[modal] || "Espaço";
 }
 
-function submitModal(modal: string, form: Any, space: Any, act: Any) {
-  if (modal === "createSpace") act("createSpace", { name: form.name, targetDate: form.targetDate });
-  else if (modal === "targetDate") act("setTargetDate", { spaceId: space.id, targetDate: form.targetDate });
-  else if (modal === "task") act(form.id ? "updateTask" : "createTask", { ...form, spaceId: space.id });
-  else if (modal === "payment") act("createItemPayment", { itemId: form.itemId, amount: form.amount, note: form.note });
-  else if (modal === "joinSpace") act("joinSpace", { code: form.code });
-  else if (modal === "renameSpace") act("renameSpace", { spaceId: space.id, name: form.name });
-  else if (modal === "item") act(form.id ? "updateItem" : "createItem", { ...form, spaceId: space.id });
-  else if (modal === "quote") act("createQuote", { itemId: form.itemId, supplier: form.supplier, amount: form.amount });
-  else if (modal === "contribution") act("createContribution", { spaceId: space.id, amount: form.amount, note: form.note });
+function submitModal(modal: string, form: Any, space: Any, act: Any, setError: (message: string) => void) {
+  const fail = (message: string) => setError(message);
+  const text = (v: Any) => String(v ?? "").trim();
+  if (modal === "createSpace") {
+    if (!text(form.name)) return fail("Informe o nome do espaço. Exemplo: Nosso casamento.");
+    act("createSpace", { name: text(form.name), targetDate: form.targetDate });
+  } else if (modal === "targetDate") {
+    act("setTargetDate", { spaceId: space.id, targetDate: form.targetDate });
+  } else if (modal === "task") {
+    if (!text(form.title)) return fail("Informe a tarefa. Exemplo: Pedir orçamento do buffet.");
+    act(form.id ? "updateTask" : "createTask", { ...form, title: text(form.title), spaceId: space.id });
+  } else if (modal === "payment") {
+    const amount = checkMoneyInput(form.amount, { label: "o valor pago", required: true });
+    if (amount.error) return fail(amount.error);
+    act("createItemPayment", { itemId: form.itemId, amount: amount.value, note: form.note });
+  } else if (modal === "joinSpace") {
+    if (!text(form.code)) return fail("Informe o código de convite. Exemplo: ABCD-1234.");
+    act("joinSpace", { code: text(form.code) });
+  } else if (modal === "renameSpace") {
+    if (!text(form.name)) return fail("Informe o nome do espaço.");
+    act("renameSpace", { spaceId: space.id, name: text(form.name) });
+  } else if (modal === "item") {
+    if (!text(form.name)) return fail("Informe o item do planejamento. Exemplo: Buffet.");
+    const targetAmount = checkMoneyInput(form.targetAmount, { label: "o valor médio pretendido", allowZero: true });
+    if (targetAmount.error) return fail(targetAmount.error);
+    act(form.id ? "updateItem" : "createItem", { ...form, name: text(form.name), targetAmount: targetAmount.value ?? 0, spaceId: space.id });
+  } else if (modal === "quote") {
+    if (!text(form.supplier)) return fail("Informe o fornecedor do orçamento.");
+    const amount = checkMoneyInput(form.amount, { label: "o valor do orçamento", required: true });
+    if (amount.error) return fail(amount.error);
+    act("createQuote", { itemId: form.itemId, supplier: text(form.supplier), amount: amount.value });
+  } else if (modal === "contribution") {
+    const amount = checkMoneyInput(form.amount, { label: "quanto você guardou", required: true });
+    if (amount.error) return fail(amount.error);
+    act("createContribution", { spaceId: space.id, amount: amount.value, note: form.note });
+  }
 }
 
 // Menu ⋯ no padrão das outras telas: posição fixa (coordenadas da

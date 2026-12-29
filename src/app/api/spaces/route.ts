@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { currentUserId } from "@/lib/auth";
 import { errorResponse, userError } from "@/lib/errors";
 import { requireOwnedSpaceSlot } from "@/lib/plan-server";
+import { parseMoneyInput } from "@/lib/money-input";
 import {
   checkLimit,
   clearLimit,
@@ -22,7 +23,7 @@ export const dynamic = "force-dynamic";
 
 // Limites básicos de entrada: valores numa faixa sã e textos com
 // tamanho máximo (a interface já envia valores bem menores).
-const num = (v: any) => { const n = Number(v); return Number.isFinite(n) ? Math.min(999_999_999, Math.max(0, n)) : 0; };
+const num = (v: any) => { const n = parseMoneyInput(v); return n === null ? 0 : Math.min(999_999_999, Math.max(0, n)); };
 const str = (v: any, max = 120) => String(v ?? "").trim().slice(0, max);
 const STATUSES = ["pesquisando", "decidido", "pago"];
 const status = (v: any) => (STATUSES.includes(str(v)) ? str(v) : "pesquisando");

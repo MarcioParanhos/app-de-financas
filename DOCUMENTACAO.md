@@ -204,6 +204,7 @@ app-de-financas-nextjs/
     test-purchase-simulator.mjs Teste do cálculo Posso comprar isso?
     test-trial-market-email.mjs Teste do mercado no teste grátis
     test-update-notice.mjs    Teste do aviso de nova versão
+    test-money-input.mjs      Teste do valor em dinheiro digitado
   src/
     middleware.ts              Roteamento por domínio
     app/
@@ -225,6 +226,7 @@ app-de-financas-nextjs/
       PurchaseSimulator.tsx    Tela Posso comprar isso?
       LandingPurchaseDemo.tsx  Mini simulação pública da landing
       UpdateNotice.tsx         Aviso de nova versão pronta
+      ModalError.tsx           Erro de salvar dentro da janelinha
     lib/
       auth.ts                  Sessão, cookie assinado e revogação
       prisma.ts                Cliente Prisma compartilhado
@@ -233,6 +235,7 @@ app-de-financas-nextjs/
       dropdowns.ts             Registro das listas suspensas editáveis
       purchase-simulator.ts    Cálculo da simulação Posso comprar isso?
       app-version.ts           Versão da publicação e regra do aviso
+      money-input.ts           Leitura de valor em dinheiro do jeito brasileiro
       admin-bootstrap.ts       Aposentado, registro inerte sem função
       owner-admin.ts           Aposentado, registro inerte sem função
       email-verification.ts    Token e envio da confirmação de e-mail
@@ -968,6 +971,14 @@ A regra de produto é manter mobile e desktop completos. Mudança de funcionalid
 
 A interface usa ícones SVG do Tabler Icons por padrão, no mobile, no desktop, na landing e nas páginas públicas. Emoji não é usado como ícone nem como enfeite em textos da interface. Mensagens de estado, como tudo pago no mês, nada pendente, fatura paga e tarefas concluídas, usam o ícone SVG correspondente ao lado do texto, com tamanho e cor coerentes com o restante da tela. Em texto puro, como assunto e corpo de e-mail, o texto fica limpo, sem emoji e sem forçar ícone onde ele não cabe.
 
+### 14.6 Erro de salvar e valor em dinheiro
+
+Salvar em janelinha nunca falha em silêncio. Se o servidor recusar ou algum campo estiver errado, a explicação aparece dentro da própria janelinha, perto do botão Salvar, em português simples, sem fechar a janelinha e sem apagar o que a pessoa digitou. Ao aparecer, a mensagem rola até ficar visível, porque a janelinha pode estar rolada para baixo no celular. Isso vale para receita, conta fixa e variável, cartão, fatura, parcelamento, meta, investimento, guardar ou retirar, adicionar valor, Espaços, Configurações, Administração e o Posso comprar isso?. O componente compartilhado é `src/components/ModalError.tsx`.
+
+Enquanto salva, o botão mostra Salvando e fica desativado, junto com Cancelar e fechar, e o toque duplo não duplica o lançamento. Sucesso fecha a janelinha como sempre.
+
+Valor em dinheiro aceita o jeito brasileiro de digitar, com vírgula e ponto de milhar, por exemplo 1.500,00 e 1500,50, e também 1500.50. O campo não usa o tipo numérico do navegador, que barrava a vírgula sem explicação clara. Valor vazio, zero onde não pode, negativo onde não pode ou texto que não é valor mostra a explicação dentro da janelinha dizendo o que corrigir, com exemplo. Ao editar, o valor já salvo aparece formatado, por exemplo 1.500,50. A leitura fica em `src/lib/money-input.ts` e vale na tela e no servidor, para valor inválido nunca virar lançamento de R$ 0,00 em silêncio. Fatura fora das parcelas aceita zero, para limpar o valor informado. Guardar ou retirar aceita negativo, para retirar.
+
 ## 15. Rotas de API
 
 Todas as rotas abaixo ficam sob `/api`. Respostas de API têm `Cache-Control: no-store`. Erro interno devolve mensagem genérica para a tela e guarda o detalhe somente no log do servidor.
@@ -1178,6 +1189,7 @@ Ainda não há CSP completa. A decisão atual foi não arriscar quebrar scripts 
 - Consultas usam Prisma parametrizado. Não há SQL cru montado com texto do usuário.
 - A interface usa React, que escapa texto por padrão. Não há uso de HTML cru inserido a partir de texto do usuário nas telas principais.
 - Erro interno devolve mensagem genérica para a pessoa e detalhe somente no log do servidor.
+- Valor em dinheiro obrigatório inválido ou zerado volta como erro explicado, nunca vira lançamento de R$ 0,00 em silêncio. A tela mostra esse erro dentro da janelinha, perto do botão Salvar, preservando o que a pessoa digitou.
 
 ### 16.6 Token do mercado
 
