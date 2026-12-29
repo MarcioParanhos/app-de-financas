@@ -5,7 +5,7 @@ import Spaces from "@/components/Spaces";
 import Admin from "@/components/Admin";
 import PurchaseSimulator from "@/components/PurchaseSimulator";
 import { LimitNote, PlanBadge, PremiumBadge, PremiumInviteModal, type PremiumInviteState } from "@/components/Premium";
-import { FREE_LIMITS, type PremiumFeature } from "@/lib/plan";
+import { FREE_LIMITS, shouldShowEmailConfirmation, type PremiumFeature } from "@/lib/plan";
 import { NO_DOCUMENTS_OR_BANK_DATA_SHORT } from "@/lib/legal";
 import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown, IconFileTypePdf, IconAlertTriangle, IconChevronLeft, IconChevronRight, IconPencil, IconDots, IconSettings, IconMail, IconLock, IconEye, IconEyeOff, IconArrowRight, IconShieldCheck, IconShoppingCart, IconRefresh, IconLink, IconUnlink, IconUsers, IconUser, IconShieldCheck as IconAdmin, IconFileExport, IconFileText, IconCrown, IconConfetti, IconBulb, IconShoppingBag } from "@tabler/icons-react";
 
@@ -89,6 +89,7 @@ export default function Page() {
   const [verifyError, setVerifyError] = useState(false);
   const [resendBusy, setResendBusy] = useState(false);
   const [resendMsg, setResendMsg] = useState("");
+  const [resendError, setResendError] = useState(false);
   const [simulator, setSimulator] = useState<Any>(null);
 
   useEffect(() => {
@@ -365,7 +366,7 @@ export default function Page() {
           <button aria-label="Fechar aviso" onClick={() => setVerifyMsg("")} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[var(--dim)] hover:bg-[var(--surface-2)]"><IconX size={15} /></button>
         </div>
       )}
-      {(!user.emailVerified || user.pendingEmail) && (
+      {shouldShowEmailConfirmation(user) && (
         <div className="mb-4 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 lg:max-w-2xl">
           <div className="flex items-start gap-3">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]"><IconMail size={19} /></span>
@@ -374,15 +375,17 @@ export default function Page() {
               <p className="mt-0.5 text-balance text-[13px] leading-snug text-[var(--dim)]">
                 {user.pendingEmail
                   ? <>Enviamos um link para <strong className="break-all">{user.pendingEmail}</strong>. A troca só vale depois de confirmar por lá.</>
-                  : "Você já usa o app e o teste grátis. Confirmar libera assinar o Premium e entrar no app de mercado."}
+                  : user.premium
+                    ? "Confirmar libera entrar no app de mercado."
+                    : "Seu teste grátis acabou. Confirmar libera assinar o Premium e voltar ao app de mercado."}
               </p>
-              {resendMsg && <p role="status" className="mt-2 text-[13px] font-semibold leading-snug text-[var(--teal)]">{resendMsg}</p>}
+              {resendMsg && <p role="status" className={`mt-2 text-[13px] font-semibold leading-snug ${resendError ? "text-[var(--danger)]" : "text-[var(--teal)]"}`}>{resendMsg}</p>}
             </div>
           </div>
           <button disabled={resendBusy} onClick={async () => {
-            setResendBusy(true); setResendMsg("");
-            try { const j = await api("/api/auth/resend-verification", {}); setResendMsg(j.message || "Link enviado."); }
-            catch (e: Any) { setResendMsg(e.message); }
+            setResendBusy(true); setResendMsg(""); setResendError(false);
+            try { const j = await api("/api/auth/resend-verification", {}); setResendError(j.sent === false); setResendMsg(j.message || "Link enviado."); }
+            catch (e: Any) { setResendError(true); setResendMsg(e.message); }
             finally { setResendBusy(false); }
           }} className="ml-[52px] mt-3 inline-flex min-h-[40px] shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-[var(--accent)] px-4 text-[13px] font-semibold text-[var(--on-accent)] disabled:opacity-50 font-display">
             {resendBusy ? "Enviando…" : "Reenviar link"}

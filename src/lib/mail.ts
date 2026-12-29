@@ -29,6 +29,11 @@ async function sendEmail(to: string, subject: string, text: string, html: string
       console.error("[mail] Resend recusou o envio:", r.status, await r.text().catch(() => ""));
       return false;
     }
+    const accepted = await r.json().catch(() => null) as { id?: string } | null;
+    // Só o identificador do Resend vai para o log, sem destinatário
+    // nem link: é o que permite conferir entrega, bounce ou
+    // supressão no painel quando alguém relata que não chegou.
+    console.info("[mail] Resend aceitou o envio:", accepted?.id || "sem id na resposta");
     return true;
   } catch (e) {
     console.error("[mail] Falha ao enviar e-mail:", e);

@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import { consumeMarketHandoff } from "@/lib/market-handoff";
-import { isPremium, isTrial } from "@/lib/plan";
+import { canUseMarket, isTrial } from "@/lib/plan";
 import {
   attemptLimit,
   clientIp,
@@ -78,7 +78,7 @@ export async function POST(req: Request) {
     }
     return NextResponse.json({
       valid: true,
-      premium: isPremium(owner) && !!owner.emailVerifiedAt,
+      premium: canUseMarket(owner),
       emailVerified: !!owner.emailVerifiedAt,
       premiumUntil: owner.premiumUntil ? owner.premiumUntil.toISOString() : null,
       trial: isTrial(owner),
@@ -123,10 +123,10 @@ export async function POST(req: Request) {
 
   return NextResponse.json({
     valid: true,
-    // O mercado é benefício Premium e pede e-mail confirmado:
-    // conta nova usa o teste no MyFinzy, mas só entra no mercado
-    // depois de confirmar o endereço.
-    premium: isPremium(user) && !!user.emailVerifiedAt,
+    // O mercado é benefício Premium. Durante o teste grátis ele
+    // fica liberado mesmo sem confirmar o e-mail; fora do teste,
+    // Premium pede e-mail confirmado.
+    premium: canUseMarket(user),
     emailVerified: !!user.emailVerifiedAt,
     premiumUntil: user.premiumUntil ? user.premiumUntil.toISOString() : null,
     trial: isTrial(user),

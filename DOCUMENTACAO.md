@@ -343,7 +343,7 @@ Regras principais:
 - Senha guardada só como hash bcrypt com custo 10.
 - Cadastro tem limite de tentativas por IP: 5 por hora.
 
-A conta nova nasce sem o e-mail confirmado e já entra no app, usando normalmente os 7 dias de Premium grátis. O servidor envia um link de confirmação para o endereço cadastrado e a tela mostra um aviso com botão de reenviar enquanto a confirmação não acontece. Assinar o Premium e entrar no app de mercado pedem o e-mail confirmado. Contas criadas antes deste recurso foram marcadas como confirmadas na migração, para ninguém ser trancado de surpresa por uma regra nova.
+A conta nova nasce sem o e-mail confirmado e já entra no app, usando normalmente os 7 dias de Premium grátis, incluindo o app de mercado. O servidor envia um link de confirmação para o endereço cadastrado, mas o aviso com botão de reenviar só aparece no Balanço depois que o teste grátis acaba e a conta volta a Free sem confirmar. Assinar o Premium pede o e-mail confirmado; fora do teste, entrar no mercado também pede. Contas criadas antes deste recurso foram marcadas como confirmadas na migração, para ninguém ser trancado de surpresa por uma regra nova.
 
 ### 7.2 Login
 
@@ -403,12 +403,12 @@ O fluxo vale para o cadastro e para a troca de e-mail, no mesmo padrão seguro d
 
 1. O servidor cria um token aleatório de 32 bytes, guarda só o hash SHA-256 dele e envia o link pelo Resend para o endereço a confirmar.
 2. O link vale por 24 horas, é de uso único e um novo envio invalida os links anteriores da conta.
-3. Reenvio pelo aviso no app ou pelas Configurações, com intervalo mínimo de 2 minutos entre envios da mesma conta e limite de 5 reenvios por conta e IP por hora.
+3. Reenvio pelo aviso no app ou pelas Configurações, com intervalo mínimo de 2 minutos entre envios da mesma conta e limite de 5 reenvios por conta e IP por hora. Durante o teste grátis o aviso não aparece no Balanço e o mercado fica liberado mesmo sem confirmar; o aviso aparece quando o teste acaba. No intervalo mínimo, a tela avisa para aguardar em vez de afirmar que um novo link foi enviado.
 4. Tentativas com link inválido têm limite de 10 por IP em 15 minutos, com mensagem genérica.
 5. Na troca, o endereço novo fica em `pendingEmail` e o e-mail atual continua valendo, com a sessão intacta, até o clique no link. Ao confirmar, o endereço novo vira o e-mail da conta, sessões de outros aparelhos são revogadas e quem confirmou logado continua dentro. Dá para cancelar a troca pendente nas Configurações, o que invalida o link enviado.
 6. Se outra conta passar a usar o endereço novo antes da confirmação, a troca é recusada na confirmação e o e-mail atual fica como está.
 
-Dependência operacional: para o link chegar a qualquer usuário, o domínio `myfinzy.com.br` precisa estar verificado no Resend e a variável `EMAIL_FROM` precisa apontar para um remetente desse domínio, por exemplo `MyFinzy <nao-responda@myfinzy.com.br>`. Sem isso, o envio pode ficar limitado ao e-mail dono da conta Resend. Também falta criar a caixa `privacidade@myfinzy.com.br` para receber mensagens, ou trocar o contato público pela variável `NEXT_PUBLIC_PRIVACY_EMAIL`.
+Dependência operacional: para o link chegar a qualquer usuário, o domínio `myfinzy.com.br` precisa estar verificado no Resend e a variável `EMAIL_FROM` precisa apontar para um remetente desse domínio, por exemplo `MyFinzy <nao-responda@myfinzy.com.br>`. Sem isso, o envio pode ficar limitado ao e-mail dono da conta Resend. Quando o Resend aceita, o servidor registra só o identificador do envio no log, sem destinatário nem link, para conferir entrega, bounce ou supressão no painel do Resend. Também falta criar a caixa `privacidade@myfinzy.com.br` para receber mensagens, ou trocar o contato público pela variável `NEXT_PUBLIC_PRIVACY_EMAIL`.
 
 ### 7.7 Configurações da conta
 
@@ -808,7 +808,7 @@ Como funciona:
 1. No login do mercado, o servidor dele pergunta ao MyFinzy, na rota interna `POST /api/integration/market-auth`, se e-mail e senha conferem e se a conta é Premium. A chamada leva o segredo compartilhado `MARKET_AUTH_SECRET` no header `x-market-auth-secret`, o mesmo valor nas duas Vercel, com mínimo de 32 caracteres e comparação em tempo constante. Sem o segredo ou com segredo errado, a rota falha fechada.
 2. A resposta é mínima: válido, Premium, vencimento, se é teste grátis e nome. Nunca devolve hash de senha nem dado financeiro. A senha é conferida com o mesmo tempo exista a conta ou não, e a rota tem teto de tentativas por IP.
 3. Conta do mercado de mesmo e-mail é vinculada e preserva listas, compartilhamentos e integração. Conta nova nasce sombra, sem senha guardada no mercado, com a lista inicial Compras do mercado.
-4. Quem não é Premium, incluindo teste de 7 dias vencido, não entra. Conta Premium com e-mail ainda não confirmado também não entra no mercado até confirmar, embora use o teste normalmente no MyFinzy. A tela explica que o mercado é benefício Premium, oferece o caminho para assinar no MyFinzy e garante que a lista continua guardada, sem apagar nada. O teste grátis vigente conta como Premium.
+4. Quem não é Premium, incluindo teste de 7 dias vencido, não entra. Durante o teste grátis vigente, a conta entra no mercado mesmo com o e-mail ainda não confirmado. Fora do teste, conta Premium com e-mail não confirmado só entra depois de confirmar. A tela explica que o mercado é benefício Premium, oferece o caminho para assinar no MyFinzy e garante que a lista continua guardada, sem apagar nada.
 5. Sessão aberta revalida o Premium no MyFinzy a cada 15 minutos no servidor, sempre que o vencimento conhecido já passou, e a tela reconfere ao voltar para o app e a cada 5 minutos. Premium vencido fecha o acesso mesmo com a sessão aberta. Renovando, a mesma lista volta.
 6. Se o MyFinzy estiver fora do ar, login novo não é liberado por falha e a tela pede para tentar de novo em instantes. Sessão já conferida continua valendo até o vencimento conhecido, e a próxima chamada tenta revalidar de novo. Conta antiga, nunca conferida, precisa de uma conferência boa para entrar.
 
@@ -833,8 +833,8 @@ Como a passagem segura funciona:
 2. O servidor gera um token aleatório de 32 bytes, guarda só o hash SHA-256 na tabela `MarketHandoffToken`, com validade de 2 minutos e uso único, e devolve o endereço do mercado com o token no fragmento, depois do sinal de cerquilha. Fragmento não vai para log de servidor nem para o cabeçalho de referência.
 3. Ao abrir, o mercado apaga o fragmento da barra de endereço antes de qualquer chamada e manda o token para a rota dele, `POST /api/auth/handoff`.
 4. O servidor do mercado valida a passagem servidor a servidor na rota interna `POST /api/integration/market-auth`, com o segredo compartilhado `MARKET_AUTH_SECRET` que já existia. Consumir a passagem marca o uso de forma atômica: o mesmo token nunca entra duas vezes, e token vencido ou já usado responde inválido sem revelar conta nenhuma.
-5. Com a passagem válida e Premium vigente, incluindo teste grátis válido e e-mail confirmado, o mercado cria a sessão dele para a mesma conta sombra do login unificado, preservando listas, compartilhamentos e integração. Senha não viaja em nenhum passo.
-6. Conta Free também recebe passagem e cai na tela de benefício Premium do mercado, reconhecida como a própria conta, com caminho para assinar no MyFinzy e a garantia de que a lista continua guardada. Premium com e-mail ainda não confirmado cai na tela de confirmar o e-mail.
+5. Com a passagem válida e Premium vigente, incluindo teste grátis válido mesmo sem e-mail confirmado, o mercado cria a sessão dele para a mesma conta sombra do login unificado, preservando listas, compartilhamentos e integração. Senha não viaja em nenhum passo.
+6. Conta Free, incluindo teste vencido sem confirmar, também recebe passagem e cai na tela de benefício Premium do mercado, reconhecida como a própria conta, com caminho para assinar no MyFinzy e a garantia de que a lista continua guardada. Premium pago com e-mail ainda não confirmado cai na tela de confirmar o e-mail.
 7. Passagem vencida ou já usada volta para o login normal do mercado, com aviso claro. Quem abre o mercado direto continua entrando com o mesmo e-mail e senha do MyFinzy, como antes.
 
 Ordem segura de publicação desta melhoria:
@@ -1122,7 +1122,7 @@ Esta seção resume as proteções que existem hoje no código. Ela não substit
 - Sessão de 30 dias com revogação por versão ao trocar senha ou e-mail.
 - Login com tempo de resposta parecido exista a conta ou não.
 - Recuperação de senha com token forte, somente hash no banco, validade de 45 minutos e uso único.
-- Confirmação de e-mail com token forte, somente hash no banco, validade de 24 horas e uso único. Assinar e entrar no mercado pedem e-mail confirmado.
+- Confirmação de e-mail com token forte, somente hash no banco, validade de 24 horas e uso único. Assinar pede e-mail confirmado; o mercado fica liberado durante o teste grátis mesmo sem confirmar e volta a pedir confirmação fora do teste.
 - Admin somente pela marca `isAdmin` no banco, sem reconhecimento por e-mail nem bootstrap por ambiente.
 
 ### 16.3 Limite de tentativas

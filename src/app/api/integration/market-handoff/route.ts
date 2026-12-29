@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { currentUserId } from "@/lib/auth";
 import { createMarketHandoff } from "@/lib/market-handoff";
-import { isPremium } from "@/lib/plan";
+import { canUseMarket } from "@/lib/plan";
 import { prisma } from "@/lib/prisma";
 import {
   attemptLimit,
@@ -36,7 +36,7 @@ export async function POST(req: Request) {
   }
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { plan: true, premiumUntil: true, emailVerifiedAt: true },
+    select: { plan: true, premiumUntil: true, premiumSource: true, emailVerifiedAt: true },
   });
   if (!user) {
     return NextResponse.json(
@@ -47,6 +47,6 @@ export async function POST(req: Request) {
   const url = await createMarketHandoff(userId);
   return NextResponse.json({
     url,
-    premium: isPremium(user) && !!user.emailVerifiedAt,
+    premium: canUseMarket(user),
   });
 }

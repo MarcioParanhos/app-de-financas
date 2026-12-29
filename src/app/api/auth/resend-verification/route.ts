@@ -52,7 +52,9 @@ export async function POST(req: Request) {
   if (last && Date.now() - last.getTime() < VERIFY_MIN_INTERVAL_MS) {
     return NextResponse.json({
       ok: true,
-      message: "O link acabou de ser enviado. Confira sua caixa de entrada e o spam.",
+      sent: false,
+      cooldown: true,
+      message: "Aguarde 2 minutos entre envios. Confira sua caixa de entrada e o spam; depois toque de novo se não chegar.",
     });
   }
   const sent = await issueEmailVerification(req, userId, target.email, target.purpose);

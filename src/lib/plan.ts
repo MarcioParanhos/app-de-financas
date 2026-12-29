@@ -60,6 +60,33 @@ export function isTrial(user: PlanUser | null | undefined, now = new Date()): bo
   return isPremium(user, now) && user?.premiumSource === "trial";
 }
 
+export type MarketAccessUser = PlanUser & {
+  emailVerifiedAt?: Date | string | null;
+};
+
+// Durante o teste grátis, o mercado fica liberado mesmo antes de
+// confirmar o e-mail, para a pessoa conhecer o benefício inteiro.
+// Fora do teste, Premium pago/manual continua pedindo e-mail
+// confirmado; quando o teste vence, a conta volta a Free e o
+// mercado fecha como qualquer conta Free.
+export function canUseMarket(
+  user: MarketAccessUser | null | undefined,
+  now = new Date(),
+): boolean {
+  return isPremium(user, now) && (!!user?.emailVerifiedAt || isTrial(user, now));
+}
+
+// O aviso de confirmação só aparece depois que o teste grátis
+// acaba. O e-mail continua sendo enviado no cadastro; quem quiser
+// confirmar antes usa o link recebido ou as Configurações.
+export function shouldShowEmailConfirmation(
+  user: (PlanUser & { emailVerified?: boolean; pendingEmail?: string | null }) | null | undefined,
+  now = new Date(),
+): boolean {
+  if (!user || isTrial(user, now)) return false;
+  return !user.emailVerified || !!user.pendingEmail;
+}
+
 // Dias inteiros que faltam do teste, contando o dia atual: no dia da
 // criação faltam 7, no último dia falta 1.
 export function trialDaysLeft(user: PlanUser | null | undefined, now = new Date()): number {
