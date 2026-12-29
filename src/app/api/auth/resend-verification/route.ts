@@ -10,7 +10,7 @@ import {
   attemptLimit,
   clientIp,
   rateLimitHeaders,
-  RATE_LIMIT_MESSAGE,
+  rateLimitMessage,
 } from "@/lib/rate-limit";
 
 // Reenvia o link de confirmação para quem está logado: para o
@@ -29,7 +29,7 @@ export async function POST(req: Request) {
   );
   if (retryAfter > 0) {
     return NextResponse.json(
-      { error: RATE_LIMIT_MESSAGE },
+      { error: rateLimitMessage(retryAfter) },
       { status: 429, headers: rateLimitHeaders(retryAfter) },
     );
   }

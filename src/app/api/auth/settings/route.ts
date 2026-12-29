@@ -7,10 +7,11 @@ import {
   clearLimit,
   hitLimit,
   rateLimitHeaders,
-  RATE_LIMIT_MESSAGE,
+  rateLimitMessage,
 } from "@/lib/rate-limit";
 import { validateName } from "@/lib/user-name";
 import { issueEmailVerification } from "@/lib/email-verification";
+import { emailDomainRefusal } from "@/lib/email-domain";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -54,7 +55,7 @@ export async function POST(req: Request) {
   const retryAfter = checkLimit(passwordKey, 8);
   if (retryAfter > 0) {
     return NextResponse.json(
-      { error: RATE_LIMIT_MESSAGE },
+      { error: rateLimitMessage(retryAfter) },
       { status: 429, headers: rateLimitHeaders(retryAfter) }
     );
   }
@@ -67,6 +68,8 @@ export async function POST(req: Request) {
   if (action === "changeEmail") {
     const email = String(body.email || "").trim().toLowerCase();
     if (!EMAIL_RE.test(email)) return NextResponse.json({ error: "Informe um e-mail válido." }, { status: 400 });
+    const domainRefusal = emailDomainRefusal(email, body.domainConfirmed);
+    if (domainRefusal) return NextResponse.json(domainRefusal, { status: 400 });
     if (email === user.email) return NextResponse.json({ error: "Esse já é o e-mail da sua conta." }, { status: 400 });
     const taken = await prisma.user.findUnique({ where: { email }, select: { id: true } });
     if (taken && taken.id !== userId) return NextResponse.json({ error: "Já existe conta com esse e-mail." }, { status: 409 });

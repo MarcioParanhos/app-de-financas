@@ -6,6 +6,9 @@ import Admin from "@/components/Admin";
 import PurchaseSimulator from "@/components/PurchaseSimulator";
 import UpdateNotice from "@/components/UpdateNotice";
 import ModalError from "@/components/ModalError";
+import EmailDomainHint from "@/components/EmailDomainHint";
+import { checkEmailDomain } from "@/lib/email-domain";
+import { historyRows, historyDiff } from "@/lib/history";
 import { checkMoneyInput, formatMoneyInput, parseMoneyInput } from "@/lib/money-input";
 import { LimitNote, PlanBadge, PremiumBadge, PremiumInviteModal, type PremiumInviteState } from "@/components/Premium";
 import { FREE_LIMITS, shouldShowEmailConfirmation, type PremiumFeature } from "@/lib/plan";
@@ -52,6 +55,7 @@ async function api(path: string, body?: Any, method = "POST") {
   if (!r.ok) {
     const err: Any = new Error(j.error || "Erro inesperado");
     err.code = j.code; err.feature = j.feature;
+    err.suggestedEmail = j.suggestedEmail; err.suggestedDomain = j.suggestedDomain;
     throw err;
   }
   return j;
@@ -74,6 +78,7 @@ export default function Page() {
   const [installEvt, setInstallEvt] = useState<Any>(null);
   const [installed, setInstalled] = useState(false);
   const [installHelp, setInstallHelp] = useState("");
+  const [installDismissed, setInstallDismissed] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [pdfMsg, setPdfMsg] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -108,6 +113,7 @@ export default function Page() {
     const checkInstalled = () => setInstalled(window.matchMedia("(display-mode: standalone)").matches || !!(navigator as Any).standalone);
     const onInstalled = () => { setInstalled(true); setInstallEvt(null); setInstallHelp(""); };
     checkInstalled();
+    setInstallDismissed(sessionStorage.getItem("myfinzy-install-dismissed") === "1");
     window.addEventListener("beforeinstallprompt", h);
     window.addEventListener("appinstalled", onInstalled);
     const mq = window.matchMedia("(display-mode: standalone)");
@@ -286,7 +292,7 @@ export default function Page() {
       const total = (bill?.amount || 0) + parcelTotal;
       return { card: c, bill, parcels, parcelTotal, total, paid: !!bill?.paid };
     });
-    const expenses = data.expenses.filter((e: Any) => e.active && (e.kind === "fixed" || e.month === month)).map((e: Any) => ({ ...e, paid: e.kind === "variable" || !!e.payments.find((p: Any) => p.month === month && p.paid) }));
+    const expenses = data.expenses.filter((e: Any) => e.active && (e.kind === "fixed" ? (!e.month || e.month <= month) : e.month === month)).map((e: Any) => ({ ...e, paid: e.kind === "variable" || !!e.payments.find((p: Any) => p.month === month && p.paid) }));
     const investments = data.investments.filter((i: Any) => i.active && monthDiff(i.startMonth, month) >= 0).map((i: Any) => ({ ...i, done: !!i.contributions.find((c: Any) => c.month === month && c.done) }));
     const billsTotal = cardRows.reduce((s: number, r: Any) => s + r.total, 0);
     const expTotal = expenses.reduce((s: number, e: Any) => s + e.amount, 0);
@@ -322,7 +328,7 @@ export default function Page() {
       ? "No Safari, toque em Compartilhar e depois em \u201cAdicionar à Tela de Início\u201d."
       : "No menu do navegador (três pontinhos), toque em \u201cInstalar app\u201d ou \u201cAdicionar à tela inicial\u201d.");
   };
-  const installBanner = !installed && (
+  const installBanner = !installed && !installDismissed && (
     <div className="mb-4 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 lg:hidden">
       <div className="flex items-center gap-3">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]"><IconDownload size={19} /></span>
@@ -331,6 +337,7 @@ export default function Page() {
           <p className="mt-0.5 text-xs leading-snug text-[var(--dim)]">Adicione à tela inicial para abrir como um aplicativo.</p>
         </div>
         <button onClick={handleInstall} className="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-full bg-[var(--accent)] px-3.5 text-[13px] font-semibold text-[var(--on-accent)] font-display">Instalar</button>
+        <button type="button" aria-label="Fechar aviso de instalar" title="Agora não" onClick={() => { setInstallDismissed(true); sessionStorage.setItem("myfinzy-install-dismissed", "1"); }} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[var(--dim)] hover:bg-[var(--surface-2)]"><IconX size={15} /></button>
       </div>
       {installHelp && <p className="mt-3 rounded-xl bg-[var(--teal-soft)] px-3 py-2 text-sm leading-snug text-[var(--teal)]">{installHelp}</p>}
     </div>
@@ -355,7 +362,7 @@ export default function Page() {
   const open = (m: string, init: Any = {}) => { setForm(init); setModalError(""); setModal(m); };
   const categories: string[] = data?.dropdowns?.expenseCategories?.length ? data.dropdowns.expenseCategories : CATEGORIES;
   const defaultCategory = (kind: string) => {
-    const preferred = kind === "variable" ? "Mercado" : "Contas da casa";
+    const preferred = kind === "variable" ? "Outros" : "Contas da casa";
     return categories.includes(preferred) ? preferred : categories[0];
   };
 
@@ -539,6 +546,42 @@ export default function Page() {
       {error && <p role="alert" className="mb-4 rounded-2xl border border-[var(--danger)]/30 bg-red-500/10 px-4 py-3 text-sm leading-snug text-[var(--danger)]">{error}</p>}
       {!calc ? <p className="py-10 text-center text-sm text-[var(--dim)]">Carregando dados…</p> : <>
         {tab === "balanco" && <section className="space-y-4 lg:grid lg:grid-cols-12 lg:gap-6 lg:space-y-0">
+          {(() => {
+            const hasIncome = data.incomes.some((i: Any) => i.active);
+            const hasFixed = data.expenses.some((e: Any) => e.active && e.kind === "fixed");
+            const marketDone = !!market?.connected;
+            const showSteps = !hasIncome || !hasFixed;
+            const trialUntil = user.trial && user.premiumUntil ? new Date(user.premiumUntil).toLocaleDateString("pt-BR") : null;
+            if (!showSteps && !trialUntil) return null;
+            const stepRow = (done: boolean, title: string, sub: string, action: () => void) => (
+              <button type="button" onClick={action} className="flex w-full items-center gap-3 rounded-2xl bg-[var(--surface-2)] px-4 py-3 text-left">
+                <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${done ? "bg-[var(--teal)] text-white" : "bg-[var(--accent-soft)] text-[var(--accent)]"}`}>{done ? <IconCheck size={16} stroke={3} /> : <IconArrowRight size={16} stroke={2.6} />}</span>
+                <span className="min-w-0 flex-1">
+                  <span className={`block text-sm font-bold leading-snug font-display ${done ? "text-[var(--dim)] line-through" : ""}`}>{title}</span>
+                  <span className="mt-0.5 block text-[13px] leading-snug text-[var(--dim)]">{sub}</span>
+                </span>
+              </button>
+            );
+            return (
+              <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 lg:col-span-12 lg:rounded-[24px] lg:px-7 lg:py-6">
+                {showSteps && <>
+                  <p className="text-base font-extrabold leading-snug font-display">Primeiros passos</p>
+                  <p className="mt-1 text-sm leading-snug text-[var(--dim)]">Comece pelo que entra, depois pelo que sai todo mês. Leva poucos minutos.</p>
+                  <div className="mt-3 space-y-2 lg:grid lg:grid-cols-3 lg:gap-3 lg:space-y-0">
+                    {stepRow(hasIncome, "1. Cadastre quanto você recebe", "Salário ou outra renda do mês.", () => open("income", { day: 5, recurring: "sim", month }))}
+                    {stepRow(hasFixed, "2. Cadastre uma conta fixa", "Aluguel, energia, internet e afins.", () => { setContasKind("fixed"); open("expense", { kind: "fixed", category: defaultCategory("fixed"), month }); })}
+                    {stepRow(marketDone, "3. Conheça o app de mercado", "Lista de compras inclusa no teste grátis.", openMarket)}
+                  </div>
+                </>}
+                {trialUntil && (
+                  <p className={`${showSteps ? "mt-3" : ""} flex items-start gap-2 rounded-2xl bg-[var(--teal-soft)] px-4 py-3 text-[13px] font-semibold leading-snug text-[var(--teal)]`}>
+                    <IconCrown size={16} className="mt-px shrink-0" />
+                    <span>Teste grátis de Premium até {trialUntil}{user.trialDaysLeft ? `, ${user.trialDaysLeft === 1 ? "falta 1 dia" : `faltam ${user.trialDaysLeft} dias`}` : ""}. Sem cartão e sem cobrança automática. Quando acabar, você escolhe se assina.</span>
+                  </p>
+                )}
+              </div>
+            );
+          })()}
           {calc.due.some((d: Any) => d.status) && (() => { const n = calc.due.filter((d: Any) => d.status).length; const late = calc.due.some((d: Any) => d.status === "atrasado"); return <div role="alert" className="flex items-center gap-2.5 rounded-2xl bg-[var(--accent-soft)] px-4 py-3 text-[13px] font-semibold leading-snug text-[var(--accent)] lg:col-span-12 lg:rounded-[20px] lg:px-5 lg:py-3.5 lg:text-sm lg:desktop-alert"><IconAlertTriangle size={18} className="shrink-0" /><span className="min-w-0">{n} {n === 1 ? "conta" : "contas"} {late ? "atrasada(s) ou vencendo" : "vencendo em até 3 dias"}</span></div>; })()}
           <SectionHeader title="Resumo do mês" action={<button disabled={pdfBusy} onClick={async () => { if (!premium) { openPremium("pdf"); return; } setPdfBusy(true); setPdfMsg(""); try { const { downloadMonthPdf } = await import("@/lib/pdf"); await downloadMonthPdf({ user, month, calc, goals: data.goals }); setPdfMsg("PDF gerado com sucesso."); setTimeout(() => setPdfMsg(""), 5000); } catch { setError("Não consegui gerar o PDF. Tente de novo."); } finally { setPdfBusy(false); } }} className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--teal-soft)] px-3.5 text-[13px] font-semibold text-[var(--teal)] disabled:opacity-50 font-display"><IconFileTypePdf size={16} />{pdfBusy ? "Gerando…" : "PDF do mês"}{!premium && <IconCrown size={13} className="shrink-0" aria-label="Recurso Premium" />}</button>} />
           {pdfMsg && <p role="status" aria-live="polite" className="flex items-center gap-2 rounded-2xl bg-[var(--teal-soft)] px-4 py-3 text-sm font-semibold text-[var(--teal)] lg:col-span-12"><IconCheck size={16} className="shrink-0" />{pdfMsg}</p>}
@@ -588,7 +631,7 @@ export default function Page() {
             </div>
           )}
           <SpendingCard spending={calc.spending} total={calc.out} />
-          <HistoryCard data={data} month={month} premium={premium} onPremium={() => openPremium("history")} />
+          <HistoryCard data={data} month={month} premium={premium} onPremium={() => openPremium("history")} accountStartMonth={user.createdAt ? String(user.createdAt).slice(0, 7) : null} />
           <Card title="Próximos vencimentos">
             {calc.due.length === 0 ? <Empty text="Nada pendente neste mês." icon={<IconConfetti size={19} className="shrink-0 text-[var(--teal)]" />} /> : <div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0 2xl:grid-cols-3">{calc.due.slice(0, 6).map((d: Any, i: number) => (
               <Row key={i} title={d.name} sub={`Vence dia ${d.day}${d.status ? ` · ${d.status}` : ""}`} danger={!!d.status} value={fmt(d.amount)} />
@@ -903,7 +946,12 @@ export default function Page() {
               {modal === "bill" && <><p className="text-sm text-[var(--dim)]">Valor da fatura fora das parcelas cadastradas (as parcelas entram sozinhas).</p>
                 <div><label>Valor fora das parcelas (R$)</label><input type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 1.500,00" {...FM("amount")} /></div></>}
               {modal === "installment" && <><div><label>O que você parcelou</label><input placeholder="Geladeira, celular…" {...F("name")} /></div><div><label>Valor total (R$)</label><input type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 1.500,00" {...FM("total")} /></div><div className="grid grid-cols-2 gap-2"><div><label>Nº de parcelas</label><input type="text" inputMode="numeric" autoComplete="off" placeholder="Ex.: 10" {...F("count")} /></div><div><label>Primeira parcela</label><input type="month" {...F("startMonth")} /></div></div></>}
-              {modal === "expense" && <><div><label>Nome</label><input placeholder={form.kind === "variable" ? "Pão, carne, mercado…" : "Aluguel, energia, internet…"} {...F("name")} /></div><div><label>Valor (R$)</label><input type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 1.500,00" {...FM("amount")} /></div>{form.id && <div><label>Tipo</label><Segmented value={form.kind ?? "fixed"} onChange={(v: string) => set("kind", v)} options={[["fixed", "Fixo (todo mês)"], ["variable", "Variável (este mês)"]]} /></div>}{form.kind !== "variable" && <div><label>Vencimento (dia)</label><input type="text" inputMode="numeric" autoComplete="off" placeholder="Ex.: 10" {...F("dueDay")} /></div>}<div><label>Categoria</label><CustomSelect value={form.category ?? defaultCategory(form.kind === "variable" ? "variable" : "fixed")} onChange={(v: string) => set("category", v)} options={categories} /></div>{form.kind === "variable" && <p className="text-sm leading-snug text-[var(--dim)]">Gasto já feito neste mês: entra no Balanço junto com as contas fixas, sem vencimento e sem marcar como pago.</p>}</>}
+              {modal === "expense" && <><div><label>Nome</label><input placeholder={form.kind === "variable" ? "Pão, carne, mercado…" : "Aluguel, energia, internet…"} {...F("name")} /></div><div><label>Valor (R$)</label><input type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 1.500,00" {...FM("amount")} /></div>{form.id && <div><label>Tipo</label><Segmented value={form.kind ?? "fixed"} onChange={(v: string) => set("kind", v)} options={[["fixed", "Fixo (todo mês)"], ["variable", "Variável (este mês)"]]} /></div>}{form.kind !== "variable" && <div><label>Vencimento (dia)</label><input type="text" inputMode="numeric" autoComplete="off" placeholder="Ex.: 10" {...F("dueDay")} /></div>}<div><label>Categoria</label><CustomSelect value={form.category ?? defaultCategory(form.kind === "variable" ? "variable" : "fixed")} onChange={(v: string) => set("category", v)} options={categories} /></div>{!form.id && form.kind !== "variable" && Number(form.dueDay) >= 1 && Number(form.dueDay) < new Date().getDate() && (form.month || month) === monthKey() && (
+                <div className="rounded-2xl bg-[var(--accent-soft)] px-4 py-3">
+                  <p className="text-sm font-semibold leading-snug">O vencimento deste mês já passou. Você já pagou?</p>
+                  <div className="mt-2.5"><Segmented value={form.paidThisMonth ? "sim" : "nao"} onChange={(v: string) => set("paidThisMonth", v === "sim")} options={[["sim", "Já paguei"], ["nao", "Ainda não"]]} /></div>
+                </div>
+              )}{form.kind === "variable" && <p className="text-sm leading-snug text-[var(--dim)]">Gasto já feito neste mês: entra no Balanço junto com as contas fixas, sem vencimento e sem marcar como pago.</p>}</>}
               {modal === "goal" && <><div><label>Nome da meta</label><input placeholder="Reserva, viagem…" {...F("name")} /></div><div><label>Valor alvo (R$)</label><input type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 1.500,00" {...FM("target")} /></div><div><label>Já guardado (R$)</label><input type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 1.500,00" {...FM("saved")} /></div><div><label>Prazo (mês, opcional)</label><input type="month" {...F("deadlineMonth")} /></div></>}
               {modal === "investment" && <><div><label>Nome</label><input placeholder="Caixinha, Cofrinho…" {...F("name")} /></div><div><label>Banco</label><input placeholder="Nubank, Banco do Brasil…" {...F("bank")} /></div><div><label>Saldo atual (R$)</label><input type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 1.500,00" {...FM("balance")} /></div><div><label>Aporte mensal (R$)</label><input type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 1.500,00" {...FM("monthlyAmount")} /></div><div><label>Começando em</label><input type="month" {...F("startMonth")} /></div></>}
               {modal === "addExpense" && (() => { const delta = parseMoneyInput(form.delta) ?? 0; const valid = delta > 0; const current = Number(form.currentAmount) || 0; return <>
@@ -1083,31 +1131,15 @@ function SpendingCard({ spending, total }: Any) {
 }
 
 // Histórico e evolução de gastos (Premium): saídas dos últimos 6
-// meses até o mês aberto no Balanço. Conta fixa entra em todos os
-// meses, variável no mês dela, fatura e parcelas no mês delas.
+// meses até o mês aberto no Balanço, sem inventar passado. Conta
+// nova só mostra da criação em diante e conta fixa nova só entra
+// do mês em que nasceu. A regra fica em src/lib/history.ts.
 // No Free, o card vira convite: nenhum valor real é mostrado nem
 // escondido, porque o dado continua nas outras telas do Balanço.
-function HistoryCard({ data, month, premium, onPremium }: Any) {
-  const months = Array.from({ length: 6 }, (_, i) => addMonths(month, i - 5));
-  const outOf = (m: string) => {
-    const expenses = data.expenses
-      .filter((e: Any) => e.active && (e.kind === "fixed" || e.month === m))
-      .reduce((sum: number, e: Any) => sum + e.amount, 0);
-    const cards = data.cards.reduce((sum: number, c: Any) => {
-      const bill = c.bills.find((b: Any) => b.month === m);
-      const parcels = c.installments.reduce((acc: number, p: Any) => {
-        const idx = monthDiff(p.startMonth, m);
-        return idx >= 0 && idx < p.count ? acc + p.total / p.count : acc;
-      }, 0);
-      return sum + (bill?.amount || 0) + parcels;
-    }, 0);
-    return expenses + cards;
-  };
-  const rows = months.map((m) => ({ month: m, out: outOf(m) }));
-  const max = Math.max(1, ...rows.map((r) => r.out));
-  const current = rows[rows.length - 1];
-  const previous = rows[rows.length - 2];
-  const diff = previous && previous.out > 0 ? Math.round(((current.out - previous.out) / previous.out) * 100) : null;
+function HistoryCard({ data, month, premium, onPremium, accountStartMonth }: Any) {
+  const rows = historyRows(data, month, accountStartMonth);
+  const max = Math.max(1, ...rows.map((r: Any) => r.out));
+  const diff = historyDiff(rows);
   const shortMonth = (m: string) => {
     const [y, mo] = m.split("-").map(Number);
     return new Date(y, mo - 1, 1).toLocaleDateString("pt-BR", { month: "short" }).replace(".", "");
@@ -1116,7 +1148,7 @@ function HistoryCard({ data, month, premium, onPremium }: Any) {
     <Card title="Histórico de gastos" action={!premium ? <PremiumBadge /> : undefined}>
       {premium ? (
         <>
-          <div className="flex items-end gap-1.5 sm:gap-2 lg:gap-4" role="img" aria-label={`Saídas dos últimos 6 meses: ${rows.map((r) => `${monthLabel(r.month)} ${fmt(r.out)}`).join(", ")}`}>
+          <div className="mx-auto flex items-end gap-1.5 sm:gap-2 lg:gap-4" style={{ maxWidth: rows.length < 6 ? `${rows.length * 96}px` : undefined }} role="img" aria-label={`Saídas dos últimos 6 meses: ${rows.map((r) => `${monthLabel(r.month)} ${fmt(r.out)}`).join(", ")}`}>
             {rows.map((r) => (
               <div key={r.month} className="min-w-0 flex-1">
                 {/* Celular: valor compacto inteiro em duas linhas curtas,
@@ -1137,8 +1169,10 @@ function HistoryCard({ data, month, premium, onPremium }: Any) {
             ))}
           </div>
           <p className="mt-3 text-sm leading-snug text-[var(--dim)]">
-            {diff === null
-              ? "Sem mês anterior para comparar ainda."
+            {rows.length <= 1
+              ? "Seu histórico começa neste mês. Nos próximos meses, a comparação aparece aqui."
+              : diff === null
+                ? "Sem mês anterior para comparar ainda."
               : diff === 0
                 ? "Suas saídas ficaram iguais às do mês anterior."
                 : `Suas saídas ${diff > 0 ? "subiram" : "caíram"} ${Math.abs(diff)}% em relação ao mês anterior.`}
@@ -1248,6 +1282,7 @@ function SettingsModal({ name, email, emailVerified, pendingEmail, premium, prem
   const [deleteConfirm, setDeleteConfirm] = useState("");
   const [displayNameValue, setDisplayNameValue] = useState(name || "");
   const [newEmail, setNewEmail] = useState("");
+  const [keptNewEmail, setKeptNewEmail] = useState("");
   const [emailPassword, setEmailPassword] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -1286,6 +1321,8 @@ function SettingsModal({ name, email, emailVerified, pendingEmail, premium, prem
               <span className="text-[var(--accent)]">Troca aguardando confirmação: <span className="break-all">{pendingEmail}</span></span>
             ) : emailVerified ? (
               <span className="flex items-center gap-1.5 text-[var(--teal)]"><IconCheck size={14} className="shrink-0" />E-mail confirmado</span>
+            ) : trial ? (
+              <span className="text-[var(--dim)]">Confirmação do e-mail só depois do teste grátis</span>
             ) : (
               <span className="text-[var(--accent)]">E-mail ainda não confirmado</span>
             )}
@@ -1331,7 +1368,7 @@ function SettingsModal({ name, email, emailVerified, pendingEmail, premium, prem
                   <IconCrown size={14} className="shrink-0" />
                   Renovar no Pix
                 </button>
-              ) : (!premium || trial || billing?.status === "CANCELLED") && (
+              ) : (!premium || billing?.status === "CANCELLED") && (
                 <button type="button" onClick={onSubscribe} className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-3.5 text-[12.5px] font-bold text-[var(--on-accent)] font-display">
                   <IconCrown size={14} className="shrink-0" />
                   Assinar Premium
@@ -1393,12 +1430,14 @@ function SettingsModal({ name, email, emailVerified, pendingEmail, premium, prem
         ) : settingsTab === "email" ? (
           <form className="space-y-4" noValidate onSubmit={e => { e.preventDefault();
             if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail.trim())) { setSuccess(""); setError("Informe um e-mail válido. Exemplo: nome@email.com."); return; }
+            const domainCheck = checkEmailDomain(newEmail);
+            if (domainCheck.status !== "ok" && !(domainCheck.status === "confirm" && keptNewEmail === newEmail.trim().toLowerCase())) { setSuccess(""); setError(domainCheck.message); return; }
             if (!emailPassword) { setSuccess(""); setError("Informe sua senha atual para trocar o e-mail."); return; }
             run("email", async () => {
-            const j = await api("/api/auth/settings", { action: "changeEmail", email: newEmail, currentPassword: emailPassword });
-            onEmailChanged({ pendingEmail: j.pendingEmail }); setNewEmail(""); setEmailPassword(""); setSuccess(j.message || "Link de confirmação enviado.");
+            const j = await api("/api/auth/settings", { action: "changeEmail", email: newEmail, currentPassword: emailPassword, domainConfirmed: keptNewEmail === newEmail.trim().toLowerCase() });
+            onEmailChanged({ pendingEmail: j.pendingEmail }); setNewEmail(""); setKeptNewEmail(""); setEmailPassword(""); setSuccess(j.message || "Link de confirmação enviado.");
           }); }}>
-            <div><label>Novo e-mail</label><input type="email" autoComplete="email" placeholder="novo@email.com" value={newEmail} onChange={e => setNewEmail(e.target.value)} /></div>
+            <div><label>Novo e-mail</label><input type="email" autoComplete="email" placeholder="novo@email.com" value={newEmail} onChange={e => { setNewEmail(e.target.value); setError(""); }} /><EmailDomainHint email={newEmail} keptEmail={keptNewEmail} onFix={v => { setNewEmail(v); setKeptNewEmail(""); setError(""); }} onKeep={setKeptNewEmail} /></div>
             <div><label>Senha atual</label><input type="password" autoComplete="current-password" value={emailPassword} onChange={e => setEmailPassword(e.target.value)} /></div>
             <p className="text-balance text-xs leading-snug text-[var(--dim)]">Enviamos um link para o novo endereço. A troca só vale depois de confirmar por lá, sem perder dados nem plano.</p>
             <button disabled={!!busy} className="min-h-[44px] w-full whitespace-nowrap rounded-xl bg-[var(--accent)] py-2.5 text-sm font-semibold text-[var(--on-accent)] disabled:opacity-50 font-display">{busy === "email" ? "Enviando…" : "Enviar link de confirmação"}</button>
@@ -1422,7 +1461,7 @@ function SettingsModal({ name, email, emailVerified, pendingEmail, premium, prem
                 </div>
               </div>
             )}
-            {!emailVerified && !pendingEmail && (
+            {!emailVerified && !pendingEmail && !trial && (
               <button type="button" disabled={!!busy} onClick={() => run("resendEmail", async () => {
                 const j = await api("/api/auth/resend-verification", {});
                 setSuccess(j.message || "Link enviado.");
@@ -1548,14 +1587,21 @@ function Auth({ onDone, installBanner, verifyMsg, verifyError }: Any) {
   const [error, setError] = useState(""); const [success, setSuccess] = useState(""); const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [keptEmail, setKeptEmail] = useState("");
+  const [errorCode, setErrorCode] = useState("");
 
   // Link de recuperação (?resetToken=...) abre direto a tela de nova senha.
   useEffect(() => {
-    const t = new URLSearchParams(window.location.search).get("resetToken");
-    if (t) { setResetToken(t); setMode("reset"); }
+    const params = new URLSearchParams(window.location.search);
+    const t = params.get("resetToken");
+    if (t) { setResetToken(t); setMode("reset"); return; }
+    // Chegada da landing e do mercado: Começar agora abre direto
+    // em Criar conta, Esqueci minha senha abre na recuperação.
+    if (params.has("criar-conta")) setMode("register");
+    else if (params.has("esqueci-senha")) setMode("forgot");
   }, []);
 
-  const switchMode = (m: typeof mode) => { setMode(m); setError(""); setSuccess(""); };
+  const switchMode = (m: typeof mode) => { setMode(m); setError(""); setErrorCode(""); setSuccess(""); };
   const backToLogin = () => {
     window.history.replaceState(null, "", window.location.pathname);
     setResetToken(""); setPassword(""); setConfirmPassword(""); switchMode("login");
@@ -1600,7 +1646,7 @@ function Auth({ onDone, installBanner, verifyMsg, verifyError }: Any) {
         <p className="relative flex items-center gap-2 whitespace-nowrap text-[13px] text-white/60"><IconShieldCheck size={16} className="shrink-0 text-[#2dd4bf]" />Sua conta é só sua, sem conectar no banco.</p>
       </aside>
     <form className="w-full p-6 sm:p-8 lg:p-10" onSubmit={async e => {
-      e.preventDefault(); setBusy(true); setError(""); setSuccess("");
+      e.preventDefault(); setBusy(true); setError(""); setErrorCode(""); setSuccess("");
       try {
         if (mode === "forgot") {
           const j = await api("/api/auth/forgot-password", { email });
@@ -1610,12 +1656,16 @@ function Auth({ onDone, installBanner, verifyMsg, verifyError }: Any) {
           await api("/api/auth/reset-password", { token: resetToken, newPassword: password });
           backToLogin(); setSuccess("Senha redefinida. Entre com a nova senha.");
         } else {
+          if (mode === "register") {
+            const domainCheck = checkEmailDomain(email);
+            if (domainCheck.status !== "ok" && !(domainCheck.status === "confirm" && keptEmail === email.trim().toLowerCase())) { setError(domainCheck.message); return; }
+          }
           if (mode === "register" && !acceptedTerms) { setError("Para criar a conta, aceite os Termos de Uso e a Política de Privacidade."); return; }
-          const j = await api(`/api/auth/${mode}`, mode === "register" ? { name, email, password, acceptedTerms } : { email, password });
+          const j = await api(`/api/auth/${mode}`, mode === "register" ? { name, email, password, acceptedTerms, domainConfirmed: keptEmail === email.trim().toLowerCase() } : { email, password });
           const s = await fetch("/api/auth/status").then(r => r.json()).catch(() => null);
           onDone(s?.user || { name: j.name, email: j.email });
         }
-      } catch (err: Any) { setError(err.message); } finally { setBusy(false); }
+      } catch (err: Any) { setError(err.message); setErrorCode(err.code || ""); } finally { setBusy(false); }
     }}>
       <div className="mb-1 flex items-center gap-3 lg:hidden">
         <span className="rounded-[18px] shadow-[0_12px_28px_-10px_rgba(255,122,26,0.75)]"><Logo size={52} /></span>
@@ -1637,7 +1687,7 @@ function Auth({ onDone, installBanner, verifyMsg, verifyError }: Any) {
       )}
       <div className="space-y-4">
         {mode === "register" && <div><label>Seu nome</label><div className="relative"><IconUser size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--dim)]" /><input required type="text" autoComplete="name" maxLength={60} placeholder="Como você quer ser chamado" className={fieldClass} value={name} onChange={e => setName(e.target.value)} /></div></div>}
-        {mode !== "reset" && <div><label>E-mail</label><div className="relative"><IconMail size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--dim)]" /><input required type="email" autoComplete="email" placeholder="voce@email.com" className={fieldClass} value={email} onChange={e => setEmail(e.target.value)} /></div></div>}
+        {mode !== "reset" && <div><label>E-mail</label><div className="relative"><IconMail size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--dim)]" /><input required type="email" autoComplete="email" placeholder="voce@email.com" className={fieldClass} value={email} onChange={e => { setEmail(e.target.value); if (mode === "register") setError(""); }} /></div>{mode === "register" && <EmailDomainHint email={email} keptEmail={keptEmail} onFix={v => { setEmail(v); setKeptEmail(""); setError(""); }} onKeep={setKeptEmail} />}</div>}
         {mode !== "forgot" && <div><label>{mode === "reset" ? "Nova senha (mín. 8 caracteres)" : mode === "register" ? "Senha (mín. 8 caracteres)" : "Senha"}</label><div className="relative"><IconLock size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--dim)]" /><input required type={showPassword ? "text" : "password"} autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={mode === "login" ? undefined : 8} placeholder="Sua senha" className={`${fieldClass} pr-12`} value={password} onChange={e => setPassword(e.target.value)} /><button type="button" aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"} onClick={() => setShowPassword(!showPassword)} className="absolute right-1.5 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-xl text-[var(--dim)] hover:text-[var(--text)]">{showPassword ? <IconEyeOff size={19} /> : <IconEye size={19} />}</button></div></div>}
         {mode === "reset" && <div><label>Confirmar nova senha</label><div className="relative"><IconLock size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--dim)]" /><input required type={showPassword ? "text" : "password"} autoComplete="new-password" placeholder="Repita a nova senha" className={fieldClass} value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} /></div></div>}
         {mode === "register" && (
@@ -1658,7 +1708,12 @@ function Auth({ onDone, installBanner, verifyMsg, verifyError }: Any) {
             <span>{NO_DOCUMENTS_OR_BANK_DATA_SHORT}</span>
           </p>
         )}
-        {error && <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2 text-sm text-[var(--danger)]">{error}</p>}
+        {error && <div role="alert" className="rounded-xl bg-red-500/10 px-3 py-2 text-sm text-[var(--danger)]"><p>{error}</p>{errorCode === "EMAIL_EXISTS" && (
+          <span className="mt-2 flex flex-wrap gap-2">
+            <button type="button" onClick={() => switchMode("login")} className="inline-flex min-h-[38px] items-center whitespace-nowrap rounded-full bg-[var(--accent)] px-3.5 text-[13px] font-bold text-[var(--on-accent)] font-display">Entrar com esse e-mail</button>
+            <button type="button" onClick={() => switchMode("forgot")} className="inline-flex min-h-[38px] items-center whitespace-nowrap rounded-full bg-[var(--surface)] px-3.5 text-[13px] font-semibold text-[var(--dim)] ring-1 ring-inset ring-[var(--border)] font-display">Esqueci minha senha</button>
+          </span>
+        )}</div>}
         {success && <p role="status" className="flex items-start gap-2 rounded-xl bg-[var(--teal-soft)] px-3 py-2 text-sm font-semibold leading-snug text-[var(--teal)]"><IconCheck size={16} className="mt-0.5 shrink-0" />{success}</p>}
         <button disabled={busy} className="flex min-h-[52px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-[linear-gradient(135deg,#ff7a1a,#e85d04)] py-3 text-[15px] font-bold text-white shadow-[0_14px_28px_-12px_rgba(255,122,26,0.9)] transition hover:brightness-105 disabled:opacity-50 font-display">
           {busy ? "Aguarde…" : mode === "login" ? "Entrar" : mode === "register" ? "Criar conta" : mode === "forgot" ? "Enviar link de recuperação" : "Salvar nova senha"}

@@ -11,7 +11,7 @@ import {
 import {
   attemptLimit,
   clientIp,
-  RATE_LIMIT_MESSAGE,
+  rateLimitMessage,
   rateLimitHeaders,
 } from "@/lib/rate-limit";
 
@@ -45,7 +45,7 @@ export async function POST(req: Request) {
     );
     if (retryAfter > 0) {
       return NextResponse.json(
-        { error: RATE_LIMIT_MESSAGE },
+        { error: rateLimitMessage(retryAfter) },
         { status: 429, headers: rateLimitHeaders(retryAfter) },
       );
     }

@@ -68,9 +68,18 @@ export async function POST(req: Request) {
         await ownCard(userId, str(data.cardId));
         await prisma.installment.create({ data: { cardId: str(data.cardId), name: str(data.name) || "Parcelamento", total: requiredMoney(data.total, "Informe o valor total maior que zero. Exemplo: 1.500,00."), count: Math.min(360, Math.max(1, int(data.count))), startMonth: month(data.startMonth) } });
         break;
-      case "expense":
-        await prisma.expense.create({ data: { userId, name: str(data.name) || "Gasto", amount: requiredMoney(data.amount, "Informe o valor maior que zero. Exemplo: 1.500,00."), category: str(data.category, 60) || "Outros", kind: data.kind === "variable" ? "variable" : "fixed", month: data.kind === "variable" ? (month(data.month) || null) : null, dueDay: data.dueDay ? day(data.dueDay) : null } });
+      case "expense": {
+        // Conta fixa guarda o mês em que nasceu no campo month: o
+        // histórico só conta ela daí em diante, sem inventar passado.
+        // Se a pessoa confirmou que já pagou neste mês, nasce paga.
+        const kind = data.kind === "variable" ? "variable" : "fixed";
+        const startMonth = month(data.month) || null;
+        const created = await prisma.expense.create({ data: { userId, name: str(data.name) || "Gasto", amount: requiredMoney(data.amount, "Informe o valor maior que zero. Exemplo: 1.500,00."), category: str(data.category, 60) || "Outros", kind, month: startMonth, dueDay: data.dueDay ? day(data.dueDay) : null } });
+        if (kind === "fixed" && data.paidThisMonth === true && startMonth) {
+          await prisma.expensePayment.create({ data: { expenseId: created.id, month: startMonth, paid: true } });
+        }
         break;
+      }
       case "goal":
         // Free: 1 meta. Premium: ilimitadas. As que já existem
         // continuam visíveis e editáveis em qualquer plano.
@@ -94,7 +103,7 @@ export async function POST(req: Request) {
         if (exp.source) throw userError("Esse gasto vem do app de mercado e é atualizado sozinho.");
         const kind = data.kind === "variable" ? "variable" : "fixed";
         // Não toca em ExpensePayment: o estado pago de cada mês é preservado.
-        await prisma.expense.update({ where: { id: exp.id }, data: { name: str(data.name) || "Gasto", amount: requiredMoney(data.amount, "Informe o valor maior que zero. Exemplo: 1.500,00."), category: str(data.category, 60) || "Outros", kind, month: kind === "variable" ? (month(data.month) || exp.month) : null, dueDay: data.dueDay ? day(data.dueDay) : null } });
+        await prisma.expense.update({ where: { id: exp.id }, data: { name: str(data.name) || "Gasto", amount: requiredMoney(data.amount, "Informe o valor maior que zero. Exemplo: 1.500,00."), category: str(data.category, 60) || "Outros", kind, month: kind === "variable" ? (month(data.month) || exp.month) : (exp.month || month(data.month) || null), dueDay: data.dueDay ? day(data.dueDay) : null } });
         break;
       }
       case "addToExpense": {

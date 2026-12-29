@@ -227,6 +227,7 @@ app-de-financas-nextjs/
       LandingPurchaseDemo.tsx  Mini simulação pública da landing
       UpdateNotice.tsx         Aviso de nova versão pronta
       ModalError.tsx           Erro de salvar dentro da janelinha
+      EmailDomainHint.tsx      Correção de domínio de e-mail digitado errado
     lib/
       auth.ts                  Sessão, cookie assinado e revogação
       prisma.ts                Cliente Prisma compartilhado
@@ -236,6 +237,8 @@ app-de-financas-nextjs/
       purchase-simulator.ts    Cálculo da simulação Posso comprar isso?
       app-version.ts           Versão da publicação e regra do aviso
       money-input.ts           Leitura de valor em dinheiro do jeito brasileiro
+      email-domain.ts          Trava de domínio de e-mail digitado errado
+      history.ts               Histórico de gastos sem inventar passado
       admin-bootstrap.ts       Aposentado, registro inerte sem função
       owner-admin.ts           Aposentado, registro inerte sem função
       email-verification.ts    Token e envio da confirmação de e-mail
@@ -978,6 +981,18 @@ Salvar em janelinha nunca falha em silêncio. Se o servidor recusar ou algum cam
 Enquanto salva, o botão mostra Salvando e fica desativado, junto com Cancelar e fechar, e o toque duplo não duplica o lançamento. Sucesso fecha a janelinha como sempre.
 
 Valor em dinheiro aceita o jeito brasileiro de digitar, com vírgula e ponto de milhar, por exemplo 1.500,00 e 1500,50, e também 1500.50. O campo não usa o tipo numérico do navegador, que barrava a vírgula sem explicação clara. Valor vazio, zero onde não pode, negativo onde não pode ou texto que não é valor mostra a explicação dentro da janelinha dizendo o que corrigir, com exemplo. Ao editar, o valor já salvo aparece formatado, por exemplo 1.500,50. A leitura fica em `src/lib/money-input.ts` e vale na tela e no servidor, para valor inválido nunca virar lançamento de R$ 0,00 em silêncio. Fatura fora das parcelas aceita zero, para limpar o valor informado. Guardar ou retirar aceita negativo, para retirar.
+
+### 14.7 Primeiros minutos do usuário novo
+
+Cadastro não aceita domínio de e-mail digitado errado. Erro óbvio de provedor conhecido, como gmail.comn, gmal.com ou hotmial.com, e terminação inexistente, como .con, são barrados na tela e no servidor, com a pergunta "Você quis dizer" e correção em um toque, sem perder nome, senha nem aceite dos termos. Domínio parecido que pode ser legítimo, como gmail.com.br, pergunta e só cadastra com confirmação explícita de manter. E-mail de empresa e de provedor regional entra normalmente, porque a trava não é lista fechada de domínios. A regra fica em `src/lib/email-domain.ts`, a pergunta em `src/components/EmailDomainHint.tsx`, e vale no cadastro e na troca de e-mail das Configurações. Quem já cadastrou com domínio errado corrige em Configurações, aba E-mail, com a senha atual: o link de confirmação vai para o endereço novo e a troca só vale depois de confirmar por lá.
+
+A primeira tela da conta vazia mostra Primeiros passos tocáveis: cadastrar quanto recebe, cadastrar uma conta fixa e conhecer o app de mercado, marcando o que já foi feito e sumindo quando receita e conta fixa existem. Durante o teste grátis, o Balanço explica o prazo, a data em que acaba, que é sem cartão e sem cobrança automática, e nenhum card de confirmar e-mail aparece, nem nas Configurações. Assinar só volta a ser oferecido quando o teste acaba.
+
+Na landing, Começar agora abre direto em Criar conta pelo endereço com criar-conta, e os 7 dias de Premium grátis sem cartão aparecem na primeira dobra. E-mail já cadastrado no cadastro oferece atalho para Entrar e para Esqueci minha senha. O banner de instalar tem botão de fechar e não volta na mesma sessão depois de fechado.
+
+O histórico de gastos não inventa passado: conta nova mostra só do mês de criação em diante, conta fixa nova guarda o mês em que nasceu e só entra daí em diante, e a comparação de subida ou queda só aparece com mês anterior real. Conta fixa antiga, anterior a essa regra, continua entrando em todos os meses do histórico da conta. A regra fica em `src/lib/history.ts`. Gasto variável novo nasce na categoria Outros, nunca em Mercado sem a pessoa escolher; o Mercado conectado continua lançando na categoria dele. Conta fixa cadastrada depois do vencimento no mês pergunta se já foi paga neste mês e, se sim, já nasce paga, sem alerta de atrasada injusto.
+
+No login direto do app de mercado, o texto diz que a mesma conta vale para Premium e teste grátis. Não há recuperação de senha nem criação de conta dentro do mercado: são links discretos para a recuperação e para o cadastro do MyFinzy, porque a conta e a senha são as mesmas. A mensagem de limite de tentativas fala o tempo real de espera, por exemplo cerca de 1 hora no limite de cadastros, em vez de alguns minutos.
 
 ## 15. Rotas de API
 

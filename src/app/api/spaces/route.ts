@@ -11,7 +11,7 @@ import {
   clientIp,
   hitLimit,
   rateLimitHeaders,
-  RATE_LIMIT_MESSAGE,
+  rateLimitMessage,
 } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -207,7 +207,7 @@ export async function POST(req: Request) {
         const retryAfter = Math.max(checkLimit(userKey, 10), checkLimit(ipKey, 20));
         if (retryAfter > 0) {
           return NextResponse.json(
-            { error: RATE_LIMIT_MESSAGE },
+            { error: rateLimitMessage(retryAfter) },
             { status: 429, headers: rateLimitHeaders(retryAfter) }
           );
         }

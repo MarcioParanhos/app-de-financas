@@ -34,6 +34,7 @@ export const metadata: Metadata = {
 };
 
 const APP_URL = "https://app.myfinzy.com.br";
+const REGISTER_URL = "https://app.myfinzy.com.br/?criar-conta=1";
 const MARKET_URL = "https://market.myfinzy.com.br";
 
 function Logo({ size = 40 }: { size?: number }) {
@@ -580,7 +581,7 @@ export default function LandingPage() {
           <div className="grid items-center gap-14 pb-20 pt-[108px] lg:grid-cols-[1.05fr_0.95fr] lg:pb-28 lg:pt-[132px]">
             <div className="text-center lg:text-left">
               <p className="lp-rise inline-flex items-center gap-2 rounded-full border border-[#2dd4bf]/50 bg-[#0c2b28]/85 px-4 py-2 text-xs font-bold text-[#5eead4] shadow-[0_12px_32px_-14px_rgba(45,212,191,0.8)] sm:text-sm">
-                <IconSparkles size={16} /> Grátis para começar · sem conectar no banco
+                <IconSparkles size={16} /> 7 dias de Premium grátis, sem cartão
               </p>
               <h1 className="lp-rise lp-rise-1 font-display mx-auto mt-6 max-w-2xl lp-title text-[2.35rem] font-extrabold leading-[1.04] drop-shadow-[0_18px_36px_rgba(0,0,0,0.45)] sm:text-6xl sm:leading-[1.0] lg:mx-0 lg:text-[4.6rem]">
                 <span className="block lg:inline">Descubra para onde</span>{" "}
@@ -596,7 +597,7 @@ export default function LandingPage() {
               </p>
               <div className="lp-rise lp-rise-3 mt-9 flex flex-col items-center gap-3 sm:flex-row sm:justify-center lg:justify-start">
                 <a
-                  href={APP_URL}
+                  href={REGISTER_URL}
                   className="lp-btn font-display inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#ff7a1a] to-[#e85d04] px-8 py-4 text-base font-extrabold text-white shadow-[0_20px_40px_-14px_rgba(255,122,26,0.85)] transition hover:-translate-y-0.5 hover:shadow-[0_26px_46px_-14px_rgba(255,122,26,0.9)] sm:w-auto"
                 >
                   Começar agora <IconArrowRight size={19} />
@@ -872,7 +873,7 @@ export default function LandingPage() {
                 Crie seu espaço, convide quem vai participar e comecem a juntar.
               </p>
               <a
-                href={APP_URL}
+                href={REGISTER_URL}
                 className="font-display mt-5 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-white px-2.5 py-2.5 text-[10px] font-extrabold text-[#c24e02] transition hover:-translate-y-0.5 sm:gap-2 sm:px-5 sm:py-3 sm:text-sm lg:mt-6"
               >
                 Criar meu espaço <IconArrowRight size={16} className="shrink-0" />
@@ -1199,13 +1200,13 @@ export default function LandingPage() {
               Crie sua conta, cadastre suas contas e cartões e veja a sobra do seu mês em minutos.
             </p>
             <a
-              href={APP_URL}
+              href={REGISTER_URL}
               className="lp-btn font-display mt-9 inline-flex items-center gap-2 rounded-full bg-white px-9 py-4 text-base font-extrabold text-[#c24e02] shadow-2xl transition hover:-translate-y-0.5"
             >
               Abrir o MyFinzy <IconArrowRight size={19} />
             </a>
             <p className="mt-5 text-sm font-semibold text-white/85">
-              Grátis para começar · app.myfinzy.com.br
+              7 dias de Premium grátis, sem cartão · app.myfinzy.com.br
             </p>
           </div>
         </div>

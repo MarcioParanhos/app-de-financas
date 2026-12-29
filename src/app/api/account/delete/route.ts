@@ -6,7 +6,7 @@ import {
   checkLimit,
   hitLimit,
   rateLimitHeaders,
-  RATE_LIMIT_MESSAGE,
+  rateLimitMessage,
 } from "@/lib/rate-limit";
 import { billingConfigured, cancelAsaasSubscription } from "@/lib/asaas";
 
@@ -39,7 +39,7 @@ export async function POST(req: Request) {
   const retryAfter = checkLimit(passwordKey, 5);
   if (retryAfter > 0) {
     return NextResponse.json(
-      { error: RATE_LIMIT_MESSAGE },
+      { error: rateLimitMessage(retryAfter) },
       { status: 429, headers: rateLimitHeaders(retryAfter) }
     );
   }

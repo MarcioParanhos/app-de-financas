@@ -8,7 +8,7 @@ import {
   clientIp,
   hitLimit,
   rateLimitHeaders,
-  RATE_LIMIT_MESSAGE,
+  rateLimitMessage,
 } from "@/lib/rate-limit";
 
 // Hash descartável só para gastar o mesmo tempo de bcrypt quando o
@@ -27,7 +27,7 @@ export async function POST(req: Request) {
   const retryAfter = Math.max(checkLimit(accountKey, 8), checkLimit(ipKey, 25));
   if (retryAfter > 0) {
     return NextResponse.json(
-      { error: RATE_LIMIT_MESSAGE },
+      { error: rateLimitMessage(retryAfter) },
       { status: 429, headers: rateLimitHeaders(retryAfter) }
     );
   }

@@ -75,10 +75,18 @@ export function clientIp(req: Request): string {
   return ip.slice(0, 64);
 }
 
-// Mensagem única e amigável quando o limite é atingido. Não revela
-// se a conta existe nem qual limite foi atingido.
-export const RATE_LIMIT_MESSAGE =
-  "Muitas tentativas. Aguarde alguns minutos e tente de novo.";
+// Mensagem amigável quando o limite é atingido, falando o tempo
+// real de espera. Não revela se a conta existe nem qual limite foi
+// atingido. Cadastro é 5 por hora: dizer alguns minutos seria mentira.
+export function rateLimitMessage(retryAfterSec: number): string {
+  const sec = Math.max(1, Math.ceil(retryAfterSec || 0));
+  if (sec < 60) return "Muitas tentativas. Aguarde menos de 1 minuto e tente de novo.";
+  const minutes = Math.ceil(sec / 60);
+  if (minutes < 60) return `Muitas tentativas. Aguarde cerca de ${minutes} ${minutes === 1 ? "minuto" : "minutos"} e tente de novo.`;
+  const hours = Math.ceil(minutes / 60);
+  return `Muitas tentativas. Aguarde cerca de ${hours} ${hours === 1 ? "hora" : "horas"} e tente de novo.`;
+}
+export const RATE_LIMIT_MESSAGE = rateLimitMessage(15 * 60);
 
 export function rateLimitHeaders(retryAfterSec: number): Record<string, string> {
   return { "Retry-After": String(Math.max(1, retryAfterSec)) };

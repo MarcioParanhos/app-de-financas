@@ -136,7 +136,7 @@ function baseLeftoverAt(data: SimulatorData, startMonth: string, month: string, 
     .filter((i) => i.active && (i.recurring || i.month === month))
     .reduce((s, i) => s + i.amount, 0);
   const fixed = data.expenses
-    .filter((e) => e.active && e.kind === "fixed")
+    .filter((e) => e.active && e.kind === "fixed" && (!e.month || monthDiffKey(e.month, month) >= 0))
     .reduce((s, e) => s + e.amount, 0);
   const variable = month === startMonth
     ? data.expenses.filter((e) => e.active && e.kind === "variable" && e.month === month).reduce((s, e) => s + e.amount, 0)
