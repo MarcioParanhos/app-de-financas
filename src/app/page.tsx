@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import Spaces from "@/components/Spaces";
 import Admin from "@/components/Admin";
 import PurchaseSimulator from "@/components/PurchaseSimulator";
+import UpdateNotice from "@/components/UpdateNotice";
 import { LimitNote, PlanBadge, PremiumBadge, PremiumInviteModal, type PremiumInviteState } from "@/components/Premium";
 import { FREE_LIMITS, shouldShowEmailConfirmation, type PremiumFeature } from "@/lib/plan";
 import { NO_DOCUMENTS_OR_BANK_DATA_SHORT } from "@/lib/legal";
@@ -96,7 +97,6 @@ export default function Page() {
     const saved = localStorage.getItem("financas-theme");
     const d = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
     setDark(d); document.documentElement.classList.toggle("dark", d);
-    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
     const h = (e: Any) => { e.preventDefault(); setInstallEvt(e); };
     const checkInstalled = () => setInstalled(window.matchMedia("(display-mode: standalone)").matches || !!(navigator as Any).standalone);
     const onInstalled = () => { setInstalled(true); setInstallEvt(null); setInstallHelp(""); };
@@ -310,8 +310,8 @@ export default function Page() {
     </div>
   );
 
-  if (user === undefined) return <main className="grid min-h-dvh place-items-center px-4 text-sm text-[var(--dim)]">Carregando…</main>;
-  if (!user) return <Auth onDone={setUser} installBanner={installBanner} verifyMsg={verifyMsg} verifyError={verifyError} />;
+  if (user === undefined) return <><main className="grid min-h-dvh place-items-center px-4 text-sm text-[var(--dim)]">Carregando…</main><UpdateNotice /></>;
+  if (!user) return <><Auth onDone={setUser} installBanner={installBanner} verifyMsg={verifyMsg} verifyError={verifyError} /><UpdateNotice /></>;
 
   const tabs = [
     ["balanco", "Balanço", IconChartBar], ["contas", "Contas", IconListCheck], ["cartoes", "Cartões", IconCreditCard],
@@ -872,6 +872,7 @@ export default function Page() {
           onAccountDeleted={() => { setSettingsOpen(false); setUser(null); setData(null); }}
         />
       )}
+      <UpdateNotice />
     </main>
   );
 }

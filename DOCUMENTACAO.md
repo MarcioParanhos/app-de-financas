@@ -202,6 +202,8 @@ app-de-financas-nextjs/
     build.mjs                  Build de produção com Prisma e migrations
     prisma-generate.mjs        Geração do Prisma Client no postinstall
     test-purchase-simulator.mjs Teste do cálculo Posso comprar isso?
+    test-trial-market-email.mjs Teste do mercado no teste grátis
+    test-update-notice.mjs    Teste do aviso de nova versão
   src/
     middleware.ts              Roteamento por domínio
     app/
@@ -222,6 +224,7 @@ app-de-financas-nextjs/
       BackToTop.tsx            Botão voltar ao topo das páginas públicas
       PurchaseSimulator.tsx    Tela Posso comprar isso?
       LandingPurchaseDemo.tsx  Mini simulação pública da landing
+      UpdateNotice.tsx         Aviso de nova versão pronta
     lib/
       auth.ts                  Sessão, cookie assinado e revogação
       prisma.ts                Cliente Prisma compartilhado
@@ -229,6 +232,7 @@ app-de-financas-nextjs/
       admin.ts                 Conferência de administrador
       dropdowns.ts             Registro das listas suspensas editáveis
       purchase-simulator.ts    Cálculo da simulação Posso comprar isso?
+      app-version.ts           Versão da publicação e regra do aviso
       admin-bootstrap.ts       Aposentado, registro inerte sem função
       owner-admin.ts           Aposentado, registro inerte sem função
       email-verification.ts    Token e envio da confirmação de e-mail
@@ -934,7 +938,11 @@ O ícone instalado é o M laranja com ponto verde azulado, o mesmo desenho do `p
 
 No mobile, quando o navegador permite, aparece o card Instalar o MyFinzy. Se o convite nativo de instalação não estiver disponível, o app mostra orientação para instalar pelo menu do navegador ou, no Safari do iPhone, por Compartilhar e Adicionar à Tela de Início.
 
-O service worker fica em `public/sw.js`. Ele não cacheia APIs nem arquivos internos do Next. Para outras requisições GET, tenta a rede primeiro e usa cache somente como reserva se a rede falhar. Na prática, o app instalado continua precisando de internet para carregar e salvar dados.
+O service worker fica em `public/sw.js`. Ele só guarda em cache o manifest e os ícones. HTML, APIs, dados financeiros e arquivos internos do Next vão sempre direto para a rede, sem passar por cache, então ninguém fica preso em versão velha nem guarda dado de conta no aparelho. Na prática, o app instalado continua precisando de internet para carregar e salvar dados.
+
+Quando sai uma versão nova com o app aberto, aparece o aviso discreto Nova versão pronta, com botão Atualizar e opção de deixar para depois no botão de fechar. O app compara a versão dele, gravada no build a partir do commit publicado, com a rota leve `/api/version` ao abrir, ao voltar para a aba ou app e a cada 30 minutos com ele aberto. Como a comparação usa o commit da publicação, o aviso aparece mesmo quando o arquivo do service worker não muda, sem depender de alguém lembrar de subir versão de cache a cada publicação.
+
+Nada recarrega sozinho. O aviso fica acima do menu inferior no celular e abaixo dos modais, então não cobre botões de cadastro nem força atualização no meio de um formulário. Deixar para depois esconde o aviso daquela versão naquela sessão, sem travar nada, e uma versão seguinte volta a avisar. Tocar em Atualizar faz a versão nova do service worker assumir, quando houver uma esperando, e recarrega a página. Login e dados moram no servidor, então atualizar não desloga nem apaga nada salvo. Quem está com o app fechado recebe a versão nova ao abrir, como antes.
 
 ### 14.2 Temas
 
@@ -968,6 +976,7 @@ Todas as rotas abaixo ficam sob `/api`. Respostas de API têm `Cache-Control: no
 
 | Rota | Método | O que faz | Acesso |
 | --- | --- | --- | --- |
+| `/api/version` | GET | Devolve o identificador da publicação no ar, para o aviso de nova versão | Público, sem dados de usuário |
 | `/api/auth/register` | POST | Cria conta com nome, e-mail, senha e aceite legal, já com 7 dias de Premium grátis | Público, com limite por IP |
 | `/api/auth/login` | POST | Entra com e-mail e senha e cria a sessão | Público, com limite de tentativas |
 | `/api/auth/logout` | POST | Limpa o cookie de sessão | Logado ou não, apenas limpa |
