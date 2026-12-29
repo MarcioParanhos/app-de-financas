@@ -83,6 +83,10 @@ export default function Page() {
   const [pdfMsg, setPdfMsg] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [namePromptDismissed, setNamePromptDismissed] = useState(false);
+  // Primeiros passos fechado no X: preferência deste aparelho, por
+  // conta, no mesmo padrão do aviso de nome. Null até ler, para o
+  // card não piscar para quem já fechou.
+  const [firstStepsDismissed, setFirstStepsDismissed] = useState<boolean | null>(null);
   const [contasKind, setContasKind] = useState<"fixed" | "variable">("fixed");
   const [market, setMarket] = useState<Any>(null);
   const [marketCode, setMarketCode] = useState("");
@@ -144,6 +148,7 @@ export default function Page() {
   useEffect(() => {
     if (user?.email) {
       setNamePromptDismissed(localStorage.getItem(`myfinzy-name-prompt-dismissed:${user.email}`) === "1");
+      setFirstStepsDismissed(localStorage.getItem(`myfinzy-first-steps-dismissed:${user.email}`) === "1");
       setMarketButtonVisible(localStorage.getItem(`myfinzy-market-button-hidden:${user.email}`) !== "1");
     }
   }, [user?.email]);
@@ -552,7 +557,7 @@ export default function Page() {
             const marketDone = !!market?.connected;
             const showSteps = !hasIncome || !hasFixed;
             const trialUntil = user.trial && user.premiumUntil ? new Date(user.premiumUntil).toLocaleDateString("pt-BR") : null;
-            if (!showSteps && !trialUntil) return null;
+            if (!showSteps || firstStepsDismissed !== false) return null;
             const stepRow = (done: boolean, title: string, sub: string, action: () => void) => (
               <button type="button" onClick={action} className="flex w-full items-center gap-3 rounded-2xl bg-[var(--surface-2)] px-4 py-3 text-left">
                 <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${done ? "bg-[var(--teal)] text-white" : "bg-[var(--accent-soft)] text-[var(--accent)]"}`}>{done ? <IconCheck size={16} stroke={3} /> : <IconArrowRight size={16} stroke={2.6} />}</span>
@@ -563,10 +568,11 @@ export default function Page() {
               </button>
             );
             return (
-              <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 lg:col-span-12 lg:rounded-[24px] lg:px-7 lg:py-6">
+              <div className="relative rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 lg:col-span-12 lg:rounded-[24px] lg:px-7 lg:py-6">
+                <button type="button" aria-label="Fechar Primeiros passos" title="Fechar" onClick={() => { setFirstStepsDismissed(true); localStorage.setItem(`myfinzy-first-steps-dismissed:${user.email}`, "1"); }} className="absolute right-2.5 top-2.5 grid h-11 w-11 place-items-center rounded-full text-[var(--dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] lg:right-4 lg:top-4"><IconX size={18} /></button>
                 {showSteps && <>
-                  <p className="text-base font-extrabold leading-snug font-display">Primeiros passos</p>
-                  <p className="mt-1 text-sm leading-snug text-[var(--dim)]">Comece pelo que entra, depois pelo que sai todo mês. Leva poucos minutos.</p>
+                  <p className="pr-12 text-base font-extrabold leading-snug font-display">Primeiros passos</p>
+                  <p className="mt-1 pr-12 text-sm leading-snug text-[var(--dim)]">Comece pelo que entra, depois pelo que sai todo mês. Leva poucos minutos.</p>
                   <div className="mt-3 space-y-2 lg:grid lg:grid-cols-3 lg:gap-3 lg:space-y-0">
                     {stepRow(hasIncome, "1. Cadastre quanto você recebe", "Salário ou outra renda do mês.", () => open("income", { day: 5, recurring: "sim", month }))}
                     {stepRow(hasFixed, "2. Cadastre uma conta fixa", "Aluguel, energia, internet e afins.", () => { setContasKind("fixed"); open("expense", { kind: "fixed", category: defaultCategory("fixed"), month }); })}
