@@ -5,6 +5,7 @@ import Spaces from "@/components/Spaces";
 import Admin from "@/components/Admin";
 import PurchaseSimulator from "@/components/PurchaseSimulator";
 import UpdateNotice from "@/components/UpdateNotice";
+import { AppOpeningSkeleton, BalanceSkeleton } from "@/components/BalanceSkeleton";
 import ModalError from "@/components/ModalError";
 import EmailDomainHint from "@/components/EmailDomainHint";
 import { checkEmailDomain } from "@/lib/email-domain";
@@ -348,7 +349,7 @@ export default function Page() {
     </div>
   );
 
-  if (user === undefined) return <><main className="grid min-h-dvh place-items-center px-4 text-sm text-[var(--dim)]">Carregando…</main><UpdateNotice /></>;
+  if (user === undefined) return <><AppOpeningSkeleton /><UpdateNotice /></>;
   if (!user) return <><Auth onDone={setUser} installBanner={installBanner} verifyMsg={verifyMsg} verifyError={verifyError} /><UpdateNotice /></>;
 
   const tabs = [
@@ -549,7 +550,7 @@ export default function Page() {
         <button aria-label="Próximo mês" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)]" onClick={() => setMonth(addMonths(month, 1))}><IconChevronRight size={20} /></button>
       </div>}
       {error && <p role="alert" className="mb-4 rounded-2xl border border-[var(--danger)]/30 bg-red-500/10 px-4 py-3 text-sm leading-snug text-[var(--danger)]">{error}</p>}
-      {!calc ? <p className="py-10 text-center text-sm text-[var(--dim)]">Carregando dados…</p> : <>
+      {!calc ? <BalanceSkeleton /> : <>
         {tab === "balanco" && <section className="space-y-4 lg:grid lg:grid-cols-12 lg:gap-6 lg:space-y-0">
           {(() => {
             const hasIncome = data.incomes.some((i: Any) => i.active);

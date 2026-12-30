@@ -1447,6 +1447,10 @@ A interface evita texto cortado com reticências, botão espremido e quebra feia
 
 A decisão atual é manter Vercel e Neon nos planos gratuitos enquanto o app é aprimorado e usado por poucas pessoas. A migração para plano pago deve acontecer quando o app se sustentar, com assinantes pagando a conta, e não antes por ansiedade.
 
+### 21.10 Tela esqueleto no carregamento
+
+Publicado em 29/12/2026, depois de prévia e aprovação do Marcio. A abertura do app e o carregamento dos dados do Balanço não mostram mais só o texto "Carregando..." ou "Carregando dados...". No lugar, aparece o desenho da tela com formas pulsando no lugar do resumo do mês, dos blocos Entra, Sai e Você guarda, das barras, de Faturas, Fixos e Variáveis, do botão Posso comprar isso? e das linhas de contas. É a regra da tela esqueleto do Reels "9 regras pro app parecer rápido", do @zeusporai: a espera continua a mesma, mas a pessoa já vê onde cada coisa vai ficar e nada pula de lugar quando os números chegam. Componente em `src/components/BalanceSkeleton.tsx`, usado em `src/app/page.tsx` na abertura e enquanto os dados do mês carregam. Mobile e desktop, tema claro e escuro pelas variáveis de cor do app, pulsação desligada para quem pediu menos movimento no aparelho e texto de carregamento mantido para leitor de tela. Sem migration e sem nenhum valor inventado na tela.
+
 ## 22. Limites conhecidos
 
 | Limite | Impacto prático | Caminho de solução |
