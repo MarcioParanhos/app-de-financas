@@ -12,7 +12,7 @@ const SECTIONS: LegalSection[] = [
     title: "Quem somos e o que esta política explica",
     paragraphs: [
       "O MyFinzy é um aplicativo de organização financeira pessoal desenvolvido por Marcio Paranhos. Esta política explica, em português claro, quais dados pessoais coletamos, por que coletamos, com quem compartilhamos e quais são os seus direitos, conforme a Lei Geral de Proteção de Dados (LGPD — Lei nº 13.709/2018).",
-      "O MyFinzy não se conecta ao seu banco. Todos os valores são os que você mesmo cadastra no app.",
+      "O MyFinzy não se conecta ao seu banco. Os valores são os que você cadastra no app.",
     ],
   },
   {
@@ -30,11 +30,11 @@ const SECTIONS: LegalSection[] = [
     paragraphs: ["Coletamos apenas o necessário para o app funcionar:"],
     bullets: [
       "Cadastro: seu nome e seu e-mail. A senha nunca é guardada em texto claro — guardamos só uma versão protegida dela (hash).",
-      "Dados financeiros que você cadastra: receitas, contas fixas e variáveis, cartões (nome, banco, limite, vencimento e valores de fatura que você informa — nunca o número do cartão), parcelamentos, metas e investimentos.",
+      "Dados financeiros que você cadastra: receitas, contas fixas e variáveis, cartões (nome, banco, limite, vencimento e valores de fatura, nunca o número do cartão), parcelamentos, metas e investimentos.",
       "Espaços compartilhados: nome do espaço, itens do planejamento, orçamentos, aportes, pagamentos e tarefas que você e os outros participantes registram. Seu nome aparece para os participantes do espaço.",
       "Integração com o app de mercado (opcional): se você conectar, guardamos o código de integração de forma criptografada, o nome da lista e o total sincronizado.",
       "Plano da conta: se sua conta é gratuita ou Premium e o registro da assinatura (sem dados do seu cartão de pagamento, que ficam com o provedor de pagamento).",
-      "Dados técnicos mínimos: cookie de sessão para manter você conectado e preferência de tema salva no seu aparelho. Também medimos os acessos ao site de forma agregada e sem cookies, para saber quantas visitas recebemos, sem identificar você. Não usamos cookies de publicidade.",
+      "Dados técnicos mínimos: cookie de sessão para manter você conectado e preferência de tema salva no seu aparelho. Também medimos os acessos ao site, ao aplicativo e ao app de mercado de forma agregada e sem cookies, para saber quantas visitas cada um recebe e se o app foi aberto instalado ou pelo navegador, sem identificar você. Não usamos cookies de publicidade.",
     ],
   },
   {
@@ -61,7 +61,7 @@ const SECTIONS: LegalSection[] = [
       "Não vendemos seus dados e não compartilhamos suas finanças com anunciantes. Para o app funcionar, usamos fornecedores que processam dados em nosso nome, só para as finalidades desta política:",
     ],
     bullets: [
-      "Vercel — hospedagem do aplicativo e medição agregada de acessos ao site, sem cookies;",
+      "Vercel — hospedagem do aplicativo e medição agregada de acessos ao site, ao aplicativo e ao app de mercado, sem cookies;",
       "Neon — banco de dados onde sua conta e seus lançamentos ficam guardados;",
       "Resend — envio de e-mails do serviço, como recuperação de senha;",
       "Provedor de pagamento — processa o pagamento do Premium; os dados exigidos para o pagamento são informados diretamente a ele e os dados do seu cartão ficam com ele, não com o MyFinzy.",
@@ -108,7 +108,7 @@ const SECTIONS: LegalSection[] = [
     title: "Cookies, armazenamento local e medição de acessos",
     paragraphs: [
       "Usamos um cookie essencial de sessão (para manter você conectado com segurança) e guardamos sua preferência de tema claro/escuro no armazenamento local do seu navegador. Não usamos cookies de publicidade nem pixels de rastreamento.",
-      "Para saber quantas pessoas visitam o site, usamos a medição de acessos da Vercel, que funciona sem cookies e mostra apenas números agregados, como total de visitas, páginas mais acessadas, origem do tráfego, país e tipo de aparelho. Essa medição não identifica você, não acompanha sua navegação em outros sites e nunca tem acesso às suas finanças.",
+      "Para saber quantas pessoas visitam o site, o aplicativo e o app de mercado, usamos a medição de acessos da Vercel, que funciona sem cookies e mostra apenas números agregados, como total de visitas de cada um, páginas mais acessadas, origem do tráfego, país, tipo de aparelho e se o app foi aberto instalado ou pelo navegador. Parâmetros de links, como tokens, são removidos antes do registro. Essa medição não identifica você, não acompanha sua navegação em outros sites e nunca tem acesso às suas finanças nem à sua lista de mercado.",
     ],
   },
   {

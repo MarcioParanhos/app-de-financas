@@ -1255,20 +1255,27 @@ Regras dos Espaços na exclusão:
 
 Pela arquitetura atual, dados do MyFinzy passam por fornecedores de infraestrutura:
 
-- Vercel, para hospedagem, execução do app e medição agregada de acessos ao site, sem cookies.
+- Vercel, para hospedagem, execução do app e medição agregada de acessos ao site, ao app e ao mercado, sem cookies.
 - Neon, para banco de dados PostgreSQL em produção.
 - Resend, para envio do e-mail de recuperação de senha.
 - App de mercado, somente quando a pessoa conecta a lista, para buscar nome da lista e total.
 
 Os textos legais são um modelo em português claro para revisão do responsável pelo produto. Eles não substituem revisão de advogado ou encarregado de proteção de dados antes de cobrar e divulgar em escala.
 
-### 17.5 Medição de acessos ao site
+### 17.5 Medição de acessos separada por área
 
-O MyFinzy usa o Vercel Web Analytics para saber quantas pessoas visitam o site. O pacote `@vercel/analytics` está instalado e o componente `Analytics`, importado de `@vercel/analytics/next`, fica no layout raiz, cobrindo landing, páginas públicas e app. A mudança é invisível na tela.
+O MyFinzy usa o Vercel Web Analytics para saber quantas visitas o site, o app de finanças e o app de mercado recebem, separados. Como o plano atual não tem eventos personalizados, a área entra no caminho registrado pela medição, sem cookie novo e sem identificar a pessoa:
 
-A medição funciona sem cookies e mostra apenas números agregados na aba Analytics do projeto na Vercel: total de visitas, visualizações de página, páginas mais acessadas, origem do tráfego, país e tipo de aparelho. Ela não identifica a pessoa, não acompanha a navegação em outros sites e nunca tem acesso às finanças de ninguém. A Política de Privacidade menciona essa medição nas seções de dados coletados, fornecedores e cookies.
+- Landing e páginas públicas do domínio principal: `/site`, `/site/planos` e assim por diante.
+- App de finanças aberto pelo app instalado: `/app/instalado`.
+- App de finanças aberto pelo navegador: `/app/navegador`.
+- App de mercado, projeto separado: `/mercado/instalado` e `/mercado/navegador`.
 
-Para a coleta valer, o Web Analytics também precisa estar ligado no painel da Vercel, no projeto `app-de-financas`, aba Analytics, botão Enable. A contagem começa no deploy seguinte à ativação, sem recuperar acessos anteriores. No plano gratuito, o limite é de 50 mil eventos por mês somando os projetos da conta, com janela de relatório de 1 mês e sem eventos personalizados. Se o limite passar, a coleta pausa e volta no ciclo seguinte, sem cobrança surpresa no plano Hobby.
+A abertura instalada é reconhecida pelo modo de exibição do aparelho (`display-mode: standalone` e equivalentes, incluindo o sinal do iOS). Parâmetros de links, como tokens de recuperação e de entrada no mercado, são removidos antes do registro. A mudança é invisível na tela.
+
+A medição funciona sem cookies e mostra apenas números agregados: visitantes e visualizações de cada área, páginas mais acessadas, origem do tráfego, país e tipo de aparelho. Quem usa o app instalado e também o navegador no mesmo dia pode aparecer como visitante nos dois grupos, porque a medição não identifica a pessoa para juntar os dois. Ela não acompanha a navegação em outros sites e nunca tem acesso às finanças nem à lista de mercado de ninguém. A Política de Privacidade menciona essa medição nas seções de dados coletados, fornecedores e cookies.
+
+Para a coleta valer, o Web Analytics precisa estar ligado no painel da Vercel nos dois projetos, `app-de-financas` e `lista-de-compras-nextjs`, aba Analytics, botão Enable. A contagem separada começa na publicação seguinte à ativação, sem separar acessos anteriores. No plano gratuito, o limite é de 50 mil eventos por mês somando os projetos da conta, com janela de relatório de 1 mês e sem eventos personalizados. Se o limite passar, a coleta pausa e volta no ciclo seguinte, sem cobrança surpresa no plano Hobby. Os relatórios automáticos de visitas continuam pausados. O responsável confere os números quando quiser na Administração, aba Visualizações, com cards de landing, app de finanças e mercado, visitantes e visualizações de hoje, ontem e últimos 7 dias, separação entre app instalado e navegador e gráfico de visualizações por dia. A leitura é feita pelo servidor do app com a chave da Vercel guardada em variável de ambiente, nunca exposta no navegador, e só admin acessa. Sem a chave, a aba mostra o aviso de configuração pendente sem quebrar a Administração. Se a contagem do mercado ainda não estiver ligada no painel, o card do mercado avisa e os outros continuam aparecendo.
 
 ## 18. Variáveis de ambiente
 
@@ -1287,6 +1294,10 @@ Esta seção lista somente nomes e finalidade. Valores reais ficam no ambiente d
 | `NEXT_PUBLIC_PRIVACY_EMAIL` | Não | E-mail público de contato de privacidade exibido nos textos legais |
 | `ASAAS_API_KEY` | Para cobrar Premium | Chave de API do Asaas, só no servidor. Nunca vai para o navegador nem para conversa |
 | `ASAAS_WEBHOOK_TOKEN` | Para cobrar Premium | Token que o Asaas envia no header do webhook. Valor diferente da chave, de 32 a 255 caracteres |
+| `VERCEL_ACCESS_TOKEN` | Para a aba Visualizações | Chave de leitura da Vercel usada só no servidor para ler o Web Analytics. Criada no painel da Vercel e colada direto nas variáveis do projeto, nunca em conversa |
+| `VERCEL_TEAM_SLUG` | Não | Time da Vercel da medição de visitas. Sem ela, o time atual do MyFinzy |
+| `VERCEL_APP_PROJECT` | Não | Projeto da landing e do app na Vercel. Sem ela, `app-de-financas` |
+| `VERCEL_MARKET_PROJECT` | Não | Projeto do mercado na Vercel. Sem ela, `lista-de-compras-nextjs` |
 | `ASAAS_API_URL` | Não | Endereço da API do Asaas. Sem ela, produção. Para teste, o endereço de sandbox com chave de sandbox |
 | `MARKET_AUTH_SECRET` | Para o login unificado do mercado | Segredo compartilhado com o app de mercado, o mesmo valor nas duas Vercel, mínimo de 32 caracteres. Sem ele, a rota interna de verificação falha fechada |
 

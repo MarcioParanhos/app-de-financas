@@ -8,6 +8,7 @@ import { PREMIUM_SOURCE_LABEL } from "@/lib/plan";
 import { displayName } from "@/lib/user-name";
 import Monitoring from "@/components/Monitoring";
 import DropdownsAdmin from "@/components/DropdownsAdmin";
+import AdminVisits from "@/components/AdminVisits";
 import ModalError from "@/components/ModalError";
 
 type Any = any;
@@ -114,7 +115,7 @@ export default function Admin() {
   const [detailId, setDetailId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
-  const [section, setSection] = useState<"usuarios" | "monitoramento" | "listas">("usuarios");
+  const [section, setSection] = useState<"usuarios" | "visualizacoes" | "monitoramento" | "listas">("usuarios");
 
   const load = useCallback(async () => {
     try { setUsers((await api("/api/admin/users")).users); }
@@ -186,8 +187,8 @@ export default function Admin() {
       </div>
 
       {/* Abas da Administração */}
-      <div className="grid grid-cols-3 rounded-full bg-[var(--surface-2)] p-1 sm:max-w-xl" role="tablist" aria-label="Seções da Administração">
-        {([["usuarios", "Usuários"], ["monitoramento", "Monitoramento"], ["listas", "Listas suspensas"]] as const).map(([value, label]) => (
+      <div className="grid grid-cols-2 gap-1 rounded-[24px] bg-[var(--surface-2)] p-1 sm:max-w-2xl sm:grid-cols-4 sm:rounded-full" role="tablist" aria-label="Seções da Administração">
+        {([["usuarios", "Usuários"], ["visualizacoes", "Visualizações"], ["monitoramento", "Monitoramento"], ["listas", "Listas suspensas"]] as const).map(([value, label]) => (
           <button
             key={value}
             role="tab"
@@ -202,7 +203,7 @@ export default function Admin() {
         ))}
       </div>
 
-      {section === "monitoramento" ? <Monitoring /> : section === "listas" ? <DropdownsAdmin /> : (<>
+      {section === "visualizacoes" ? <AdminVisits /> : section === "monitoramento" ? <Monitoring /> : section === "listas" ? <DropdownsAdmin /> : (<>
       {/* Contadores */}
       <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
         {statCards.map(({ label, value, hint, Icon, chip }) => (
