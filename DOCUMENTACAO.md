@@ -1455,6 +1455,12 @@ Publicado em 29/12/2026, depois de prévia e aprovação do Marcio. A abertura d
 
 Na noite de 29/12/2026 foi publicado um visual calmo inspirado no LifeOS, com fundo creme, card principal verde profundo e cards pastel. Ao testar, o Marcio não gostou, achou o resultado mais genérico ainda e pediu a versão antiga de volta. O visual foi revertido na mesma noite para o Balanço anterior, sem desfazer função nenhuma publicada no dia: teste grátis sem confirmar e-mail, mercado liberado no teste, aviso de nova versão, erro dentro da janelinha, trava de domínio de e-mail, correções do usuário novo, X nos Primeiros passos, aba Visualizações na Administração com medição separada e tela esqueleto no carregamento continuam valendo.
 
+### 21.12 Transições do dia a dia
+
+Publicado na noite de 29/12/2026, depois de prévia em vídeo e aprovação do Marcio, que escolheu "Prepara as transições" na análise das bibliotecas de componentes do vídeo da @devai.ana. É só movimento, sem biblioteca nova, sem código copiado de catálogo e sem mudar cor, card ou layout, porque o visual antigo acabou de voltar por ele achar o novo genérico.
+
+O que se move: a janelinha de lançamento abre subindo suave e fecha com saída curta, inclusive ao salvar, cancelar, tocar fora e apertar Esc; o indicador da barra inferior do celular e o das abas Fixas e Variáveis desliza para a aba escolhida em vez de pular; a sobra prevista conta do valor anterior ao novo em menos de meio segundo quando um lançamento muda o mês, mesmo trocando de aba e voltando; o check de conta paga entra com um pop curto e as barras de progresso deslizam até a nova largura. Tudo em CSS e código próprios em `src/app/globals.css` e `src/app/page.tsx`, curto e leve para celular simples, sem atrasar toque, sem segurar o salvamento, sem duplicar ação e com o erro continuando dentro da janelinha. Quem prefere menos movimento no aparelho não vê animação nenhuma e o valor final aparece direto. O leitor de tela ouve só o valor final da sobra.
+
 ## 22. Limites conhecidos
 
 | Limite | Impacto prático | Caminho de solução |

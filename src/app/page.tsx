@@ -50,6 +50,36 @@ const readableOn = (hex?: string) => {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.35 ? "#18181b" : "#ffffff";
 };
 
+// Sobra mudando de valor sem pular: conta do valor anterior ao novo
+// em menos de meio segundo. Quem prefere menos movimento vê o valor
+// final direto. O leitor de tela ouve só o valor final.
+// Último valor mostrado da sobra, guardado fora do componente para a
+// contagem continuar certa mesmo trocando de aba e voltando.
+let lastSobraShown: number | null = null;
+function AnimatedMoney({ value }: { value: number }) {
+  const [shown, setShown] = useState(() => lastSobraShown ?? value);
+  const prevRef = useRef(lastSobraShown ?? value);
+  useEffect(() => {
+    const from = prevRef.current;
+    prevRef.current = value;
+    lastSobraShown = value;
+    if (from === value) { setShown(value); return; }
+    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setShown(value); return; }
+    let raf = 0;
+    const start = performance.now();
+    const dur = 450;
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / dur);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setShown(from + (value - from) * eased);
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+  return <span aria-label={fmt(value)}><span aria-hidden="true">{fmt(shown)}</span></span>;
+}
+
 async function api(path: string, body?: Any, method = "POST") {
   const r = await fetch(path, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
@@ -74,6 +104,17 @@ export default function Page() {
   const [modalError, setModalError] = useState("");
   const [modalBusy, setModalBusy] = useState(false);
   const modalBusyRef = useRef(false);
+  // Fechamento suave da janelinha: ela sai com movimento curto antes
+  // de sumir, sem atrasar o toque nem segurar o salvamento.
+  const [modalClosing, setModalClosing] = useState(false);
+  const modalClosingRef = useRef(false);
+  const closeModal = useCallback(() => {
+    if (modalClosingRef.current) return;
+    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setModal(null); return; }
+    modalClosingRef.current = true;
+    setModalClosing(true);
+    window.setTimeout(() => { modalClosingRef.current = false; setModalClosing(false); setModal(null); }, 160);
+  }, []);
   const [error, setError] = useState("");
   const [dark, setDark] = useState(false);
   const [installEvt, setInstallEvt] = useState<Any>(null);
@@ -188,12 +229,12 @@ export default function Page() {
       
       else if (premiumInvite) setPremiumInvite(null);
       else if (confirmState) setConfirmState(null);
-      else if (modal && !modalBusyRef.current) setModal(null);
+      else if (modal && !modalBusyRef.current) closeModal();
       else setSettingsOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [modal, confirmState, settingsOpen, premiumInvite, simulator]);
+  }, [modal, confirmState, settingsOpen, premiumInvite, simulator, closeModal]);
   // Integração com o app de mercado: ao abrir, sincroniza o total da lista.
   useEffect(() => {
     if (!user) return;
@@ -260,10 +301,10 @@ export default function Page() {
     else setError("");
     try {
       await fn();
-      if (inModal) { setModal(null); setForm({}); setModalError(""); }
+      if (inModal) { closeModal(); setForm({}); setModalError(""); }
       await load();
     } catch (e: Any) {
-      if (e.code === "premium_required") { setModal(null); setPremiumInvite({ feature: e.feature || "goals" }); }
+      if (e.code === "premium_required") { setModal(null); setModalClosing(false); modalClosingRef.current = false; setPremiumInvite({ feature: e.feature || "goals" }); }
       else if (inModal) setModalError(e.message || "Não consegui salvar agora. Confira os dados e tente de novo.");
       else setError(e.message);
     } finally {
@@ -365,7 +406,7 @@ export default function Page() {
     onChange: (e: Any) => { setModalError(""); setForm({ ...form, [k]: e.target.value }); },
   });
   const set = (k: string, v: Any) => { setModalError(""); setForm({ ...form, [k]: v }); };
-  const open = (m: string, init: Any = {}) => { setForm(init); setModalError(""); setModal(m); };
+  const open = (m: string, init: Any = {}) => { setForm(init); setModalError(""); setModalClosing(false); modalClosingRef.current = false; setModal(m); };
   const categories: string[] = data?.dropdowns?.expenseCategories?.length ? data.dropdowns.expenseCategories : CATEGORIES;
   const defaultCategory = (kind: string) => {
     const preferred = kind === "variable" ? "Outros" : "Contas da casa";
@@ -594,7 +635,7 @@ export default function Page() {
           {pdfMsg && <p role="status" aria-live="polite" className="flex items-center gap-2 rounded-2xl bg-[var(--teal-soft)] px-4 py-3 text-sm font-semibold text-[var(--teal)] lg:col-span-12"><IconCheck size={16} className="shrink-0" />{pdfMsg}</p>}
           <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 lg:col-span-7 lg:rounded-[28px] lg:p-9 lg:desktop-hero xl:col-span-8">
             <p className="text-sm text-[var(--dim)] lg:text-[11px] lg:font-bold lg:uppercase lg:tracking-[0.18em]">Sobra prevista no mês</p>
-            <p className="whitespace-nowrap font-extrabold text-[var(--teal)] font-display lg:mt-1.5 lg:desktop-hero-value" style={fit(fmt(calc.remaining), 40)}>{fmt(calc.remaining)}</p>
+            <p className="whitespace-nowrap font-extrabold text-[var(--teal)] font-display lg:mt-1.5 lg:desktop-hero-value" style={fit(fmt(calc.remaining), 40)}><AnimatedMoney value={calc.remaining} /></p>
             <div className="mt-3 grid grid-cols-3 gap-2 text-center">
               {[["Entra", calc.incomeTotal], ["Sai", calc.out], ["Você guarda", calc.investPlanned]].map(([label, v]: Any) => (
                 <div key={label} className="min-w-0 overflow-hidden rounded-2xl bg-[var(--surface-2)] px-2 py-2.5 lg:rounded-[20px] lg:px-5 lg:py-4 lg:desktop-tile lg:desktop-stat"><div className="text-[11px] text-[var(--dim)]">{label}</div><div className="whitespace-nowrap font-bold font-display" style={fit(fmt(v), 14)}>{fmt(v)}</div></div>
@@ -602,10 +643,10 @@ export default function Page() {
             </div>
             <p className="mt-2 text-xs text-[var(--dim)]">Contas e aportes usam {calc.incomeTotal ? Math.round(((calc.out + calc.investPlanned) / calc.incomeTotal) * 100) : 0}% da sua renda.</p>
             <div className="mt-4 flex justify-between gap-2 text-sm"><span className="whitespace-nowrap text-[var(--teal)]">Pago: {fmt(calc.paid)}</span><span className="whitespace-nowrap text-[var(--accent)]">Falta: {fmt(Math.max(0, calc.out - calc.paid))}</span></div>
-            <div className="mt-1 h-3.5 overflow-hidden rounded-full bg-[var(--accent-soft)] lg:mt-2 lg:h-3 lg:desktop-progress"><div className="h-full bg-[var(--teal)] lg:desktop-progress-fill" style={{ width: `${calc.out ? Math.min(100, (calc.paid / calc.out) * 100) : 0}%` }} /></div>
+            <div className="mt-1 h-3.5 overflow-hidden rounded-full bg-[var(--accent-soft)] lg:mt-2 lg:h-3 lg:desktop-progress"><div className="mf-progress-fill h-full bg-[var(--teal)] lg:desktop-progress-fill" style={{ width: `${calc.out ? Math.min(100, (calc.paid / calc.out) * 100) : 0}%` }} /></div>
             <div className="mt-4 border-t border-[var(--border)] pt-3 ">
               <div className="flex justify-between gap-2 text-sm"><span className="whitespace-nowrap text-[var(--teal)]">Investido: {fmt(calc.investDone)}</span><span className="whitespace-nowrap text-[var(--dim)]">meta: {fmt(calc.investPlanned)}</span></div>
-              <div className="mt-1 h-3.5 overflow-hidden rounded-full bg-[var(--accent-soft)] lg:mt-2 lg:h-3 lg:desktop-progress"><div className="h-full bg-[var(--teal)] lg:desktop-progress-fill" style={{ width: `${calc.investPlanned ? Math.min(100, (calc.investDone / calc.investPlanned) * 100) : 0}%` }} /></div>
+              <div className="mt-1 h-3.5 overflow-hidden rounded-full bg-[var(--accent-soft)] lg:mt-2 lg:h-3 lg:desktop-progress"><div className="mf-progress-fill h-full bg-[var(--teal)] lg:desktop-progress-fill" style={{ width: `${calc.investPlanned ? Math.min(100, (calc.investDone / calc.investPlanned) * 100) : 0}%` }} /></div>
             </div>
           </div>
           <div className="grid grid-cols-3 gap-2 lg:col-span-5 lg:grid-cols-1 lg:grid-rows-3 lg:gap-3 xl:col-span-4">
@@ -655,10 +696,11 @@ export default function Page() {
           <SectionHeader title="Contas do mês" action={contasKind === "fixed"
             ? <AddBtn label="Nova fixa" onClick={() => open("expense", { kind: "fixed", category: defaultCategory("fixed"), month })} />
             : <AddBtn label="Novo gasto" onClick={() => open("expense", { kind: "variable", category: defaultCategory("variable"), month })} />} />
-          <div role="tablist" aria-label="Tipo de gasto" className="grid grid-cols-2 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1 lg:max-w-xl lg:rounded-[22px] lg:p-1.5 lg:desktop-tabs">
+          <div role="tablist" aria-label="Tipo de gasto" className="relative grid grid-cols-2 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1 lg:max-w-xl lg:rounded-[22px] lg:p-1.5 lg:desktop-tabs">
+            <span aria-hidden="true" className="mf-tab-indicator pointer-events-none absolute bottom-1 left-1 top-1 w-[calc(50%-6px)] rounded-xl bg-[var(--accent)] shadow-sm lg:bottom-1.5 lg:left-1.5 lg:top-1.5 lg:w-[calc(50%-7px)] lg:rounded-2xl lg:desktop-tab-active" style={{ transform: contasKind === "variable" ? "translateX(calc(100% + 4px))" : "translateX(0)" }} />
             {([["fixed", `Fixas (${fixed.length})`], ["variable", `Variáveis (${variable.length})`]] as const).map(([kind, label]) => (
               <button type="button" role="tab" aria-selected={contasKind === kind} key={kind} onClick={() => setContasKind(kind)}
-                className={`min-h-[42px] min-w-0 whitespace-nowrap rounded-xl px-2 py-2.5 text-sm font-semibold font-display lg:min-h-[48px] lg:rounded-2xl lg:text-[15px] ${contasKind === kind ? "bg-[var(--accent)] text-[var(--on-accent)] shadow-sm lg:desktop-tab-active" : "text-[var(--dim)] lg:hover:text-[var(--text)]"}`}>{label}</button>
+                className={`relative z-10 min-h-[42px] min-w-0 whitespace-nowrap rounded-xl px-2 py-2.5 text-sm font-semibold font-display lg:min-h-[48px] lg:rounded-2xl lg:text-[15px] ${contasKind === kind ? "text-[var(--on-accent)]" : "text-[var(--dim)] lg:hover:text-[var(--text)]"}`}>{label}</button>
             ))}
           </div>
           {contasKind === "fixed" ? <>
@@ -818,7 +860,7 @@ export default function Page() {
             <div key={g.id} className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 lg:flex lg:flex-col lg:rounded-[28px] lg:p-8 lg:desktop-card lg:transition-all lg:hover:-translate-y-0.5">
               <div className="flex items-start justify-between gap-2"><strong className="min-w-0 line-clamp-2 break-words leading-snug lg:text-xl">{g.name}</strong><RowMenu title={g.name} onDelete={() => del("goal", g.id, g.name)} /></div>
               <p className="mt-1 whitespace-nowrap text-sm" style={fit(`${fmt(g.saved)} de ${fmt(g.target)}`, 15)}>{fmt(g.saved)} de {fmt(g.target)}</p>
-              <div className="mt-2 h-3.5 overflow-hidden rounded-full bg-[var(--accent-soft)] lg:h-4 "><div className="h-full bg-[var(--teal)] lg:desktop-progress-fill" style={{ width: `${pct}%` }} /></div>
+              <div className="mt-2 h-3.5 overflow-hidden rounded-full bg-[var(--accent-soft)] lg:h-4 "><div className="mf-progress-fill h-full bg-[var(--teal)] lg:desktop-progress-fill" style={{ width: `${pct}%` }} /></div>
               <p className="mt-2 text-xs text-[var(--dim)]">Faltam {fmt(Math.max(0, g.target - g.saved))}{monthsLeft ? ` · guarde ${fmt(Math.max(0, g.target - g.saved) / monthsLeft)}/mês até ${monthLabel(g.deadlineMonth)}` : ""}</p>
               <div className="mt-3 flex gap-2 lg:mt-auto lg:pt-5"><button className="min-h-[44px] min-w-0 flex-1 whitespace-nowrap rounded-xl bg-[var(--accent)] px-2 py-2.5 text-sm font-semibold text-[var(--on-accent)] font-display lg:min-h-[52px] lg:rounded-2xl lg:text-[15px]" onClick={() => open("adjustGoal", { id: g.id, goalName: g.name, delta: "" })}>Guardar / retirar</button></div>
             </div>); })}
@@ -828,7 +870,7 @@ export default function Page() {
             <p className="mt-1 whitespace-nowrap text-[28px] font-extrabold text-[var(--teal)] font-display">{fmt(data.goals.reduce((s: number, g: Any) => s + g.saved, 0))}</p></div>
             <div className="mt-6">
               <div className="mb-2 flex items-center justify-between text-xs font-semibold uppercase tracking-[0.14em] text-[var(--dim)]"><span>Progresso geral</span><span className="text-[var(--teal)]">{data.goals.reduce((s: number, g: Any) => s + g.target, 0) ? Math.round(Math.min(100, (data.goals.reduce((s: number, g: Any) => s + g.saved, 0) / data.goals.reduce((s: number, g: Any) => s + g.target, 0)) * 100)) : 0}%</span></div>
-              <div className="h-3 overflow-hidden rounded-full bg-[var(--accent-soft)]"><div className="h-full bg-[var(--teal)] lg:desktop-progress-fill" style={{ width: `${data.goals.reduce((s: number, g: Any) => s + g.target, 0) ? Math.min(100, (data.goals.reduce((s: number, g: Any) => s + g.saved, 0) / data.goals.reduce((s: number, g: Any) => s + g.target, 0)) * 100) : 0}%` }} /></div>
+              <div className="h-3 overflow-hidden rounded-full bg-[var(--accent-soft)]"><div className="mf-progress-fill h-full bg-[var(--teal)] lg:desktop-progress-fill" style={{ width: `${data.goals.reduce((s: number, g: Any) => s + g.target, 0) ? Math.min(100, (data.goals.reduce((s: number, g: Any) => s + g.saved, 0) / data.goals.reduce((s: number, g: Any) => s + g.target, 0)) * 100) : 0}%` }} /></div>
               <p className="mt-3 text-sm text-[var(--dim)]">Objetivo total de {fmt(data.goals.reduce((s: number, g: Any) => s + g.target, 0))}</p>
             </div>
           </div>}
@@ -851,7 +893,7 @@ export default function Page() {
               <div className="min-w-0 overflow-hidden rounded-2xl bg-[var(--surface-2)] px-2 py-3 lg:rounded-3xl lg:px-6 lg:py-6 lg:desktop-stat"><div className="whitespace-nowrap text-[11px] text-[var(--dim)] lg:text-xs lg:uppercase lg:tracking-[0.14em]">Guardado</div><div className="mt-0.5 whitespace-nowrap font-bold text-[var(--teal)] font-display" style={fit(fmt(calc.investDone), 18)}>{fmt(calc.investDone)}</div></div>
             </div>
             <div className="mt-6 mb-2 hidden items-center justify-between text-xs font-semibold uppercase tracking-[0.14em] text-[var(--dim)] lg:flex"><span>Progresso do aporte do mês</span><span className="text-[var(--teal)]">{calc.investPlanned ? Math.round(Math.min(100, (calc.investDone / calc.investPlanned) * 100)) : 0}% guardado</span></div>
-            <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-[var(--accent-soft)] lg:mt-0 lg:h-3"><div className="h-full bg-[var(--teal)] lg:desktop-progress-fill" style={{ width: `${calc.investPlanned ? Math.min(100, (calc.investDone / calc.investPlanned) * 100) : 0}%` }} /></div>
+            <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-[var(--accent-soft)] lg:mt-0 lg:h-3"><div className="mf-progress-fill h-full bg-[var(--teal)] lg:desktop-progress-fill" style={{ width: `${calc.investPlanned ? Math.min(100, (calc.investDone / calc.investPlanned) * 100) : 0}%` }} /></div>
           </div>
           <div className="space-y-4 empty:hidden lg:grid lg:grid-cols-2 lg:items-stretch lg:gap-6 lg:space-y-0">
           {calc.investments.map((i: Any) => (
@@ -903,18 +945,19 @@ export default function Page() {
       <footer className="mt-auto pt-8 text-center text-[10px] leading-none text-[var(--dim)]/70 lg:hidden">Developer by Marcio Paranhos</footer>
 
       <nav aria-label="Seções do MyFinzy" className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border)] bg-[var(--surface)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-        <div className="mx-auto grid max-w-3xl grid-cols-7">
+        <div className="relative mx-auto grid max-w-3xl grid-cols-7">
+          <span aria-hidden="true" className="mf-tab-indicator pointer-events-none absolute inset-y-1 left-0 w-[calc(100%/7)]" style={{ transform: `translateX(${Math.max(0, tabs.findIndex(([k]) => k === tab)) * 100}%)`, opacity: tabs.some(([k]) => k === tab) ? 1 : 0 }}><span className="mx-1 block h-full rounded-2xl bg-[var(--accent-soft)]" /></span>
           {tabs.map(([key, label, Icon]) => (
-            <button key={key} onClick={() => setTab(key)} className={`relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-0.5 py-2 text-[10.5px] font-semibold font-display ${tab === key ? "font-bold text-[var(--accent)]" : "text-[var(--dim)]"}`}><span className="relative"><Icon size={21} />{key === "investir" && !premium && <IconCrown size={11} className="absolute -right-3 -top-1 text-[var(--accent)]" aria-label="Recurso Premium" />}</span>{label}</button>
+            <button key={key} onClick={() => setTab(key)} aria-current={tab === key ? "page" : undefined} className={`relative z-10 flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-0.5 py-2 text-[10.5px] font-semibold font-display ${tab === key ? "font-bold text-[var(--accent)]" : "text-[var(--dim)]"}`}><span className="relative"><Icon size={21} />{key === "investir" && !premium && <IconCrown size={11} className="absolute -right-3 -top-1 text-[var(--accent)]" aria-label="Recurso Premium" />}</span>{label}</button>
           ))}
         </div>
       </nav>
 
       {modal && (
-        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/55 p-4" onClick={() => { if (!modalBusy) setModal(null); }}>
-          <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-5 pt-5 lg:max-w-xl lg:rounded-[28px] lg:px-8 lg:pt-8 lg:desktop-modal pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl" onClick={e => e.stopPropagation()}>
+        <div className={`mf-modal-backdrop fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/55 p-4 ${modalClosing ? "mf-modal-closing" : ""}`} onClick={() => { if (!modalBusy) closeModal(); }}>
+          <div className="mf-modal-panel max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-5 pt-5 lg:max-w-xl lg:rounded-[28px] lg:px-8 lg:pt-8 lg:desktop-modal pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl" onClick={e => e.stopPropagation()}>
             <div className="mb-5 flex items-center justify-between gap-3">{(() => { const title = form.id && modal === "income" ? `Editar receita${form.name ? ` · ${form.name}` : ""}` : form.id && modal === "expense" ? `Editar gasto${form.name ? ` · ${form.name}` : ""}` : form.id && modal === "card" ? `Editar cartão${form.name ? ` · ${form.name}` : ""}` : ({ income: "Nova receita", card: "Novo cartão", bill: `Informar fatura${form.cardName ? ` · ${form.cardName}` : ""}`, installment: `Novo parcelamento${form.cardName ? ` · ${form.cardName}` : ""}`, expense: form.kind === "variable" ? "Novo gasto variável" : "Nova conta fixa", goal: "Nova meta", investment: "Novo investimento", adjustGoal: `Guardar / retirar${form.goalName ? ` · ${form.goalName}` : ""}`, adjustInvestment: `Aporte / resgate${form.investmentName ? ` · ${form.investmentName}` : ""}`, addExpense: `Adicionar valor${form.expenseName ? ` · ${form.expenseName}` : ""}` } as Any)[modal]; return <h2 className="min-w-0 overflow-hidden whitespace-nowrap font-bold font-display" style={fitLine(title, 18, 560, 12)}>{title}</h2>; })()}
-              <button aria-label="Fechar" disabled={modalBusy} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)] disabled:opacity-50" onClick={() => setModal(null)}><IconX size={19} /></button></div>
+              <button aria-label="Fechar" disabled={modalBusy} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)] disabled:opacity-50" onClick={closeModal}><IconX size={19} /></button></div>
             <form className="space-y-4" noValidate onSubmit={e => { e.preventDefault(); submitModal(); }}>
               {modal === "income" && <><div><label>Nome</label><input placeholder="Salário, renda extra…" {...F("name")} /></div><div><label>Valor (R$)</label><input type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 1.500,00" {...FM("amount")} /></div><div><label>Dia que cai</label><input type="text" inputMode="numeric" autoComplete="off" placeholder="Ex.: 5" {...F("day")} /></div><div><label>Repete todo mês?</label><Segmented value={form.recurring ?? "sim"} onChange={(v: string) => set("recurring", v)} options={[["sim", "Sim"], ["nao", "Não, só neste mês"]]} /></div></>}
               {modal === "card" && <>{(() => { const color = form.color || "#0f766e"; const fg = readableOn(color); return (
@@ -976,7 +1019,7 @@ export default function Page() {
               {(modal === "adjustGoal" || modal === "adjustInvestment") && <div><label>Valor (use negativo para retirar)</label><input type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 100,00 ou -50,00" {...FM("delta")} /></div>}
               <ModalError message={modalError} />
               <div className="grid grid-cols-[1fr_2fr] gap-2.5">
-                <button type="button" disabled={modalBusy} onClick={() => setModal(null)} className="min-h-[44px] min-w-0 whitespace-nowrap rounded-xl bg-[var(--surface-2)] px-2 py-2.5 text-sm font-semibold text-[var(--dim)] disabled:opacity-50 font-display">Cancelar</button>
+                <button type="button" disabled={modalBusy} onClick={closeModal} className="min-h-[44px] min-w-0 whitespace-nowrap rounded-xl bg-[var(--surface-2)] px-2 py-2.5 text-sm font-semibold text-[var(--dim)] disabled:opacity-50 font-display">Cancelar</button>
                 <button disabled={modalBusy} className="min-h-[44px] min-w-0 whitespace-nowrap rounded-xl bg-[var(--accent)] px-2 py-2.5 text-sm font-semibold text-[var(--on-accent)] disabled:opacity-60 font-display">{modalBusy ? "Salvando…" : modal === "addExpense" ? "Adicionar e somar" : "Salvar"}</button>
               </div>
             </form>
@@ -995,8 +1038,8 @@ export default function Page() {
       )}
 
       {confirmState && (
-        <div className="fixed inset-0 z-[70] grid place-items-center overflow-y-auto bg-black/55 p-4" onClick={() => setConfirmState(null)}>
-          <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" className="w-full max-w-sm rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-5 pt-6 text-center shadow-2xl lg:max-w-md lg:rounded-[28px] lg:px-8 lg:pt-8 pb-[max(1.25rem,env(safe-area-inset-bottom))]" onClick={e => e.stopPropagation()}>
+        <div className="mf-modal-backdrop fixed inset-0 z-[70] grid place-items-center overflow-y-auto bg-black/55 p-4" onClick={() => setConfirmState(null)}>
+          <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" className="mf-modal-panel w-full max-w-sm rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-5 pt-6 text-center shadow-2xl lg:max-w-md lg:rounded-[28px] lg:px-8 lg:pt-8 pb-[max(1.25rem,env(safe-area-inset-bottom))]" onClick={e => e.stopPropagation()}>
             <span className={`mx-auto grid h-14 w-14 place-items-center rounded-full ${confirmState.danger ? "bg-red-500/10 text-[var(--danger)]" : "bg-[var(--accent-soft)] text-[var(--accent)]"}`}><IconTrash size={24} /></span>
             <h2 id="confirm-title" className="mt-4 overflow-hidden whitespace-nowrap font-bold font-display" style={fitLine(confirmState.title, 18, 560, 13)}>{confirmState.title}</h2>
             <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">{confirmState.message}</p>
@@ -1272,7 +1315,7 @@ function Row({ title, sub, subDesktop, value, paid, danger, tone, onToggle, onAd
   </>;
   return <div className="flex items-center gap-2.5 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 lg:rounded-3xl lg:p-5 lg:overflow-visible lg:desktop-card lg:desktop-row lg:transition-all lg:hover:-translate-y-0.5 lg:hover:border-[var(--accent)]/50">
     {onToggle
-      ? <button aria-label={paid ? "Desmarcar pago" : "Marcar pago"} onClick={onToggle} className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 transition-colors lg:h-11 lg:w-11 ${paid ? "border-transparent bg-[var(--teal)] text-white" : "border-[var(--border)] bg-[var(--surface-2)] text-transparent"}`}><IconCheck size={17} stroke={3} /></button>
+      ? <button aria-label={paid ? "Desmarcar pago" : "Marcar pago"} aria-pressed={!!paid} onClick={onToggle} className={`mf-paid-toggle grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 lg:h-11 lg:w-11 ${paid ? "mf-paid-check border-transparent bg-[var(--teal)] text-white" : "border-[var(--border)] bg-[var(--surface-2)] text-transparent"}`}><IconCheck size={17} stroke={3} /></button>
       : <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--teal-soft)] lg:h-11 lg:w-11 lg:rounded-2xl lg:text-[17px] lg:desktop-row-avatar font-bold text-[var(--teal)] font-display">{String(title || "?").trim().charAt(0).toUpperCase()}</span>}
     {onEdit
       ? <button type="button" aria-label={`Editar ${title}`} title="Toque para editar" onClick={onEdit} className="min-w-0 flex-1 rounded-xl px-0.5 py-0.5 text-left active:bg-[var(--surface-2)] lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-3">{content}</button>

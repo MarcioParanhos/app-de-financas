@@ -189,3 +189,36 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
     box-shadow: 0 40px 90px -36px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.05);
   }
 }
+
+/* Transições do dia a dia: só movimento, sem mudar cor, card ou
+   layout. Curtas e leves para celular simples, e desligadas para
+   quem prefere menos movimento no aparelho. */
+@keyframes mf-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mf-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes mf-modal-in {
+  from { opacity: 0; transform: translateY(14px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes mf-modal-out {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(10px) scale(.99); }
+}
+@keyframes mf-check-pop {
+  0% { transform: scale(.4); opacity: 0; }
+  60% { transform: scale(1.18); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.mf-modal-backdrop { animation: mf-fade-in .18s ease both; }
+.mf-modal-panel { animation: mf-modal-in .22s cubic-bezier(.22,.9,.32,1) both; will-change: transform, opacity; }
+.mf-modal-closing { animation: mf-fade-out .16s ease both; }
+.mf-modal-closing .mf-modal-panel { animation: mf-modal-out .16s ease both; }
+.mf-progress-fill { transition: width .5s ease-out; }
+.mf-tab-indicator { transition: transform .24s cubic-bezier(.22,.9,.32,1), opacity .16s ease; will-change: transform; }
+.mf-paid-toggle { transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .12s ease; }
+.mf-paid-toggle:active { transform: scale(.92); }
+.mf-paid-check svg { animation: mf-check-pop .28s cubic-bezier(.22,.9,.32,1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .mf-modal-backdrop, .mf-modal-panel, .mf-modal-closing,
+  .mf-modal-closing .mf-modal-panel, .mf-paid-check svg { animation: none !important; }
+  .mf-tab-indicator, .mf-paid-toggle, .mf-progress-fill { transition: none !important; }
+}
