@@ -32,7 +32,7 @@ export function BalanceSkeleton() {
       <span className="sr-only">Carregando dados…</span>
 
       {/* Resumo do mês: sobra prevista, Entra / Sai / Você guarda e as barras */}
-      <div aria-hidden="true" className="rounded-[32px] p-5 sm:p-6 lg:col-span-7 lg:rounded-[36px] lg:p-9 xl:col-span-8" style={{ background: "linear-gradient(145deg, var(--hero-from), var(--hero-to))" }}>
+      <Card className="lg:col-span-7 lg:p-9 xl:col-span-8">
         <Bar className="h-3 w-36" />
         <Bar className="mt-3 h-10 w-52 max-w-full lg:h-12" />
         <div className="mt-4 grid grid-cols-3 gap-2">
@@ -54,7 +54,7 @@ export function BalanceSkeleton() {
           <Bar className="h-3 w-20" />
         </div>
         <Bar className="mt-2 h-3.5 w-full" />
-      </div>
+      </Card>
 
       {/* Faturas, Fixos e Variáveis */}
       <div className="grid grid-cols-3 gap-2 lg:col-span-5 lg:grid-cols-1 lg:grid-rows-3 lg:gap-3 xl:col-span-4">
