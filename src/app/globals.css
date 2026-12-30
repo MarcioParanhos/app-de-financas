@@ -217,8 +217,28 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .mf-paid-toggle { transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .12s ease; }
 .mf-paid-toggle:active { transform: scale(.92); }
 .mf-paid-check svg { animation: mf-check-pop .28s cubic-bezier(.22,.9,.32,1) both; }
+
+/* Menu inferior mobile: barra flutuante sólida, sem deixar o
+   conteúdo vazar por baixo, com pílula ativa da marca. */
+.mf-mobile-nav {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 40px -16px rgba(0, 0, 0, 0.55), 0 4px 14px -6px rgba(0, 0, 0, 0.35);
+}
+.mf-mobile-nav-pill {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 10px 20px -10px color-mix(in srgb, var(--accent) 80%, transparent);
+}
+@keyframes mf-sheet-in {
+  from { opacity: 0; transform: translateY(18px) scale(.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes mf-sheet-out {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(14px) scale(.99); }
+}
+.mf-sheet-panel { animation: mf-sheet-in .24s cubic-bezier(.22,.9,.32,1) both; will-change: transform, opacity; }
+.mf-modal-closing .mf-sheet-panel { animation: mf-sheet-out .16s ease both; }
 @media (prefers-reduced-motion: reduce) {
   .mf-modal-backdrop, .mf-modal-panel, .mf-modal-closing,
-  .mf-modal-closing .mf-modal-panel, .mf-paid-check svg { animation: none !important; }
+  .mf-modal-closing .mf-modal-panel, .mf-paid-check svg,
+  .mf-sheet-panel, .mf-modal-closing .mf-sheet-panel { animation: none !important; }
   .mf-tab-indicator, .mf-paid-toggle, .mf-progress-fill { transition: none !important; }
 }

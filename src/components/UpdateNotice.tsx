@@ -212,7 +212,7 @@ export default function UpdateNotice({
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-x-4 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-3 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-3 shadow-2xl sm:left-auto sm:right-6 sm:w-[380px] lg:bottom-6"
+      className="fixed inset-x-4 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-3 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-3 shadow-2xl sm:left-auto sm:right-6 sm:w-[380px] lg:bottom-6"
     >
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]">
         <IconRefresh

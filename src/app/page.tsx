@@ -14,7 +14,7 @@ import { checkMoneyInput, formatMoneyInput, parseMoneyInput } from "@/lib/money-
 import { LimitNote, PlanBadge, PremiumBadge, PremiumInviteModal, type PremiumInviteState } from "@/components/Premium";
 import { FREE_LIMITS, shouldShowEmailConfirmation, type PremiumFeature } from "@/lib/plan";
 import { NO_DOCUMENTS_OR_BANK_DATA_SHORT } from "@/lib/legal";
-import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown, IconFileTypePdf, IconAlertTriangle, IconChevronLeft, IconChevronRight, IconPencil, IconDots, IconSettings, IconMail, IconLock, IconEye, IconEyeOff, IconArrowRight, IconShieldCheck, IconShoppingCart, IconRefresh, IconLink, IconUnlink, IconUsers, IconUser, IconShieldCheck as IconAdmin, IconFileExport, IconFileText, IconCrown, IconConfetti, IconBulb, IconShoppingBag } from "@tabler/icons-react";
+import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown, IconFileTypePdf, IconAlertTriangle, IconChevronLeft, IconChevronRight, IconPencil, IconDots, IconSettings, IconMail, IconLock, IconEye, IconEyeOff, IconArrowRight, IconShieldCheck, IconShoppingCart, IconRefresh, IconLink, IconUnlink, IconUsers, IconUser, IconShieldCheck as IconAdmin, IconFileExport, IconFileText, IconCrown, IconConfetti, IconBulb, IconShoppingBag, IconLayoutGrid } from "@tabler/icons-react";
 
 type Any = any;
 // Reserva enquanto os dados carregam. A lista de verdade vem do banco,
@@ -150,6 +150,24 @@ export default function Page() {
   const [resendMsg, setResendMsg] = useState("");
   const [resendError, setResendError] = useState(false);
   const [simulator, setSimulator] = useState<Any>(null);
+  // Folha "Mais" do menu inferior mobile: guarda Receitas, Investir
+  // e Espaços para a barra caber com cinco destinos folgados.
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [moreClosing, setMoreClosing] = useState(false);
+  const moreClosingRef = useRef(false);
+  const closeMore = useCallback(() => {
+    if (moreClosingRef.current) return;
+    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setMoreOpen(false); return; }
+    moreClosingRef.current = true;
+    setMoreClosing(true);
+    window.setTimeout(() => { moreClosingRef.current = false; setMoreClosing(false); setMoreOpen(false); }, 160);
+  }, []);
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeMore(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [moreOpen, closeMore]);
 
   useEffect(() => {
     const saved = localStorage.getItem("financas-theme");
@@ -397,6 +415,17 @@ export default function Page() {
     ["balanco", "Balanço", IconChartBar], ["contas", "Contas", IconListCheck], ["cartoes", "Cartões", IconCreditCard],
     ["metas", "Metas", IconTarget], ["investir", "Investir", IconTrendingUp], ["receitas", "Receitas", IconWallet], ["espacos", "Espaços", IconUsers],
   ] as const;
+  // Menu inferior mobile: cinco destinos na barra e o restante na
+  // folha "Mais". Quem está em Receitas, Investir ou Espaços vê o
+  // Mais ativo, para nunca perder onde está.
+  const mobileTabs = tabs.slice(0, 4);
+  const moreTabs = [
+    ["receitas", "Receitas", "Salário e rendas que entram no mês.", IconWallet],
+    ["investir", "Investir", "Aportes e saldo das suas reservas.", IconTrendingUp],
+    ["espacos", "Espaços", "Planejamento em grupo, separado do seu.", IconUsers],
+  ] as const;
+  const moreActive = moreTabs.some(([k]) => k === tab);
+  const mobileActiveIndex = moreActive ? 4 : mobileTabs.findIndex(([k]) => k === tab);
   const F = (k: string) => ({ value: form[k] ?? "", onChange: (e: Any) => { setModalError(""); setForm({ ...form, [k]: e.target.value }); } });
   // Campo de dinheiro: aceita digitar 1.500,00 e mostra o valor já
   // salvo formatado ao editar. Sem type number, para o navegador
@@ -500,7 +529,7 @@ export default function Page() {
   };
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-4 pb-32 pt-5 sm:px-6 lg:mx-0 lg:ml-[264px] lg:w-[calc(100%-264px)] lg:max-w-none lg:px-10 lg:pb-12 lg:pt-9 lg:desktop-shell 2xl:px-14 min-[1750px]:px-24">
+    <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-4 pb-[calc(8.75rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 lg:mx-0 lg:ml-[264px] lg:w-[calc(100%-264px)] lg:max-w-none lg:px-10 lg:pb-12 lg:pt-9 lg:desktop-shell 2xl:px-14 min-[1750px]:px-24">
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[264px] flex-col bg-[var(--surface)] px-5 py-7 lg:flex lg:desktop-sidebar">
         <div className="flex min-w-0 items-center gap-2.5 px-1 lg:desktop-brand"><Logo size={42} /><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-x-1.5 gap-y-1"><span className="whitespace-nowrap text-lg font-bold leading-tight font-display">MyFinzy</span><PlanBadge premium={premium} trial={!!user.trial} trialDays={user.trialDaysLeft || 0} /></div><div className="overflow-hidden whitespace-nowrap text-xs leading-snug text-[var(--dim)]" style={fitLine(user.name || user.email, 12, 300, 9.5)} title={user.email}>{user.name || user.email}</div></div></div>
         <p className="mt-8 px-4 text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--dim)]/80 lg:desktop-nav-label">Menu principal</p>
@@ -944,14 +973,44 @@ export default function Page() {
 
       <footer className="mt-auto pt-8 text-center text-[10px] leading-none text-[var(--dim)]/70 lg:hidden">Developer by Marcio Paranhos</footer>
 
-      <nav aria-label="Seções do MyFinzy" className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border)] bg-[var(--surface)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-        <div className="relative mx-auto grid max-w-3xl grid-cols-7">
-          <span aria-hidden="true" className="mf-tab-indicator pointer-events-none absolute inset-y-1 left-0 w-[calc(100%/7)]" style={{ transform: `translateX(${Math.max(0, tabs.findIndex(([k]) => k === tab)) * 100}%)`, opacity: tabs.some(([k]) => k === tab) ? 1 : 0 }}><span className="mx-1 block h-full rounded-2xl bg-[var(--accent-soft)]" /></span>
-          {tabs.map(([key, label, Icon]) => (
-            <button key={key} onClick={() => setTab(key)} aria-current={tab === key ? "page" : undefined} className={`relative z-10 flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-0.5 py-2 text-[10.5px] font-semibold font-display ${tab === key ? "font-bold text-[var(--accent)]" : "text-[var(--dim)]"}`}><span className="relative"><Icon size={21} />{key === "investir" && !premium && <IconCrown size={11} className="absolute -right-3 -top-1 text-[var(--accent)]" aria-label="Recurso Premium" />}</span>{label}</button>
+      <nav aria-label="Seções do MyFinzy" className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 lg:hidden">
+        <div className="mf-mobile-nav relative mx-auto grid max-w-md grid-cols-5 rounded-[26px] border border-[var(--border)] bg-[var(--surface)] p-1.5">
+          <span aria-hidden="true" className="mf-tab-indicator pointer-events-none absolute bottom-1.5 left-1.5 top-1.5 w-[calc((100%-12px)/5)]" style={{ transform: `translateX(${Math.max(0, mobileActiveIndex) * 100}%)`, opacity: mobileActiveIndex >= 0 ? 1 : 0 }}><span className="mf-mobile-nav-pill block h-full rounded-[20px] bg-[var(--accent)]" /></span>
+          {mobileTabs.map(([key, label, Icon]) => (
+            <button key={key} onClick={() => setTab(key)} aria-current={tab === key ? "page" : undefined} className={`relative z-10 flex min-h-[58px] flex-col items-center justify-center gap-1 whitespace-nowrap rounded-[20px] px-1 py-2 text-[11px] leading-none font-display ${tab === key ? "font-bold text-[var(--on-accent)]" : "font-semibold text-[var(--dim)]"}`}><Icon size={22} stroke={tab === key ? 2.4 : 2} />{label}</button>
           ))}
+          <button type="button" onClick={() => { setMoreClosing(false); moreClosingRef.current = false; setMoreOpen(true); }} aria-haspopup="dialog" aria-expanded={moreOpen} aria-current={moreActive ? "page" : undefined} className={`relative z-10 flex min-h-[58px] flex-col items-center justify-center gap-1 whitespace-nowrap rounded-[20px] px-1 py-2 text-[11px] leading-none font-display ${moreActive ? "font-bold text-[var(--on-accent)]" : "font-semibold text-[var(--dim)]"}`}><IconLayoutGrid size={22} stroke={moreActive ? 2.4 : 2} />Mais</button>
         </div>
       </nav>
+
+      {moreOpen && (
+        <div className={`mf-modal-backdrop fixed inset-0 z-[60] bg-black/55 lg:hidden ${moreClosing ? "mf-modal-closing" : ""}`} onClick={closeMore}>
+          <div role="dialog" aria-modal="true" aria-label="Mais áreas do MyFinzy" className="mf-sheet-panel absolute inset-x-3 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] mx-auto max-w-md rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-3 shadow-2xl" onClick={e => e.stopPropagation()}>
+            <span aria-hidden="true" className="mx-auto mb-2 block h-1 w-10 rounded-full bg-[var(--border)]" />
+            <div className="flex items-center justify-between gap-3 px-1.5 pb-2">
+              <h2 className="text-[15px] font-extrabold leading-tight font-display">Mais áreas</h2>
+              <button type="button" aria-label="Fechar Mais áreas" onClick={closeMore} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)]"><IconX size={17} /></button>
+            </div>
+            <div className="space-y-2">
+              {moreTabs.map(([key, label, desc, Icon]) => {
+                const active = tab === key;
+                return (
+                  <button key={key} type="button" aria-current={active ? "page" : undefined} onClick={() => { setTab(key); closeMore(); }} className={`flex min-h-[72px] w-full items-center gap-3.5 rounded-3xl p-3.5 text-left ${active ? "bg-[var(--accent-soft)] ring-1 ring-[var(--accent)]/30" : "bg-[var(--surface-2)]/60"}`}>
+                    <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${active ? "bg-[var(--accent)] text-[var(--on-accent)]" : "border border-[var(--border)] bg-[var(--surface)] text-[var(--accent)]"}`}><Icon size={23} stroke={2.1} /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-1.5 text-[15px] font-bold leading-tight font-display">{label}{key === "investir" && !premium && <IconCrown size={14} className="shrink-0 text-[var(--accent)]" aria-label="Recurso Premium" />}</span>
+                      <span className="mt-0.5 block text-[13px] leading-snug text-[var(--dim)]">{desc}</span>
+                    </span>
+                    {active
+                      ? <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[var(--accent)] text-[var(--on-accent)]"><IconCheck size={15} stroke={3} /></span>
+                      : <IconChevronRight size={18} className="shrink-0 text-[var(--dim)]" />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       {modal && (
         <div className={`mf-modal-backdrop fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/55 p-4 ${modalClosing ? "mf-modal-closing" : ""}`} onClick={() => { if (!modalBusy) closeModal(); }}>

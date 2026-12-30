@@ -1461,6 +1461,12 @@ Publicado na noite de 29/12/2026, depois de prévia em vídeo e aprovação do M
 
 O que se move: a janelinha de lançamento abre subindo suave e fecha com saída curta, inclusive ao salvar, cancelar, tocar fora e apertar Esc; o indicador da barra inferior do celular e o das abas Fixas e Variáveis desliza para a aba escolhida em vez de pular; a sobra prevista conta do valor anterior ao novo em menos de meio segundo quando um lançamento muda o mês, mesmo trocando de aba e voltando; o check de conta paga entra com um pop curto e as barras de progresso deslizam até a nova largura. Tudo em CSS e código próprios em `src/app/globals.css` e `src/app/page.tsx`, curto e leve para celular simples, sem atrasar toque, sem segurar o salvamento, sem duplicar ação e com o erro continuando dentro da janelinha. Quem prefere menos movimento no aparelho não vê animação nenhuma e o valor final aparece direto. O leitor de tela ouve só o valor final da sobra.
 
+### 21.13 Menu inferior mobile redesenhado
+
+Publicado na noite de 29/12/2026, depois da aprovação da prévia pelo Marcio, a partir do print real dele, que achou o menu inferior feio, pouco profissional e genérico: sete abas apertadas e a barra translúcida deixando o botão laranja "Posso comprar isso?" vazar por baixo, lavando ícones e textos.
+
+O desenho novo: barra flutuante destacada das bordas, superfície sólida nas cores do tema, borda fina e sombra discreta, com respiro para a área segura do Android e do iPhone. Cinco destinos na barra, Balanço, Contas, Cartões, Metas e Mais, com área de toque maior e rótulo em uma linha. O item ativo ganha a pílula laranja do MyFinzy, que desliza com a transição já publicada, e os inativos ficam em cinza com contraste de verdade. O Mais abre uma folha inferior com Receitas, Investir e Espaços, cada um com ícone Tabler, nome, descrição curta e área de toque grande, marcando com check onde a pessoa está. Fecha tocando fora, no X ou no Esc, e quem está numa dessas telas vê o Mais ativo na barra. O conteúdo ganhou respiro embaixo para nada ficar escondido atrás da barra, e o aviso de nova versão continua acima dela. Desktop intocado, claro e escuro com o mesmo acabamento, sem biblioteca nova e sem mudar cor ou layout do resto do app.
+
 ## 22. Limites conhecidos
 
 | Limite | Impacto prático | Caminho de solução |
