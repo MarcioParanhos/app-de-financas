@@ -1451,6 +1451,10 @@ A decisão atual é manter Vercel e Neon nos planos gratuitos enquanto o app é 
 
 Publicado em 29/12/2026, depois de prévia e aprovação do Marcio. A abertura do app e o carregamento dos dados do Balanço não mostram mais só o texto "Carregando..." ou "Carregando dados...". No lugar, aparece o desenho da tela com formas pulsando no lugar do resumo do mês, dos blocos Entra, Sai e Você guarda, das barras, de Faturas, Fixos e Variáveis, do botão Posso comprar isso? e das linhas de contas. É a regra da tela esqueleto do Reels "9 regras pro app parecer rápido", do @zeusporai: a espera continua a mesma, mas a pessoa já vê onde cada coisa vai ficar e nada pula de lugar quando os números chegam. Componente em `src/components/BalanceSkeleton.tsx`, usado em `src/app/page.tsx` na abertura e enquanto os dados do mês carregam. Mobile e desktop, tema claro e escuro pelas variáveis de cor do app, pulsação desligada para quem pediu menos movimento no aparelho e texto de carregamento mantido para leitor de tela. Sem migration e sem nenhum valor inventado na tela.
 
+### 21.11 Visual calmo no Balanço, inspirado no LifeOS
+
+Publicado em 29/12/2026 após prévia e aprovação do Marcio. A referência foi o conceito LifeOS do @spydevcode, adaptada sem copiar o app: fundo creme com toque verde, card principal do Balanço em verde profundo com a sobra prevista em branco e barra de progresso laranja, blocos Entra, Sai e Você guarda em pastel verde, laranja e roxo, cards Faturas, Fixos e Variáveis em pastel azul, laranja e verde, cantos mais redondos e sombras suaves. O laranja do MyFinzy continua como assinatura no botão Posso comprar isso? e nos destaques. Tema escuro usa os mesmos pastéis em versão profunda, mantendo contraste. A tela esqueleto do carregamento acompanha o card verde. Sem migration e sem mudança de regra, cálculo ou navegação nesta etapa. Ponto de retorno: commit 251ae0f654eaf019fb91e0eb0905c780cb31d4e2, versão publicada antes desta mudança visual, para rollback se o Marcio não gostar depois de testar.
+
 ## 22. Limites conhecidos
 
 | Limite | Impacto prático | Caminho de solução |

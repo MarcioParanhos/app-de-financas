@@ -1,8 +1,8 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-:root { --bg:#eceae4; --surface:#f7f5f0; --surface-2:#e3e0d8; --text:#1b1d21; --dim:#6d6a61; --border:#d8d4c9; --accent:#e85d04; --accent-soft:#fdeadd; --on-accent:#ffffff; --teal:#0d9488; --teal-soft:#d7f0ec; --danger:#dc2626; }
-.dark { --bg:#101215; --surface:#1a1d22; --surface-2:#23262d; --text:#f4f1ea; --dim:#9aa0ab; --border:#2e323b; --accent:#ff7a1a; --accent-soft:#3a2413; --on-accent:#1a1206; --teal:#2dd4bf; --teal-soft:#0c2b28; --danger:#f87171; }
+:root { --bg:#f4f1e8; --surface:#fbf9f3; --surface-2:#e9e4d8; --text:#1b2a23; --dim:#68766d; --border:#ddd8ca; --accent:#e85d04; --accent-soft:#fdeadd; --on-accent:#ffffff; --teal:#0d9488; --teal-soft:#d7f0ec; --danger:#dc2626; --hero-from:#14532d; --hero-to:#1d7a52; --pastel-green:#cfe8d8; --pastel-orange:#ffe0b3; --pastel-blue:#cfdff2; --pastel-purple:#ddd2f5; --pastel-text:#17352b; }
+.dark { --bg:#0e1512; --surface:#18211c; --surface-2:#222e27; --text:#f4f1ea; --dim:#a7b3aa; --border:#2c3a32; --accent:#ff7a1a; --accent-soft:#3a2413; --on-accent:#1a1206; --teal:#2dd4bf; --teal-soft:#0c2b28; --danger:#f87171; --hero-from:#0f3d24; --hero-to:#176344; --pastel-green:#1d4430; --pastel-orange:#543a1c; --pastel-blue:#243d5c; --pastel-purple:#3a2f5c; --pastel-text:#f4f1ea; }
 * { -webkit-tap-highlight-color: transparent; }
 body { background:var(--bg); color:var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .font-display { font-family: var(--font-sora), system-ui, sans-serif; }
