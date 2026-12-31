@@ -27,7 +27,7 @@ import {
 
 export const metadata: Metadata = {
   title: "Planos do MyFinzy",
-  description: `Comece grátis com Balanço, contas, cartões e alertas. No Premium, o app de mercado conectado, metas e espaços ilimitados, investimentos, PDF completo e histórico de gastos por ${PREMIUM_PRICE_MONTHLY_LABEL}/mês ou ${PREMIUM_PRICE_YEARLY_LABEL}/ano.`,
+  description: `Comece grátis com Balanço, contas, cartões, alertas, Saúde financeira, Posso comprar isso?, gastos por emoção e Modo discreto. No Premium, o app de mercado conectado, metas e espaços ilimitados, investimentos, PDF completo e histórico de gastos por ${PREMIUM_PRICE_MONTHLY_LABEL}/mês ou ${PREMIUM_PRICE_YEARLY_LABEL}/ano.`,
 };
 
 const APP_URL = "https://app.myfinzy.com.br";
@@ -57,6 +57,10 @@ const FREE_FEATURES = [
   "Cartões, faturas e parcelamentos",
   "Alertas de vencimento",
   "Onde você mais gasta",
+  "Saúde financeira do mês",
+  "Posso comprar isso?",
+  "Como você gastou no mês",
+  "Modo discreto",
   "1 meta de economia",
   "1 espaço compartilhado",
 ];
@@ -79,6 +83,10 @@ const COMPARISON: { feature: string; free: boolean | string; premium: boolean | 
   { feature: "Cartões, faturas e parcelamentos", free: true, premium: true },
   { feature: "Alertas de vencimento", free: true, premium: true },
   { feature: "Onde você mais gasta", free: true, premium: true },
+  { feature: "Saúde financeira do mês, com o porquê da nota", free: true, premium: true },
+  { feature: "Posso comprar isso? com seus dados reais", free: true, premium: true },
+  { feature: "Como foi a compra, com padrão do mês", free: true, premium: true },
+  { feature: "Modo discreto para ocultar valores", free: true, premium: true },
   { feature: "Metas de economia", free: "1 meta", premium: "Ilimitadas" },
   { feature: "Espaços compartilhados", free: "1 espaço", premium: "Ilimitados" },
   { feature: "App de mercado conectado", free: false, premium: true },
@@ -113,11 +121,11 @@ const PREMIUM_HIGHLIGHTS = [
 const FAQS = [
   {
     q: "Posso começar sem pagar nada?",
-    a: "Pode. O plano Grátis já traz Balanço, receitas, contas fixas e variáveis manuais, cartões, alertas de vencimento, Onde você mais gasta, 1 meta e 1 espaço compartilhado. Você só assina o Premium se quiser os recursos extras.",
+    a: "Pode. O plano Grátis já traz Balanço, receitas, contas fixas e variáveis manuais, cartões, alertas de vencimento, Onde você mais gasta, Saúde financeira do mês com o porquê da nota, Posso comprar isso? com seus dados reais, marcação de como foi a compra com leitura do mês, Modo discreto, 1 meta e 1 espaço compartilhado. Você só assina o Premium se quiser os recursos extras.",
   },
   {
     q: "Como funcionam os 7 dias grátis do Premium?",
-    a: `Você testa o Premium por 7 dias sem informar cartão. Se gostar, escolhe o plano mensal de ${PREMIUM_PRICE_MONTHLY_LABEL} ou o anual de ${PREMIUM_PRICE_YEARLY_LABEL} para continuar.`,
+    a: `Você testa o Premium inteiro por 7 dias sem informar cartão, incluindo o app de mercado conectado. Se gostar, confirma seu e-mail e escolhe o plano mensal de ${PREMIUM_PRICE_MONTHLY_LABEL} ou o anual de ${PREMIUM_PRICE_YEARLY_LABEL} para continuar.`,
   },
   {
     q: "Como pago o Premium?",
@@ -129,7 +137,7 @@ const FAQS = [
   },
   {
     q: "E se o Premium acabar?",
-    a: "Nada do que você cadastrou é apagado ou escondido. Você volta para o plano Grátis e continua usando o MyFinzy normalmente; o app de mercado só pausa a sincronização automática e o valor do mercado pode ser lançado manualmente.",
+    a: "Nada do que você cadastrou é apagado. Você volta para o plano Grátis e continua usando o MyFinzy normalmente. O acesso ao app de mercado fecha e a sincronização automática pausa, mas sua lista não é apagada: ela volta ao assinar de novo. Enquanto isso, o valor do mercado pode ser lançado manualmente.",
   },
   {
     q: "Preciso conectar minha conta do banco?",
@@ -294,8 +302,9 @@ export default function PlanosPage() {
               </span>
             </h1>
             <p className="pl-rise pl-rise-2 pl-pretty mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-[#c9cdd6]">
-              O plano Grátis já organiza o seu mês. O Premium conecta o app de mercado, libera metas e
-              espaços sem limite e mostra a evolução dos seus gastos, por menos do que um lanche no mês.
+              O plano Grátis já organiza o seu mês, com Saúde financeira, Posso comprar isso? e leitura
+              de como você gastou. O Premium conecta o app de mercado, libera metas e espaços sem limite
+              e mostra a evolução dos seus gastos, por menos do que um lanche no mês.
             </p>
             <ul className="pl-rise pl-rise-3 mt-8 flex flex-col items-center gap-x-7 gap-y-2.5 text-sm font-medium text-[#c9cdd6] sm:flex-row sm:flex-wrap sm:justify-center">
               {["Sem conectar no banco", "Sem CPF nem documentos", "Cancele quando quiser"].map((item) => (

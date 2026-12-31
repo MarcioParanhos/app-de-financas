@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import BackToTop from "@/components/BackToTop";
 import MobileMenu from "@/components/MobileMenu";
 import LandingPurchaseDemo from "@/components/LandingPurchaseDemo";
+import LandingAppShowcase from "@/components/LandingAppShowcase";
 import {
   IconArrowRight,
   IconBellRinging,
@@ -9,6 +10,9 @@ import {
   IconCheck,
   IconChevronDown,
   IconCreditCard,
+  IconCrown,
+  IconEyeOff,
+  IconHeart,
   IconDeviceDesktop,
   IconDeviceLaptop,
   IconDeviceMobile,
@@ -30,7 +34,7 @@ import {
 export const metadata: Metadata = {
   title: "MyFinzy: suas finanças do mês, sem complicação",
   description:
-    "Contas fixas e variáveis, cartões, metas e investimentos. Antes de parcelar, pergunte ao MyFinzy: posso comprar isso? Ele mostra se cabe, qual mês aperta e se vale esperar.",
+    "Contas fixas e variáveis, cartões, metas e investimentos, com saúde financeira de 0 a 100 e leitura de como você gastou. Antes de parcelar, pergunte ao MyFinzy: posso comprar isso?",
 };
 
 const APP_URL = "https://app.myfinzy.com.br";
@@ -54,116 +58,8 @@ function Logo({ size = 40 }: { size?: number }) {
   );
 }
 
-// Prints reais do celular (conta de teste), em public/landing/.
-const MOBILE_SHOTS = [
-  {
-    src: "/landing/mobile-balanco.svg",
-    title: "Balanço",
-    caption: "A sobra do mês, onde você mais gasta e os próximos vencimentos.",
-    alt: "Tela de Balanço do MyFinzy no celular, com a sobra prevista do mês",
-  },
-  {
-    src: "/landing/mobile-contas.svg",
-    title: "Fixas e variáveis",
-    caption: "Contas do mês numa aba, gastos do dia a dia na outra, tudo no Balanço.",
-    alt: "Tela de Contas do MyFinzy no celular, com as abas Fixas e Variáveis",
-  },
-  {
-    src: "/landing/mobile-cartoes.svg",
-    title: "Cartões",
-    caption: "Visual de cartão de verdade, editável: nome, banco, cor e limite.",
-    alt: "Tela de Cartões do MyFinzy no celular, com a fatura do mês",
-  },
-  {
-    src: "/landing/mobile-investir.svg",
-    title: "Investir",
-    caption: "Caixinha e cofrinho com aporte do mês já descontado da sobra.",
-    alt: "Tela de Investir do MyFinzy no celular, com previsto e guardado no mês",
-  },
-  {
-    src: "/landing/mobile-receitas.svg",
-    title: "Receitas",
-    caption: "Salário e rendas extras somados num relance.",
-    alt: "Tela de Receitas do MyFinzy no celular, com o total do mês",
-  },
-];
 
-// Prints reais do app de mercado e do MyFinzy conectados (conta de teste),
-// em public/landing/. O último é a prova do fluxo: o total já nos variáveis.
-const MARKET_SHOTS = [
-  {
-    src: "/landing/mercado-lista.svg",
-    title: "Monte sua lista",
-    caption: "Itens, quantidades e preços, com o total estimado sempre visível.",
-    alt: "Tela do app de mercado com a lista de compras e o total estimado",
-  },
-  {
-    src: "/landing/mercado-editar.svg",
-    title: "Preço de cada item",
-    caption: "Informe o preço digitando ou pela foto da etiqueta da prateleira.",
-    alt: "Tela de editar item do app de mercado, com quantidade e preço unitário",
-  },
-  {
-    src: "/landing/mercado-conectar.svg",
-    title: "Conecte ao MyFinzy",
-    caption: "Gere um código no menu da lista e cole no MyFinzy, uma única vez.",
-    alt: "Menu do app de mercado com a opção Conectar ao MyFinzy",
-  },
-  {
-    src: "/landing/mercado-conectado.svg",
-    title: "Apps conectados",
-    caption: "O total aparece nos gastos variáveis do MyFinzy, atualizado sozinho.",
-    alt: "Tela de Contas do MyFinzy com o app de mercado conectado e o lançamento Mercado automático nos gastos variáveis",
-  },
-];
-
-// Prints reais dos Espaços Compartilhados (conta de teste), em public/landing/.
-const SPACE_SHOTS = [
-  {
-    src: "/landing/espacos-meus.svg",
-    title: "Meus espaços",
-    caption: "Um espaço para cada planejamento: casamento, viagem, reforma ou festa.",
-    alt: "Tela Meus espaços do MyFinzy, com o espaço Nosso Casamento e o valor guardado",
-  },
-  {
-    src: "/landing/espacos-resumo.svg",
-    title: "Resumo do espaço",
-    caption: "Pretendido, guardado e falta, com progresso e data alvo do grupo.",
-    alt: "Resumo do espaço Nosso Casamento, com pretendido, guardado, falta e itens em destaque",
-  },
-  {
-    src: "/landing/espacos-itens.svg",
-    title: "Itens e orçamentos",
-    caption: "Compare orçamentos, escolha o melhor e registre pagamentos parciais.",
-    alt: "Itens do planejamento do espaço, com orçamento escolhido e pagamentos",
-  },
-  {
-    src: "/landing/espacos-poupanca.svg",
-    title: "Poupança do grupo",
-    caption: "Cada pessoa registra o que guardou e todos veem o total juntado.",
-    alt: "Poupança do espaço, com o valor guardado e o histórico de aportes",
-  },
-  {
-    src: "/landing/espacos-tarefas.svg",
-    title: "Tarefas",
-    caption: "Quem ficou de fazer o quê, com responsável e prazo.",
-    alt: "Tarefas do espaço, com responsável definido",
-  },
-  {
-    src: "/landing/espacos-convite.svg",
-    title: "Convite por código",
-    caption: "Compartilhe o código e só quem participa vê os itens daquele espaço.",
-    alt: "Participantes e convite do espaço, com código de convite oculto",
-  },
-  {
-    src: "/landing/espacos-entrar.svg",
-    title: "Entrar com código",
-    caption: "Recebeu um convite? Cole o código e entre no espaço na hora.",
-    alt: "Tela de entrar num espaço informando o código de convite",
-  },
-];
-
-// Print do celular dentro de uma moldura contida, sem estourar a coluna.
+// Print real do celular dentro de uma moldura contida, sem estourar a coluna.
 function PhoneShot({
   src,
   alt,
@@ -181,7 +77,7 @@ function PhoneShot({
     <figure className={`w-full ${className}`}>
       <div className="overflow-hidden rounded-[1.9rem] bg-gradient-to-br from-[#ff7a1a]/80 via-white/20 to-[#2dd4bf]/80 p-[2px] shadow-[0_30px_60px_-22px_rgba(232,93,4,0.45),0_18px_40px_-24px_rgba(13,148,136,0.55)] transition duration-300 hover:-translate-y-1.5">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={src} alt={alt} width={520} height={1033} className="block h-auto w-full rounded-[1.6rem]" loading="lazy" />
+        <img src={src} alt={alt} width={640} height={1279} className="block h-auto w-full rounded-[1.6rem]" loading="lazy" />
       </div>
       {caption ? (
         <figcaption className="mt-4 text-center">
@@ -193,91 +89,6 @@ function PhoneShot({
           </span>
         </figcaption>
       ) : null}
-    </figure>
-  );
-}
-
-// Telas reais da versão desktop (conta de teste), em public/landing/.
-const DESKTOP_SHOTS = [
-  {
-    src: "/landing/desktop-contas.svg",
-    title: "Contas fixas",
-    caption: "Total, pago e falta do mês, com o progresso de pagamentos.",
-    alt: "Tela de Contas do MyFinzy no computador, na aba Fixas, com total, pago, falta e progresso de pagamentos",
-  },
-  {
-    src: "/landing/desktop-contas-variaveis.svg",
-    title: "Gastos variáveis",
-    caption: "O dia a dia separado das fixas, com o Mercado Conectado entrando sozinho.",
-    alt: "Tela de Contas do MyFinzy no computador, na aba Variáveis, com o Mercado Conectado",
-  },
-  {
-    src: "/landing/desktop-cartoes.svg",
-    title: "Cartões",
-    caption: "Cartões com visual novo e edição de nome, banco, cor, limite e datas.",
-    alt: "Tela de Cartões do MyFinzy no computador, com a fatura do mês em destaque",
-  },
-  {
-    src: "/landing/desktop-metas.svg",
-    title: "Metas",
-    caption: "Objetivo, quanto já guardou e o progresso geral num relance.",
-    alt: "Tela de Metas do MyFinzy no computador, com o progresso da meta e o resumo das metas",
-  },
-  {
-    src: "/landing/desktop-investir.svg",
-    title: "Investir",
-    caption: "Previsto e guardado no mês, com o saldo das suas reservas.",
-    alt: "Tela de Investir do MyFinzy no computador, com previsto, guardado e resumo das reservas",
-  },
-  {
-    src: "/landing/desktop-receitas.svg",
-    title: "Receitas",
-    caption: "Salário e rendas extras que entram no mês, somados num relance.",
-    alt: "Tela de Receitas do MyFinzy no computador, com o total do mês",
-  },
-  {
-    src: "/landing/desktop-configuracoes.svg",
-    title: "Configurações",
-    caption: "Troque e-mail e senha e gerencie a conexão com o app de mercado.",
-    alt: "Janela de Configurações do MyFinzy, com troca de e-mail e senha e o app de mercado conectado",
-  },
-];
-
-// Print do desktop dentro de uma moldura de janela do navegador.
-function DesktopShot({
-  src,
-  title,
-  caption,
-  alt,
-  className = "",
-}: {
-  src: string;
-  title: string;
-  caption: string;
-  alt: string;
-  className?: string;
-}) {
-  return (
-    <figure className={`group ${className}`}>
-      <div className="overflow-hidden rounded-[1.4rem] border border-white/10 bg-[#171a20] shadow-[0_35px_70px_-30px_rgba(0,0,0,0.75)] transition duration-300 group-hover:-translate-y-1.5">
-        <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3">
-          <span className="flex gap-1.5" aria-hidden="true">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
-            <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
-            <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
-          </span>
-          <span className="mx-auto flex items-center gap-1.5 rounded-full bg-white/5 px-4 py-1 text-xs font-semibold text-[#9aa0ab]">
-            <IconLock size={12} /> app.myfinzy.com.br
-          </span>
-          <span className="w-10" aria-hidden="true" />
-        </div>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={src} alt={alt} loading="lazy" className="block w-full" />
-      </div>
-      <figcaption className="mt-5 text-center">
-        <span className="font-display block text-base font-bold text-[#f4f1ea]">{title}</span>
-        <span className="mx-auto mt-1 block max-w-md text-sm leading-relaxed text-[#9aa0ab]">{caption}</span>
-      </figcaption>
     </figure>
   );
 }
@@ -300,11 +111,26 @@ const PAINS = [
   },
 ];
 
-const FEATURES = [
+const FEATURES: { icon: typeof IconHeart; title: string; text: string; premium?: string }[] = [
+  {
+    icon: IconHeart,
+    title: "Saúde financeira",
+    text: "Uma nota de 0 a 100 para o mês, com o porquê de cada ponto: comprometimento da renda, economia, controle de gastos, dívidas e regularidade.",
+  },
+  {
+    icon: IconHeart,
+    title: "Como você gastou",
+    text: "Marque se a compra foi necessidade, impulso, ansiedade, recompensa ou planejada e veja o padrão nascer mês a mês, só para você.",
+  },
   {
     icon: IconShoppingBag,
     title: "Posso comprar isso?",
     text: "Antes de passar o cartão, simule a compra e veja se cabe, qual mês aperta e se vale esperar uma parcela terminar.",
+  },
+  {
+    icon: IconEyeOff,
+    title: "Modo discreto",
+    text: "Um toque no olho e os valores somem da tela. Abra o MyFinzy perto de outras pessoas sem mostrar quanto você ganha ou gasta.",
   },
   {
     icon: IconListCheck,
@@ -319,7 +145,8 @@ const FEATURES = [
   {
     icon: IconShoppingCart,
     title: "Integração com o mercado",
-    text: "Opcional: o total da sua lista de compras entra sozinho nos gastos variáveis. Sem conectar, lance manualmente.",
+    premium: "Premium",
+    text: "Opcional e Premium, com 7 dias grátis para testar: o total da sua lista entra sozinho nos gastos variáveis. Sem conectar, lance manualmente.",
   },
   {
     icon: IconCreditCard,
@@ -329,7 +156,8 @@ const FEATURES = [
   {
     icon: IconUsers,
     title: "Espaços compartilhados",
-    text: "Planeje em grupo com casal, família ou amigos: itens, orçamentos, poupança e tarefas, fora do seu Balanço.",
+    premium: "Premium: ilimitados",
+    text: "Planeje em grupo com casal, família ou amigos: itens, orçamentos, poupança e tarefas, fora do seu Balanço. No Grátis, 1 espaço criado.",
   },
   {
     icon: IconTarget,
@@ -339,11 +167,13 @@ const FEATURES = [
   {
     icon: IconTrendingUp,
     title: "Investimentos",
+    premium: "Premium",
     text: "Caixinha, cofrinho ou onde você guarda seu dinheiro: saldo e aporte do mês, já descontados da sobra.",
   },
   {
     icon: IconFileTypePdf,
     title: "PDF completo do mês",
+    premium: "Premium",
     text: "Baixe um relatório detalhado e colorido com receitas, contas, cartões, metas e investimentos.",
   },
   {
@@ -410,6 +240,14 @@ const FAQS = [
   {
     q: "O que é o Posso comprar isso?",
     a: "É o simulador de compra do MyFinzy. Antes de parcelar, você informa o valor e as parcelas e ele cruza suas receitas, contas, faturas e parcelas já cadastradas para responder se cabe, qual mês fica mais apertado e se vale esperar uma parcela atual terminar. Na página inicial dá para testar uma estimativa rápida sem cadastro.",
+  },
+  {
+    q: "O que é a Saúde financeira?",
+    a: "É uma nota de 0 a 100 para o seu mês, calculada só com o que está cadastrado no MyFinzy: comprometimento da renda, percentual de economia, controle de gastos, dívidas existentes e regularidade nos pagamentos. A tela mostra o porquê de cada ponto, e falta de dado não pune quem está começando.",
+  },
+  {
+    q: "E o Como você gastou?",
+    a: "Ao lançar um gasto, você pode marcar como foi a compra: necessidade, impulso, ansiedade, recompensa ou planejada. É opcional, fica só na sua conta e, com o tempo, o MyFinzy mostra o padrão entre emoção e consumo. Marcar impulso não baixa sua nota de saúde financeira.",
   },
   {
     q: "Como começo?",
@@ -591,9 +429,9 @@ export default function LandingPage() {
                 </span>
               </h1>
               <p className="lp-rise lp-rise-2 mx-auto mt-6 max-w-xl text-lg leading-relaxed text-[#c9cdd6] lg:mx-0">
-                Contas fixas e variáveis, cartões, metas e investimentos num só lugar, com espaços
-                compartilhados para planejar em grupo. O MyFinzy mostra quanto entra, quanto sai, onde você
-                mais gasta e quanto você guarda.
+                Contas fixas e variáveis, cartões, metas e investimentos num só lugar, com saúde financeira
+                de 0 a 100 e leitura de como você gastou. O MyFinzy mostra quanto entra, quanto sai, onde
+                você mais gasta e quanto você guarda.
               </p>
               <div className="lp-rise lp-rise-3 mt-9 flex flex-col items-center gap-3 sm:flex-row sm:justify-center lg:justify-start">
                 <a
@@ -644,19 +482,19 @@ export default function LandingPage() {
               />
               <div className="relative">
                 <div className="lp-float lp-glass absolute -left-4 top-14 z-10 rounded-2xl px-3.5 py-2.5 sm:-left-16 sm:top-16 sm:px-4 sm:py-3" aria-hidden="true">
-                  <p className="whitespace-nowrap text-[11px] font-semibold text-[#9aa0ab]">Sobra prevista</p>
-                  <p className="font-display whitespace-nowrap text-base font-extrabold text-[#2dd4bf] sm:text-lg">R$ 1.350,00</p>
+                  <p className="whitespace-nowrap text-[11px] font-semibold text-[#9aa0ab]">Saúde financeira</p>
+                  <p className="font-display whitespace-nowrap text-base font-extrabold text-[#2dd4bf] sm:text-lg">79/100</p>
                 </div>
                 <div className="lp-float-late lp-glass absolute -right-3 bottom-20 z-10 flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5 sm:-right-14 sm:bottom-24 sm:px-4 sm:py-3" aria-hidden="true">
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#2dd4bf] to-[#0d9488] text-white shadow-[0_10px_22px_-10px_rgba(13,148,136,0.9)]"><IconShoppingCart size={16} /></span>
                   <span>
-                    <span className="block whitespace-nowrap text-[11px] font-semibold text-[#9aa0ab]">Mercado conectado</span>
-                    <span className="font-display block whitespace-nowrap text-[13px] font-extrabold sm:text-sm">Total atualizado sozinho</span>
+                    <span className="block whitespace-nowrap text-[11px] font-semibold text-[#9aa0ab]">Como você gastou</span>
+                    <span className="font-display block whitespace-nowrap text-[13px] font-extrabold sm:text-sm">Emoção e consumo</span>
                   </span>
                 </div>
                 <PhoneShot
-                  src="/landing/mobile-balanco.svg"
-                  alt="Tela de Balanço do MyFinzy no celular, com a sobra prevista do mês"
+                  src="/landing/prints/balanco-claro.svg"
+                  alt="Tela de Balanço do MyFinzy no celular, com resumo do mês e sobra prevista"
                 />
               </div>
             </div>
@@ -670,7 +508,7 @@ export default function LandingPage() {
           <div className="lp-marquee px-5">
             {[0, 1].map((copy) => (
               <div key={copy} className="flex gap-12" aria-hidden={copy === 1}>
-                {["Posso comprar isso?", "Fixas e variáveis", "Onde você mais gasta", "Cartões editáveis", "App de mercado integrado", "Espaços compartilhados", "Metas e investimentos", "PDF completo"].map(
+                {["Saúde financeira", "Como você gastou", "Posso comprar isso?", "Modo discreto", "Fixas e variáveis", "Onde você mais gasta", "Cartões editáveis", "App de mercado integrado", "Espaços compartilhados", "Metas e investimentos", "PDF completo"].map(
                   (item) => (
                     <span key={item} className="font-display flex items-center gap-2 whitespace-nowrap text-sm font-bold">
                       <IconCheck size={16} stroke={3} /> {item}
@@ -723,7 +561,7 @@ export default function LandingPage() {
               ))}
             </ul>
             <p className="mt-7 text-sm font-semibold text-[#9aa0ab]">
-              Botão em destaque no Balanço e em Cartões, no celular e no computador.
+              Acesso em Contas, no celular e no computador, sem disputar espaço no Balanço.
             </p>
           </div>
           <LandingPurchaseDemo />
@@ -769,16 +607,9 @@ export default function LandingPage() {
           <SectionHeading
             eyebrow="O aplicativo"
             title="Veja o MyFinzy por dentro"
-            text="Telas pensadas para o celular: valores grandes, nada quebrado, nada escondido em menu complicado."
+            text="Escolha a tela e alterne entre o modo normal e o noturno. São prints reais, com valores grandes e nada escondido em menu complicado."
           />
-          <div className="mt-14 grid grid-cols-2 justify-items-center gap-x-5 gap-y-12 md:grid-cols-3 xl:grid-cols-5">
-            {MOBILE_SHOTS.map((shot) => (
-              <PhoneShot key={shot.src} {...shot} className="max-w-[230px]" />
-            ))}
-          </div>
-          <p className="mt-12 text-center text-xs" style={{ color: "var(--dim)" }}>
-            Telas reais do aplicativo, com dados de uma conta de teste.
-          </p>
+          <LandingAppShowcase />
         </div>
       </section>
 
@@ -786,9 +617,9 @@ export default function LandingPage() {
       {/* Integração com o app de mercado */}
       <section id="mercado" className="mx-auto w-full max-w-7xl px-5 py-24 sm:py-28">
         <SectionHeading
-          eyebrow="Novidade · opcional"
+          eyebrow="Premium · 7 dias grátis"
           title="O mercado entra sozinho nos seus gastos"
-          text="Use nosso app de lista de compras e conecte ao MyFinzy: o total da lista vira gasto variável automaticamente e se atualiza sem duplicar, somando no Balanço."
+          text="O app de mercado conectado é Premium, e os 7 dias grátis mostram ele inteiro. Conecte ao MyFinzy e o total da lista vira gasto variável automaticamente, sem duplicar, somando no Balanço."
         />
         <ul className="mx-auto mt-8 flex max-w-4xl flex-col items-center gap-x-8 gap-y-3 sm:flex-row sm:flex-wrap sm:justify-center">
           {[
@@ -804,14 +635,33 @@ export default function LandingPage() {
             </li>
           ))}
         </ul>
-        {/* Fluxo em 4 telas: lista, preço, conectar e os apps já conectados. */}
-        <div className="mt-14 grid grid-cols-2 justify-items-center gap-x-5 gap-y-12 lg:grid-cols-4">
-          {MARKET_SHOTS.map((shot) => (
-            <PhoneShot key={shot.src} {...shot} className="max-w-[250px]" />
-          ))}
+        <div className="mx-auto mt-14 grid max-w-5xl items-center gap-10 lg:grid-cols-[1fr_auto] lg:gap-16">
+          <ol className="space-y-4 text-left">
+            {[
+              ["Monte sua lista", "Itens, quantidades e preços no app de mercado, com o total estimado sempre visível."],
+              ["Informe o preço de cada item", "Digitando ou pela foto da etiqueta da prateleira."],
+              ["Conecte ao MyFinzy", "Gere um código no menu da lista e cole no MyFinzy, uma única vez."],
+              ["Apps conectados", "O total aparece nos gastos variáveis do MyFinzy, atualizado sozinho e sem duplicar."],
+            ].map(([title, text], i) => (
+              <li key={title} className="lp-card flex gap-4 rounded-[1.6rem] border p-5" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
+                <span className="font-display flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#2dd4bf] to-[#0d9488] font-extrabold text-white">{i + 1}</span>
+                <span>
+                  <span className="font-display block font-extrabold">{title}</span>
+                  <span className="mt-1 block text-sm leading-relaxed" style={{ color: "var(--dim)" }}>{text}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+          <PhoneShot
+            src="/landing/prints/contas-claro.svg"
+            title="Mercado automático nos variáveis"
+            caption="Print real de Contas, com o total do mercado já lançado sozinho."
+            alt="Tela de Contas do MyFinzy nas variáveis, com o lançamento Mercado automático vindo do app de mercado"
+            className="mx-auto max-w-[260px]"
+          />
         </div>
         <p className="mt-12 text-center text-xs" style={{ color: "var(--dim)" }}>
-          Telas reais do app de mercado e do MyFinzy conectados, com dados de uma conta de teste.
+          Print real do MyFinzy com o mercado conectado, com dados de uma conta de teste.
         </p>
         <div className="mt-7 flex justify-center">
           <a
@@ -819,9 +669,12 @@ export default function LandingPage() {
             className="font-display inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full bg-gradient-to-r from-[#0d9488] to-[#14b8a6] px-6 py-3.5 text-sm font-extrabold text-white shadow-[0_18px_36px_-14px_rgba(13,148,136,0.85)] transition hover:-translate-y-0.5 hover:shadow-[0_24px_42px_-14px_rgba(13,148,136,0.9)] sm:px-7 sm:text-base"
           >
             <IconShoppingCart size={19} className="shrink-0" />
-            Abrir o app de mercado
+            Testar o mercado por 7 dias grátis
           </a>
         </div>
+        <p className="mt-4 text-center text-sm font-semibold" style={{ color: "var(--dim)" }}>
+          Mercado conectado é Premium, sem cartão nos 7 dias de teste. No Grátis, o valor do mercado entra manualmente.
+        </p>
       </section>
 
       {/* Espaços compartilhados */}
@@ -835,9 +688,9 @@ export default function LandingPage() {
       >
         <div className="mx-auto w-full max-w-7xl px-5">
           <SectionHeading
-            eyebrow="Novidade · planejamento em grupo"
+            eyebrow="Planejamento em grupo"
             title="Espaços compartilhados para planejar juntos"
-            text="Casal, família ou amigos planejando casamento, viagem, reforma ou festa: itens, orçamentos, poupança e tarefas num espaço só do grupo, em área separada, fora do Balanço, sem misturar com suas finanças pessoais."
+            text="Casal, família ou amigos planejando casamento, viagem, reforma ou festa: itens, orçamentos, poupança e tarefas num espaço só do grupo, em área separada, fora do Balanço. No Grátis, 1 espaço criado e convite sempre grátis. No Premium, espaços ilimitados."
           />
           <ul className="mx-auto mt-8 flex max-w-5xl flex-col items-center gap-x-8 gap-y-3 sm:flex-row sm:flex-wrap sm:justify-center">
             {[
@@ -856,32 +709,32 @@ export default function LandingPage() {
               </li>
             ))}
           </ul>
-          <div className="mt-14 grid grid-cols-2 justify-items-center gap-x-5 gap-y-12 lg:grid-cols-4">
-            {SPACE_SHOTS.map((shot) => (
-              <PhoneShot key={shot.src} {...shot} className="max-w-[250px]" />
-            ))}
-            {/* Card final na mesma proporção dos celulares da grade (sem esticar
-                até a altura da legenda) e botão sempre em uma linha só. */}
-            <div className="flex aspect-[520/1005] w-full max-w-[250px] flex-col items-center justify-center self-start rounded-[1.9rem] bg-gradient-to-br from-[#ff7a1a] to-[#0d9488] p-3.5 text-center text-white shadow-[0_30px_60px_-25px_rgba(0,0,0,0.55)] sm:p-5 lg:p-7">
-              <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white/15 lg:h-14 lg:w-14">
+          <div className="mx-auto mt-14 grid max-w-4xl items-center gap-10 sm:grid-cols-2 lg:gap-16">
+            <PhoneShot
+              src="/landing/prints/espacos-claro.svg"
+              title="Meus espaços"
+              caption="Um espaço para cada planejamento: casamento, viagem, reforma ou festa."
+              alt="Tela Meus espaços do MyFinzy, com espaços de planejamento em grupo e valores guardados"
+              className="mx-auto max-w-[260px]"
+            />
+            <div className="flex flex-col items-center justify-center rounded-[1.9rem] bg-gradient-to-br from-[#ff7a1a] to-[#0d9488] p-8 text-center text-white shadow-[0_30px_60px_-25px_rgba(0,0,0,0.55)]">
+              <span className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15">
                 <IconUsers size={28} />
               </span>
-              <p className="font-display mt-4 text-base font-extrabold leading-snug lg:mt-5 lg:text-xl">
-                Pronto para planejar juntos?
-              </p>
-              <p className="mt-2.5 text-xs leading-relaxed text-white/90 lg:text-sm">
-                Crie seu espaço, convide quem vai participar e comecem a juntar.
+              <p className="font-display mt-5 text-xl font-extrabold leading-snug">Pronto para planejar juntos?</p>
+              <p className="mt-2.5 text-sm leading-relaxed text-white/90">
+                Crie seu espaço, convide quem vai participar e comecem a juntar. Itens, orçamentos, poupança e tarefas ficam só para o grupo.
               </p>
               <a
                 href={REGISTER_URL}
-                className="font-display mt-5 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-white px-2.5 py-2.5 text-[10px] font-extrabold text-[#c24e02] transition hover:-translate-y-0.5 sm:gap-2 sm:px-5 sm:py-3 sm:text-sm lg:mt-6"
+                className="font-display mt-6 inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-white px-5 py-3 text-sm font-extrabold text-[#c24e02] transition hover:-translate-y-0.5"
               >
                 Criar meu espaço <IconArrowRight size={16} className="shrink-0" />
               </a>
             </div>
           </div>
           <p className="mt-12 text-center text-xs" style={{ color: "var(--dim)" }}>
-            Telas reais dos Espaços Compartilhados, com dados de uma conta de teste.
+            Print real dos Espaços Compartilhados, com dados de uma conta de teste.
           </p>
         </div>
       </section>
@@ -905,27 +758,21 @@ export default function LandingPage() {
           <p className="mt-6 flex items-center justify-center gap-2 text-center text-sm font-semibold text-[#5eead4]">
             <IconDeviceDesktop size={18} /> Mesma conta, mesmos dados no celular e no computador
           </p>
-          <div className="mx-auto mt-12 max-w-5xl">
-            <DesktopShot
-              src="/landing/desktop-balanco.svg"
-              title="Balanço do mês"
-              caption="A sobra prevista, quanto entra, quanto sai, quanto você guarda e onde você mais gasta."
-              alt="Tela de Balanço do MyFinzy no computador, com a sobra prevista do mês e onde você mais gasta"
-            />
-          </div>
-          <div className="mt-14 grid gap-x-8 gap-y-12 md:grid-cols-2">
-            {DESKTOP_SHOTS.map((shot, i) => (
-              <DesktopShot
-                key={shot.src}
-                {...shot}
-                // A última tela (Configurações) é vertical: centralizada e contida.
-                className={i === DESKTOP_SHOTS.length - 1 ? "mx-auto w-full max-w-xl md:col-span-2" : ""}
-              />
+          <div className="mx-auto mt-12 grid max-w-5xl gap-5 md:grid-cols-3">
+            {[
+              ["Menu lateral completo", "Balanço, Contas, Cartões, Metas, Saúde financeira, Como você gastou e o restante, sempre à vista."],
+              ["Tela cheia, sem aperto", "Valores grandes, cards respirando e o mês inteiro distribuído com espaço de sobra."],
+              ["Mesma conta, mesmos dados", "Comece no celular na rua e continue no computador em casa, sem exportar nem importar nada."],
+            ].map(([title, text]) => (
+              <article key={title} className="lp-card rounded-[1.8rem] border border-white/10 bg-[#1a1d22]/90 p-7 text-left">
+                <span className="lp-icon-teal inline-flex h-12 w-12 items-center justify-center rounded-2xl">
+                  <IconDeviceDesktop size={23} />
+                </span>
+                <h3 className="font-display mt-5 text-lg font-extrabold">{title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-[#9aa0ab]">{text}</p>
+              </article>
             ))}
           </div>
-          <p className="mt-12 text-center text-xs text-[#9aa0ab]">
-            Telas reais da versão desktop, com dados de uma conta de teste.
-          </p>
         </div>
       </section>
 
@@ -997,7 +844,7 @@ export default function LandingPage() {
         </div>
 
         <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map(({ icon: Icon, title, text }) => (
+          {FEATURES.map(({ icon: Icon, title, text, premium }) => (
             <article
               key={title}
               className="lp-card group h-full rounded-[1.8rem] border p-7 shadow-[0_18px_40px_-30px_rgba(27,29,33,0.45)] hover:shadow-[0_32px_55px_-26px_rgba(27,29,33,0.55)]"
@@ -1006,7 +853,14 @@ export default function LandingPage() {
               <span className="lp-icon-teal inline-flex h-12 w-12 items-center justify-center rounded-2xl transition group-hover:scale-110 group-hover:-rotate-3">
                 <Icon size={23} />
               </span>
-              <h3 className="font-display mt-4 text-lg font-extrabold">{title}</h3>
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <h3 className="font-display text-lg font-extrabold">{title}</h3>
+                {premium ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#fff1e6] px-2.5 py-0.5 text-[11px] font-extrabold text-[#c24e02]">
+                    <IconCrown size={12} aria-hidden="true" /> {premium}
+                  </span>
+                ) : null}
+              </div>
               <p className="mt-2 text-sm leading-relaxed" style={{ color: "var(--dim)" }}>
                 {text}
               </p>
