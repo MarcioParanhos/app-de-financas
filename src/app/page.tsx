@@ -7,6 +7,8 @@ import PurchaseSimulator from "@/components/PurchaseSimulator";
 import UpdateNotice from "@/components/UpdateNotice";
 import { AppOpeningSkeleton, BalanceSkeleton } from "@/components/BalanceSkeleton";
 import ModalError from "@/components/ModalError";
+import { FinancialHealthCard, FinancialHealthScreen } from "@/components/FinancialHealth";
+import { computeFinancialHealth } from "@/lib/financial-health";
 import EmailDomainHint from "@/components/EmailDomainHint";
 import { checkEmailDomain } from "@/lib/email-domain";
 import { historyRows, historyDiff } from "@/lib/history";
@@ -14,7 +16,7 @@ import { checkMoneyInput, formatMoneyInput, parseMoneyInput } from "@/lib/money-
 import { LimitNote, PlanBadge, PremiumBadge, PremiumInviteModal, type PremiumInviteState } from "@/components/Premium";
 import { FREE_LIMITS, shouldShowEmailConfirmation, type PremiumFeature } from "@/lib/plan";
 import { NO_DOCUMENTS_OR_BANK_DATA_SHORT } from "@/lib/legal";
-import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown, IconFileTypePdf, IconAlertTriangle, IconChevronLeft, IconChevronRight, IconPencil, IconDots, IconSettings, IconMail, IconLock, IconEye, IconEyeOff, IconArrowRight, IconShieldCheck, IconShoppingCart, IconRefresh, IconLink, IconUnlink, IconUsers, IconUser, IconShieldCheck as IconAdmin, IconFileExport, IconFileText, IconCrown, IconConfetti, IconBulb, IconShoppingBag, IconLayoutGrid } from "@tabler/icons-react";
+import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown, IconFileTypePdf, IconAlertTriangle, IconChevronLeft, IconChevronRight, IconPencil, IconDots, IconSettings, IconMail, IconLock, IconEye, IconEyeOff, IconArrowRight, IconShieldCheck, IconShoppingCart, IconRefresh, IconLink, IconUnlink, IconUsers, IconUser, IconShieldCheck as IconAdmin, IconFileExport, IconFileText, IconCrown, IconConfetti, IconBulb, IconShoppingBag, IconLayoutGrid, IconHeartbeat } from "@tabler/icons-react";
 
 type Any = any;
 // Reserva enquanto os dados carregam. A lista de verdade vem do banco,
@@ -380,6 +382,7 @@ export default function Page() {
     return { incomes, incomeTotal, cardRows, expenses, investments, billsTotal, expTotal, investPlanned, investDone, out, paid, remaining: incomeTotal - out - investPlanned, due, spending };
   }, [data, month]);
 
+  const health = useMemo(() => data ? computeFinancialHealth(data, month, user?.createdAt ? String(user.createdAt).slice(0, 7) : null) : null, [data, month, user?.createdAt]);
   const handleInstall = async () => {
     if (installEvt) {
       installEvt.prompt();
@@ -413,13 +416,14 @@ export default function Page() {
 
   const tabs = [
     ["balanco", "Balanço", IconChartBar], ["contas", "Contas", IconListCheck], ["cartoes", "Cartões", IconCreditCard],
-    ["metas", "Metas", IconTarget], ["investir", "Investir", IconTrendingUp], ["receitas", "Receitas", IconWallet], ["espacos", "Espaços", IconUsers],
+    ["metas", "Metas", IconTarget], ["investir", "Investir", IconTrendingUp], ["receitas", "Receitas", IconWallet], ["espacos", "Espaços", IconUsers], ["saude", "Saúde financeira", IconHeartbeat],
   ] as const;
   // Menu inferior mobile: cinco destinos na barra e o restante na
   // folha "Mais". Quem está em Receitas, Investir ou Espaços vê o
   // Mais ativo, para nunca perder onde está.
   const mobileTabs = tabs.slice(0, 4);
   const moreTabs = [
+    ["saude", "Saúde financeira", "Sua nota de 0 a 100 e o que mais pesa.", IconHeartbeat],
     ["receitas", "Receitas", "Salário e rendas que entram no mês.", IconWallet],
     ["investir", "Investir", "Aportes e saldo das suas reservas.", IconTrendingUp],
     ["espacos", "Espaços", "Planejamento em grupo, separado do seu.", IconUsers],
@@ -617,8 +621,8 @@ export default function Page() {
       <div className={`hidden lg:flex lg:min-h-[72px] lg:items-center lg:pr-[468px] ${(tab === "admin" || tab === "espacos") ? "lg:mb-7" : ""}`}>
         <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--accent)] lg:desktop-eyebrow">MyFinzy · {monthLabel(month)}</p>
-          <h1 className="mt-1 truncate text-[28px] font-extrabold leading-none tracking-tight font-display lg:desktop-title">{{ balanco: "Balanço", contas: "Contas", cartoes: "Cartões", metas: "Metas", investir: "Investir", receitas: "Receitas", espacos: "Espaços", admin: "Administração" }[tab]}</h1>
-          <p className="mt-1.5 truncate text-sm text-[var(--dim)] lg:desktop-subtitle">{{ balanco: "Acompanhe sua sobra, pagamentos e próximos vencimentos.", contas: "Contas fixas e gastos variáveis do dia a dia, separados em abas.", cartoes: "Faturas, parcelamentos e vencimentos dos seus cartões.", metas: "Acompanhe o progresso dos seus objetivos.", investir: "Aportes mensais e saldo das suas reservas.", receitas: "Salário e rendas extras que entram no mês.", espacos: "Planejamento em grupo, separado das suas finanças pessoais.", admin: "Usuários e planos, sem mostrar as finanças de ninguém." }[tab]}</p>
+          <h1 className="mt-1 truncate text-[28px] font-extrabold leading-none tracking-tight font-display lg:desktop-title">{{ balanco: "Balanço", contas: "Contas", cartoes: "Cartões", metas: "Metas", investir: "Investir", receitas: "Receitas", espacos: "Espaços", saude: "Saúde financeira", admin: "Administração" }[tab]}</h1>
+          <p className="mt-1.5 truncate text-sm text-[var(--dim)] lg:desktop-subtitle">{{ balanco: "Acompanhe sua sobra, pagamentos e próximos vencimentos.", contas: "Contas fixas e gastos variáveis do dia a dia, separados em abas.", cartoes: "Faturas, parcelamentos e vencimentos dos seus cartões.", metas: "Acompanhe o progresso dos seus objetivos.", investir: "Aportes mensais e saldo das suas reservas.", receitas: "Salário e rendas extras que entram no mês.", espacos: "Planejamento em grupo, separado das suas finanças pessoais.", saude: "Sua nota de 0 a 100, o que compõe e o próximo passo.", admin: "Usuários e planos, sem mostrar as finanças de ninguém." }[tab]}</p>
         </div>
       </div>
       {tab !== "espacos" && tab !== "admin" && <div className="sticky top-3 z-40 mb-5 flex items-center justify-between gap-2 rounded-3xl border border-[var(--border)] bg-[color-mix(in_srgb,var(--surface)_70%,transparent)] p-2 shadow-md backdrop-blur-xl backdrop-saturate-150 lg:static lg:backdrop-blur-none lg:-mt-[72px] lg:mb-9 lg:ml-auto lg:w-[440px] lg:rounded-[20px] lg:p-2.5 lg:desktop-monthbar">
@@ -690,6 +694,7 @@ export default function Page() {
               <div key={label} className="min-w-0 overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-3 py-4 lg:flex lg:flex-col lg:items-start lg:justify-center lg:gap-2 lg:rounded-[24px] lg:px-8 lg:py-6 lg:desktop-card lg:desktop-kpi lg:desktop-stat"><div className="text-[11px] uppercase text-[var(--dim)] lg:desktop-kpi-label">{label}</div><div className="whitespace-nowrap font-bold font-display" style={fit(fmt(v), 15)}>{fmt(v)}</div></div>
             ))}
           </div>
+          {health && <FinancialHealthCard health={health} onOpen={() => setTab("saude")} />}
           <button type="button" onClick={() => setSimulator({})} className="flex w-full items-center gap-3 rounded-3xl bg-[var(--accent)] px-5 py-4 text-left text-[var(--on-accent)] shadow-sm transition-all hover:-translate-y-0.5 lg:col-span-12 lg:rounded-[24px] lg:px-7 lg:py-5">
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-black/20"><IconShoppingBag size={22} /></span>
             <span className="min-w-0 flex-1">
@@ -974,6 +979,7 @@ export default function Page() {
           </div>
         </section>}
 
+        {tab === "saude" && health && <FinancialHealthScreen health={health} monthLabel={monthLabel(month)} onBack={() => setTab("balanco")} onNavigate={setTab} />}
         {tab === "espacos" && <Spaces askConfirm={askConfirm} premium={premium} onPremium={() => openPremium("spaces")} />}
         {tab === "admin" && user.isAdmin && <Admin />}
       </>}

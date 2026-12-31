@@ -1473,6 +1473,28 @@ Publicado em 31/12/2026, depois da aprovação da prévia pelo Marcio, a partir 
 
 A janelinha de Novo gasto variável agora mostra o campo Mês do gasto, que nasce no mês que a pessoa está vendo, com o aviso de que o gasto entra naquele mês mesmo se foi feito no fim do mês anterior com o dinheiro deste mês. Não há dia inventado: o lançamento guarda só o mês escolhido, no campo `month` que já existia, sem migration. A pessoa pode trocar o mês na própria janelinha antes de salvar. Sem mês válido, a tela explica dentro da janelinha e não salva, e o servidor também recusa gasto variável novo sem mês válido, em vez de cair no mês atual ou ficar invisível. Editar gasto existente continua como estava.
 
+### 21.15 Saúde financeira
+
+Publicado em 31/12/2026, após aprovação da prévia pelo Marcio, a partir da ideia dele de uma pontuação de 0 a 100 com controle de gastos, percentual de economia, dívidas existentes, regularidade financeira e comprometimento da renda. O desenho aprovado: o Balanço já tem muita coisa, então lá entra só um informativo compacto com a nota grande, uma frase curta e seta, antes do botão Posso comprar isso?. Tocando abre a tela própria de Saúde financeira, com entrada também no Mais do menu mobile e na lateral do desktop.
+
+A tela própria mostra a nota grande, a faixa em linguagem humana (Boa, Estável, Atenção ou Apertada), a variação para o mês anterior só quando há mês anterior real calculável, a composição item por item com barra, pontos e leitura curta, o que mais pesa hoje com a próxima ação que mais ajuda e um bloco aberto de como a nota é calculada. Nota com motivo, nunca só número, sem bronca, sem vergonha e sem medidor copiado de banco.
+
+Fórmula transparente, pesos somando 100, calculada no aparelho a partir dos dados já carregados, sem migration e sem salvar nota no banco. O mês selecionado manda na nota, como no resto do Balanço. Espaços não entram nem se misturam com contas e cartões.
+
+- Comprometimento da renda, 30 pontos: contas fixas e faturas do mês sobre a renda. Até 45% nota cheia no fator, 60% vale 75%, 75% vale 45%, 90% vale 20% e 105% ou mais zera o fator, com interpolação entre as faixas.
+- Percentual de economia, 25 pontos: o que sobra depois de todas as contas, incluindo o aporte planejado, sobre a renda. 20% ou mais nota cheia, 10% vale 70%, 5% vale 45%, 0% vale 15% e sobra negativa zera o fator.
+- Controle de gastos, 20 pontos: gastos variáveis sobre a renda. Até 12% nota cheia, 20% vale 70%, 30% vale 40% e 45% ou mais zera o fator.
+- Dívidas existentes, 15 pontos: parcelas do mês sobre a renda valem 60% do fator e o saldo de parcelas que ainda faltam sobre a renda vale 40%. Parcela até 5% da renda é leve, 20% pesa e 35% zera essa parte. Saldo até meia renda é leve, duas rendas pesa e quatro rendas zera essa parte.
+- Regularidade financeira, 10 pontos: contas fixas e faturas vencidas e marcadas como pagas, pelo valor, nos últimos três meses que dá para provar. Mês passado inteiro conta, mês atual só o que já venceu e mês futuro ainda não vence nada.
+
+Tetos de leitura da nota final: conta vencida não paga limita a nota a 79, para nunca aparecer faixa Boa com conta atrasada, e sobra negativa limita a 49. Os pontos de cada fator continuam visíveis do mesmo jeito.
+
+Falta de dado não pune. Sem receita cadastrada ou sem contas, gastos e cartões cadastrados, não há nota e a tela diz o que falta, em vez de nascer nota baixa para quem acabou de entrar. Sem vencimento provável, a regularidade fica de fora e os pesos dos fatores calculáveis são renormalizados. Com menos de três meses prováveis de pagamentos, a nota sai parcial, com selo de nota parcial e o que falta para completar.
+
+Limites honestos: a nota usa só o que está cadastrado no MyFinzy. Dívida aqui é fatura, parcela e conta cadastrada; empréstimo ou dívida fora do app não aparece. O modelo não guarda o dia exato em que cada conta foi paga, só se foi marcada como paga naquele mês, então regularidade mede conta vencida marcada como paga, sem julgar atraso de poucos dias. Receita recorrente e conta fixa antiga são projetadas para os meses do histórico do mesmo jeito que o Balanço já faz, e a variação para o mês anterior só aparece dentro do histórico real da conta, com completude parecida dos dois lados. Meta não tem aporte mensal próprio no modelo, então economia usa aporte planejado de investimento e a sobra do mês.
+
+Código em `src/lib/financial-health.ts` e `src/components/FinancialHealth.tsx`, integração em `src/app/page.tsx` e teste da fórmula em `scripts/test-financial-health.mjs`, com cenários de mês saudável perto de 84, mês apertado com sobra negativa, quem guarda bem mas tem muita parcela, usuário novo sem dados, sem receita, só receita sem contas, conta vencida não paga e nota parcial sem histórico.
+
 ## 22. Limites conhecidos
 
 | Limite | Impacto prático | Caminho de solução |
