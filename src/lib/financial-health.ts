@@ -332,36 +332,36 @@ function compute(data: Any, month: string, accountStartMonth: string | null | un
   const band = score === null ? "Nota parcial" : score >= 80 ? "Boa" : score >= 65 ? "Estável" : score >= 50 ? "Atenção" : "Apertada";
 
   const strongPhrase: Record<HealthFactorKey, string> = {
-    comprometimento: "suas contas fixas estão leves",
+    comprometimento: "contas fixas leves",
     economia: "você guarda bem",
-    controle: "seus gastos do dia a dia estão sob controle",
+    controle: "gastos do dia a dia sob controle",
     dividas: "suas parcelas estão leves",
     regularidade: "suas contas estão em dia",
   };
   const weakPhrase: Record<HealthFactorKey, string> = {
-    comprometimento: "o que pesa são as contas fixas e faturas",
-    economia: "o que pesa é a pouca sobra para guardar",
-    controle: "o que pesa são os gastos variáveis",
+    comprometimento: "o que pesa: fixas e faturas",
+    economia: "o que pesa é a pouca sobra",
+    controle: "o que pesa são os variáveis",
     dividas: "o que pesa são as parcelas",
-    regularidade: "o que pesa são as contas vencidas",
+    regularidade: "o que pesa são contas vencidas",
   };
 
   let phrase: string;
   if (score === null) {
     phrase = s.income <= 0
-      ? "Cadastre quanto você recebe para a nota nascer."
-      : "Cadastre suas contas para a nota nascer completa.";
+      ? "Cadastre sua renda para a nota nascer."
+      : "Cadastre suas contas para a nota nascer.";
   } else if (weakest && strongest && weakest.key !== strongest.key && weakest.ratio < 0.75 && strongest.ratio >= 0.75) {
     const strong = strongPhrase[strongest.key];
     phrase = `${strong.charAt(0).toUpperCase()}${strong.slice(1)}, ${weakPhrase[weakest.key]}.`;
   } else if (score >= 80) {
-    phrase = "Mês equilibrado no que está cadastrado.";
+    phrase = "Mês equilibrado no cadastrado.";
   } else if (score >= 65) {
-    phrase = "Mês estável, com espaço para respirar melhor.";
+    phrase = "Mês estável, dá para respirar melhor.";
   } else if (score >= 50) {
-    phrase = "Mês pede atenção, sem pressa e sem bronca.";
+    phrase = "Mês pede atenção, sem bronca.";
   } else {
-    phrase = "Mês apertado. Um passo de cada vez já muda a nota.";
+    phrase = "Mês apertado, um passo de cada vez.";
   }
 
   return {

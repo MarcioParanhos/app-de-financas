@@ -15,31 +15,29 @@ export function FinancialHealthCard({ health, onOpen }: { health: Health; onOpen
       type="button"
       onClick={onOpen}
       aria-label={health.score === null ? "Saúde financeira, completar cadastro para ver a nota" : `Saúde financeira ${health.score} de 100, abrir detalhes`}
-      className="flex w-full items-center gap-4 rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-5 py-4 text-left shadow-sm transition-all hover:-translate-y-0.5 lg:col-span-12 lg:rounded-[24px] lg:px-7 lg:py-5"
+      className="block w-full rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5 text-left shadow-sm transition-all hover:-translate-y-0.5 min-[400px]:px-5 lg:col-span-12 lg:rounded-[24px] lg:px-7 lg:py-5"
     >
-      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[var(--teal-soft)] text-[var(--teal)]">
-        <IconHeartbeat size={23} />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="whitespace-nowrap text-[15px] font-extrabold leading-tight font-display">Saúde financeira</span>
-          {health.partial && (
-            <span className="whitespace-nowrap rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-bold text-[var(--accent)]">nota parcial</span>
-          )}
+      <span className="flex items-center gap-3">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-[var(--teal-soft)] text-[var(--teal)]">
+          <IconHeartbeat size={21} />
         </span>
-        <span className="mt-0.5 block text-[13px] leading-snug text-[var(--dim)]">{health.phrase}</span>
-      </span>
-      <span className="shrink-0 text-right">
+        <span className="min-w-0 flex-1 whitespace-nowrap text-[15px] font-extrabold leading-tight font-display">Saúde financeira</span>
         {health.score === null ? (
-          <span className="block whitespace-nowrap text-[15px] font-extrabold text-[var(--accent)] font-display">Completar</span>
+          <span className="shrink-0 whitespace-nowrap text-[15px] font-extrabold text-[var(--accent)] font-display">Completar</span>
         ) : (
-          <span className="block whitespace-nowrap font-display">
-            <span className="text-[34px] font-extrabold leading-none" style={{ color: scoreColor(health.score) }}>{health.score}</span>
+          <span className="ml-2 shrink-0 whitespace-nowrap font-display">
+            <span className="text-[32px] font-extrabold leading-none" style={{ color: scoreColor(health.score) }}>{health.score}</span>
             <span className="text-sm font-bold text-[var(--dim)]">/100</span>
           </span>
         )}
+        <IconChevronRight size={19} className="shrink-0 text-[var(--dim)]" />
       </span>
-      <IconChevronRight size={19} className="shrink-0 text-[var(--dim)]" />
+      <span className="mt-2 flex items-center gap-2">
+        <span className="line-clamp-2 min-w-0 flex-1 text-[13px] leading-snug text-[var(--dim)]">{health.phrase}</span>
+        {health.partial && (
+          <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-bold text-[var(--accent)]">nota parcial</span>
+        )}
+      </span>
     </button>
   );
 }
@@ -117,9 +115,9 @@ export function FinancialHealthScreen({
           {health.factors.map((f) => (
             <div key={f.key}>
               <div className="flex items-baseline justify-between gap-3">
-                <p className="min-w-0 text-sm font-bold leading-snug font-display">{f.label}</p>
-                <p className="shrink-0 whitespace-nowrap text-[13px] font-bold text-[var(--dim)]">
-                  {f.available ? `${Math.round(f.points)} de ${f.weight} pontos` : "ainda não entra"}
+                <p className="min-w-0 whitespace-nowrap text-[13px] font-bold leading-snug font-display min-[400px]:text-sm">{f.label}</p>
+                <p className="shrink-0 whitespace-nowrap text-xs font-bold text-[var(--dim)] min-[400px]:text-[13px]">
+                  {f.available ? `${Math.round(f.points)} de ${f.weight}` : "ainda não entra"}
                 </p>
               </div>
               <div

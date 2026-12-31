@@ -41,7 +41,7 @@ const monthKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() +
 const addMonths = (m: string, n: number) => { const [y, mo] = m.split("-").map(Number); const d = new Date(y, mo - 1 + n, 1); return monthKey(d); };
 const monthDiff = (a: string, b: string) => { const [ay, am] = a.split("-").map(Number); const [by, bm] = b.split("-").map(Number); return (by - ay) * 12 + (bm - am); };
 const monthLabel = (m: string) => { const [y, mo] = m.split("-").map(Number); const label = new Date(y, mo - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" }); return label.charAt(0).toUpperCase() + label.slice(1); };
-const fit = (v: string, base = 28) => ({ fontSize: v.length > 14 ? base * 0.62 : v.length > 11 ? base * 0.78 : base });
+const fit = (v: string, base = 28) => ({ fontSize: v.length > 13 ? base * 0.62 : v.length > 10 ? base * 0.78 : base });
 // Fonte adaptativa para caber em uma linha só, sem quebrar nem truncar com "..."
 const fitLine = (v: string, base: number, budget: number, min = 10) => ({ fontSize: Math.max(min, Math.min(base, budget / Math.max(1, v.length))) });
 const readableOn = (hex?: string) => {
@@ -625,7 +625,7 @@ export default function Page() {
           <p className="mt-1.5 truncate text-sm text-[var(--dim)] lg:desktop-subtitle">{{ balanco: "Acompanhe sua sobra, pagamentos e próximos vencimentos.", contas: "Contas fixas e gastos variáveis do dia a dia, separados em abas.", cartoes: "Faturas, parcelamentos e vencimentos dos seus cartões.", metas: "Acompanhe o progresso dos seus objetivos.", investir: "Aportes mensais e saldo das suas reservas.", receitas: "Salário e rendas extras que entram no mês.", espacos: "Planejamento em grupo, separado das suas finanças pessoais.", saude: "Sua nota de 0 a 100, o que compõe e o próximo passo.", admin: "Usuários e planos, sem mostrar as finanças de ninguém." }[tab]}</p>
         </div>
       </div>
-      {tab !== "espacos" && tab !== "admin" && <div className="sticky top-3 z-40 mb-5 flex items-center justify-between gap-2 rounded-3xl border border-[var(--border)] bg-[color-mix(in_srgb,var(--surface)_70%,transparent)] p-2 shadow-md backdrop-blur-xl backdrop-saturate-150 lg:static lg:backdrop-blur-none lg:-mt-[72px] lg:mb-9 lg:ml-auto lg:w-[440px] lg:rounded-[20px] lg:p-2.5 lg:desktop-monthbar">
+      {tab !== "espacos" && tab !== "admin" && <div className="sticky top-2 z-40 mb-5 flex items-center justify-between gap-2 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-2 shadow-md backdrop-blur-xl backdrop-saturate-150 lg:static lg:backdrop-blur-none lg:-mt-[72px] lg:mb-9 lg:ml-auto lg:w-[440px] lg:rounded-[20px] lg:p-2.5 lg:desktop-monthbar">
         <button aria-label="Mês anterior" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)]" onClick={() => setMonth(addMonths(month, -1))}><IconChevronLeft size={20} /></button>
         <div className="min-w-0 flex-1 text-center"><div className="truncate font-bold font-display">{monthLabel(month)}</div><div className="h-4 text-xs font-medium text-[var(--teal)]">{month === monthKey() ? "mês atual" : ""}</div></div>
         <button aria-label="Próximo mês" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)]" onClick={() => setMonth(addMonths(month, 1))}><IconChevronRight size={20} /></button>
@@ -695,14 +695,6 @@ export default function Page() {
             ))}
           </div>
           {health && <FinancialHealthCard health={health} onOpen={() => setTab("saude")} />}
-          <button type="button" onClick={() => setSimulator({})} className="flex w-full items-center gap-3 rounded-3xl bg-[var(--accent)] px-5 py-4 text-left text-[var(--on-accent)] shadow-sm transition-all hover:-translate-y-0.5 lg:col-span-12 lg:rounded-[24px] lg:px-7 lg:py-5">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-black/20"><IconShoppingBag size={22} /></span>
-            <span className="min-w-0 flex-1">
-              <span className="block whitespace-nowrap text-[17px] font-extrabold leading-tight font-display lg:text-lg">Posso comprar isso?</span>
-              <span className="mt-0.5 block text-[13px] leading-snug opacity-90">Simule antes de parcelar e veja o mês que aperta</span>
-            </span>
-            <IconArrowRight size={19} className="shrink-0" />
-          </button>
           {marketButtonVisible && (
             <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 lg:col-span-12 lg:rounded-[20px] lg:px-5 lg:py-3 lg:desktop-card">
               <div className="flex items-center gap-2.5 lg:gap-3">
@@ -744,6 +736,14 @@ export default function Page() {
                 className={`relative z-10 min-h-[42px] min-w-0 whitespace-nowrap rounded-xl px-2 py-2.5 text-sm font-semibold font-display lg:min-h-[48px] lg:rounded-2xl lg:text-[15px] ${contasKind === kind ? "text-[var(--on-accent)]" : "text-[var(--dim)] lg:hover:text-[var(--text)]"}`}>{label}</button>
             ))}
           </div>
+          <button type="button" onClick={() => setSimulator({})} className="flex w-full items-center gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-3 text-left transition-colors hover:border-[var(--accent)] min-[400px]:gap-3 min-[400px]:px-4 lg:max-w-xl lg:rounded-[22px] lg:px-5 lg:py-3.5">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]"><IconShoppingBag size={19} /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block whitespace-nowrap text-[14px] font-extrabold leading-tight font-display min-[400px]:text-[15px]">Posso comprar isso?</span>
+              <span className="mt-0.5 block whitespace-nowrap text-[12px] leading-tight text-[var(--dim)]">Simule antes de parcelar</span>
+            </span>
+            <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[var(--accent)] px-2.5 py-1.5 text-[12px] min-[400px]:px-3 font-bold text-[var(--on-accent)] font-display">Simular<IconArrowRight size={13} /></span>
+          </button>
           {contasKind === "fixed" ? <>
             {fixed.length > 0 && <div className="grid grid-cols-3 gap-2 lg:gap-4">
               {[["Total", sum(fixed), ""], ["Pago", sum(fixed, (e: Any) => e.paid), "text-[var(--teal)]"], ["Falta", sum(fixed, (e: Any) => !e.paid), "text-[var(--accent)]"]].map(([label, v, cls]: Any) => (
@@ -817,14 +817,6 @@ export default function Page() {
 
         {tab === "cartoes" && <section className="space-y-4 lg:space-y-6">
           <SectionHeader title="Meus cartões" action={<AddBtn label="Novo cartão" onClick={() => open("card", { color: "#0f766e", dueDay: 10 })} />} />
-          <button type="button" onClick={() => setSimulator({})} className="flex w-full items-center gap-3 rounded-3xl bg-[var(--accent)] px-5 py-4 text-left text-[var(--on-accent)] shadow-sm transition-all hover:-translate-y-0.5 lg:rounded-[24px] lg:px-7 lg:py-5">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-black/20"><IconShoppingBag size={22} /></span>
-            <span className="min-w-0 flex-1">
-              <span className="block whitespace-nowrap text-[17px] font-extrabold leading-tight font-display lg:text-lg">Posso comprar isso?</span>
-              <span className="mt-0.5 block text-[13px] leading-snug opacity-90">Simule antes de parcelar e veja o mês que aperta</span>
-            </span>
-            <IconArrowRight size={19} className="shrink-0" />
-          </button>
           <div className="space-y-4 empty:hidden lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0 xl:grid-cols-3">
           {calc.cardRows.map((r: Any) => {
             const color = r.card.color || "#0f766e";

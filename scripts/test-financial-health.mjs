@@ -61,7 +61,7 @@ assert.ok(h.missing.length >= 2);
 // Sem receita cadastrada: sem nota.
 h = computeFinancialHealth(base({ incomes: [] }), "2026-12", "2026-01", today);
 assert.equal(h.score, null);
-assert.match(h.phrase, /recebe/);
+assert.match(h.phrase, /renda/);
 
 // Só receita, sem contas: não nasce 100, espera cadastro.
 h = computeFinancialHealth(base({ expenses: [], cards: [], investments: [] }), "2026-12", "2026-12", today);

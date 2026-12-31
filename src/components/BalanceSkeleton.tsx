@@ -66,13 +66,14 @@ export function BalanceSkeleton() {
         ))}
       </div>
 
-      {/* Botão Posso comprar isso? */}
-      <div aria-hidden="true" className="flex items-center gap-3 rounded-3xl bg-[var(--accent-soft)] px-5 py-4 lg:col-span-12 lg:rounded-[24px] lg:px-7 lg:py-5">
+      {/* Informativo compacto da Saúde financeira */}
+      <div aria-hidden="true" className="flex items-center gap-3 rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-5 py-4 lg:col-span-12 lg:rounded-[24px] lg:px-7 lg:py-5">
         <div className="h-11 w-11 shrink-0 rounded-2xl bg-[var(--surface-2)] motion-safe:animate-pulse" />
         <div className="min-w-0 flex-1">
           <Bar className="h-4 w-44 max-w-full" />
           <Bar className="mt-2 h-3 w-64 max-w-full" />
         </div>
+        <Bar className="h-8 w-14 shrink-0" />
       </div>
 
       {/* Linhas de contas e vencimentos */}

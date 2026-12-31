@@ -547,7 +547,7 @@ A pessoa pode atualizar o valor manual, importar de novo e marcar a fatura como 
 
 ### 8.9.1 Posso comprar isso?
 
-O botão Posso comprar isso? fica em destaque no Balanço, com o subtítulo Simule antes de parcelar e veja o mês que aperta, e também no topo da aba Cartões. Ele abre a tela de simulação de compra antes de passar o cartão.
+Na prévia local de 31/12/2026, ainda não publicada, o acesso ao Posso comprar isso? sai do Balanço e do topo da aba Cartões e fica apenas na parte de gastos, na tela Contas, logo abaixo das abas Fixas e Variáveis, num informativo compacto com o subtítulo Simule antes de parcelar e botão Simular. Ele abre a mesma tela de simulação de compra antes de passar o cartão. A landing page e a mini simulação pública não mudam.
 
 A pessoa informa nome opcional da compra, valor total, número de parcelas com atalhos de à vista, 3, 6, 10 e 12 vezes e campo para outra quantidade, cartão opcional entre os cadastrados e quando a compra começa: agora, na próxima fatura, ou esperando de 1 a 6 meses. A tela responde na hora em linguagem humana: Pode comprar tranquilo, Pode, mas determinado mês vai apertar, ou Não cabe assim. Abaixo do veredito, um gráfico de barras mostra quanto sobra em cada mês projetado, com o mês mais apertado em destaque.
 
@@ -1494,6 +1494,11 @@ Falta de dado não pune. Sem receita cadastrada ou sem contas, gastos e cartões
 Limites honestos: a nota usa só o que está cadastrado no MyFinzy. Dívida aqui é fatura, parcela e conta cadastrada; empréstimo ou dívida fora do app não aparece. O modelo não guarda o dia exato em que cada conta foi paga, só se foi marcada como paga naquele mês, então regularidade mede conta vencida marcada como paga, sem julgar atraso de poucos dias. Receita recorrente e conta fixa antiga são projetadas para os meses do histórico do mesmo jeito que o Balanço já faz, e a variação para o mês anterior só aparece dentro do histórico real da conta, com completude parecida dos dois lados. Meta não tem aporte mensal próprio no modelo, então economia usa aporte planejado de investimento e a sobra do mês.
 
 Código em `src/lib/financial-health.ts` e `src/components/FinancialHealth.tsx`, integração em `src/app/page.tsx` e teste da fórmula em `scripts/test-financial-health.mjs`, com cenários de mês saudável perto de 84, mês apertado com sobra negativa, quem guarda bem mas tem muita parcela, usuário novo sem dados, sem receita, só receita sem contas, conta vencida não paga e nota parcial sem histórico.
+
+
+### 21.16 Posso comprar isso? só na parte de gastos
+
+Publicado em 31/12/2026, após aprovação da prévia pelo Marcio: remover o botão grande Posso comprar isso? do Balanço e deixar o acesso apenas na parte de gastos. O botão grande sai do Balanço no mobile e no desktop e sai também o acesso no topo da aba Cartões. O informativo compacto da Saúde financeira continua no Balanço. O simulador fica acessível só na tela Contas, logo abaixo das abas Fixas e Variáveis, num informativo compacto com ícone, título, subtítulo Simule antes de parcelar e botão Simular, sem virar outro bloco gigante disputando com as listas de gastos. O simulador em si não muda: mesma conta, mesmo veredito e mesmo adicionar parcela. A landing page e a mini simulação pública não mudam. A tela esqueleto do Balanço acompanha o desenho novo, com o informativo da Saúde financeira no lugar do botão grande. Sem migration e sem pacote Banco do Brasil. Na mesma publicação entraram os textos quebrados que o Marcio apontou nos prints da Saúde financeira publicada: título de cada fator em uma linha só em 360px, com os pontos compactos ao lado sem espremer o título; card do Balanço mais compacto, com frase curta em no máximo duas linhas, nota grande e selo de nota parcial sem espremer; subtítulo do acesso em Contas em uma linha; e seletor de mês quase opaco ao rolar, para não deixar o título da tela aparecer por trás dele na Saúde financeira nem no Balanço. Fórmula e pesos da nota não mudam, só texto e layout.
 
 ## 22. Limites conhecidos
 
