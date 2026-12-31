@@ -73,6 +73,10 @@ export async function POST(req: Request) {
         // histórico só conta ela daí em diante, sem inventar passado.
         // Se a pessoa confirmou que já pagou neste mês, nasce paga.
         const kind = data.kind === "variable" ? "variable" : "fixed";
+        // Gasto variável novo exige o mês escolhido na tela, que
+        // nasce no mês que a pessoa está vendo. Sem mês válido,
+        // recusa em vez de cair no mês atual ou ficar invisível.
+        if (kind === "variable" && !month(data.month)) throw userError("Informe o mês do gasto.");
         const startMonth = month(data.month) || null;
         const created = await prisma.expense.create({ data: { userId, name: str(data.name) || "Gasto", amount: requiredMoney(data.amount, "Informe o valor maior que zero. Exemplo: 1.500,00."), category: str(data.category, 60) || "Outros", kind, month: startMonth, dueDay: data.dueDay ? day(data.dueDay) : null } });
         if (kind === "fixed" && data.paidThisMonth === true && startMonth) {

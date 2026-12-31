@@ -475,8 +475,15 @@ export default function Page() {
       if (amount.error) return fail(amount.error);
       const dueDay = form.kind === "variable" ? { value: "", error: "" } : dayCheck(form.dueDay, "o vencimento");
       if (dueDay.error) return fail(dueDay.error);
+      // Gasto variável novo pertence ao mês escolhido na janelinha,
+      // que nasce no mês que a pessoa está vendo. Sem mês válido,
+      // não salva: nada de cair no mês atual em silêncio.
+      if (!form.id && form.kind === "variable") {
+        const monthError = monthCheck(form.month ?? month, "o mês do gasto");
+        if (monthError) return fail(monthError);
+      }
       setContasKind(form.kind === "variable" ? "variable" : "fixed");
-      post(form.id ? "updateExpense" : "expense", { ...form, name, amount: amount.value, category: form.category ?? defaultCategory(form.kind === "variable" ? "variable" : "fixed"), month: form.month || month, dueDay: dueDay.value });
+      post(form.id ? "updateExpense" : "expense", { ...form, name, amount: amount.value, category: form.category ?? defaultCategory(form.kind === "variable" ? "variable" : "fixed"), month: form.month ?? month, dueDay: dueDay.value });
     } else if (modal === "card") {
       if (!name) return fail("Informe o nome do cartão. Exemplo: Ourocard.");
       const limit = checkMoneyInput(form.limit, { label: "o limite", allowZero: true });
@@ -1060,7 +1067,7 @@ export default function Page() {
                   <p className="text-sm font-semibold leading-snug">O vencimento deste mês já passou. Você já pagou?</p>
                   <div className="mt-2.5"><Segmented value={form.paidThisMonth ? "sim" : "nao"} onChange={(v: string) => set("paidThisMonth", v === "sim")} options={[["sim", "Já paguei"], ["nao", "Ainda não"]]} /></div>
                 </div>
-              )}{form.kind === "variable" && <p className="text-sm leading-snug text-[var(--dim)]">Gasto já feito neste mês: entra no Balanço junto com as contas fixas, sem vencimento e sem marcar como pago.</p>}</>}
+              )}{!form.id && form.kind === "variable" && <div><label>Mês do gasto</label><input type="month" value={form.month ?? month} onChange={e => set("month", e.target.value)} /><p className="mt-1.5 text-[13px] leading-snug text-[var(--dim)]">{/^\d{4}-(0[1-9]|1[0-2])$/.test(form.month ?? month) ? <>Entra em <strong className="text-[var(--text)]">{monthLabel(form.month ?? month)}</strong>, mesmo se você gastou no fim do mês anterior com o dinheiro deste mês.</> : "Escolha o mês em que este gasto deve entrar."}</p></div>}{form.kind === "variable" && <p className="text-sm leading-snug text-[var(--dim)]">Gasto já feito: entra no Balanço junto com as contas fixas, sem vencimento e sem marcar como pago.</p>}</>}
               {modal === "goal" && <><div><label>Nome da meta</label><input placeholder="Reserva, viagem…" {...F("name")} /></div><div><label>Valor alvo (R$)</label><input type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 1.500,00" {...FM("target")} /></div><div><label>Já guardado (R$)</label><input type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 1.500,00" {...FM("saved")} /></div><div><label>Prazo (mês, opcional)</label><input type="month" {...F("deadlineMonth")} /></div></>}
               {modal === "investment" && <><div><label>Nome</label><input placeholder="Caixinha, Cofrinho…" {...F("name")} /></div><div><label>Banco</label><input placeholder="Nubank, Banco do Brasil…" {...F("bank")} /></div><div><label>Saldo atual (R$)</label><input type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 1.500,00" {...FM("balance")} /></div><div><label>Aporte mensal (R$)</label><input type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 1.500,00" {...FM("monthlyAmount")} /></div><div><label>Começando em</label><input type="month" {...F("startMonth")} /></div></>}
               {modal === "addExpense" && (() => { const delta = parseMoneyInput(form.delta) ?? 0; const valid = delta > 0; const current = Number(form.currentAmount) || 0; return <>

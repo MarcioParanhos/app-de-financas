@@ -1467,6 +1467,12 @@ Publicado na noite de 29/12/2026, depois da aprovação da prévia pelo Marcio, 
 
 O desenho novo: barra flutuante destacada das bordas, superfície sólida nas cores do tema, borda fina e sombra discreta, com respiro para a área segura do Android e do iPhone. Cinco destinos na barra, Balanço, Contas, Cartões, Metas e Mais, com área de toque maior e rótulo em uma linha. O item ativo ganha a pílula laranja do MyFinzy, que desliza com a transição já publicada, e os inativos ficam em cinza com contraste de verdade. O Mais abre uma folha inferior com Receitas, Investir e Espaços, cada um com ícone Tabler, nome, descrição curta e área de toque grande, marcando com check onde a pessoa está. Fecha tocando fora, no X ou no Esc, e quem está numa dessas telas vê o Mais ativo na barra. O conteúdo ganhou respiro embaixo para nada ficar escondido atrás da barra, e o aviso de nova versão continua acima dela. Desktop intocado, claro e escuro com o mesmo acabamento, sem biblioteca nova e sem mudar cor ou layout do resto do app.
 
+### 21.14 Gasto variável novo no mês selecionado
+
+Publicado em 31/12/2026, depois da aprovação da prévia pelo Marcio, a partir do uso real dele: ele recebeu o salário de janeiro no dia 30/12, mudou o mês do app para janeiro para lançar um gasto variável com esse dinheiro e o lançamento acabou ficando no mês atual. Ele apagou esse lançamento e fechou o escopo: só permitir criar a variável no mês selecionado, sem mexer em receita, conta fixa, cartão, meta, investimento, adicionar valor nem edição.
+
+A janelinha de Novo gasto variável agora mostra o campo Mês do gasto, que nasce no mês que a pessoa está vendo, com o aviso de que o gasto entra naquele mês mesmo se foi feito no fim do mês anterior com o dinheiro deste mês. Não há dia inventado: o lançamento guarda só o mês escolhido, no campo `month` que já existia, sem migration. A pessoa pode trocar o mês na própria janelinha antes de salvar. Sem mês válido, a tela explica dentro da janelinha e não salva, e o servidor também recusa gasto variável novo sem mês válido, em vez de cair no mês atual ou ficar invisível. Editar gasto existente continua como estava.
+
 ## 22. Limites conhecidos
 
 | Limite | Impacto prático | Caminho de solução |
