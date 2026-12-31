@@ -166,20 +166,25 @@ model Bill {
   cardId String
   card   Card    @relation(fields: [cardId], references: [id], onDelete: Cascade)
   month  String
-  amount Float   @default(0)
-  paid   Boolean @default(false)
+  amount   Float   @default(0)
+  paid     Boolean @default(false)
 
   @@unique([cardId, month])
 }
 
 model Installment {
-  id         String @id @default(cuid())
+  id         String  @id @default(cuid())
   cardId     String
-  card       Card   @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  card       Card    @relation(fields: [cardId], references: [id], onDelete: Cascade)
   name       String
   total      Float
   count      Int
   startMonth String
+  // Como a compra aconteceu, marcado pela pessoa: "necessidade" |
+  // "impulso" | "ansioso" | "recompensa" | "planejada". Null = não
+  // marcou. Sem texto livre, validado no servidor, e fora da nota
+  // da Saúde financeira. Ver src/lib/emotion.ts.
+  emotion    String?
 }
 
 model Expense {
@@ -196,6 +201,13 @@ model Expense {
   // Origem do lançamento: null = manual; "lista-compras" = sincronizado
   // do app de mercado. É o que evita duplicar a cada sincronização.
   source   String?
+  // Como a compra aconteceu, marcado pela pessoa no gasto variável:
+  // "necessidade" | "impulso" | "ansioso" | "recompensa" |
+  // "planejada". Null = não marcou. Sem texto livre, validado no
+  // servidor, fora da nota da Saúde financeira e fora dos Espaços.
+  // Gasto fixo e gasto sincronizado do mercado não têm marcação.
+  // Ver src/lib/emotion.ts.
+  emotion  String?
   payments ExpensePayment[]
   additions ExpenseAddition[]
 

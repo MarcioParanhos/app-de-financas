@@ -9,6 +9,8 @@ import { AppOpeningSkeleton, BalanceSkeleton } from "@/components/BalanceSkeleto
 import ModalError from "@/components/ModalError";
 import { FinancialHealthCard, FinancialHealthScreen } from "@/components/FinancialHealth";
 import { computeFinancialHealth } from "@/lib/financial-health";
+import { EmotionChips, EmotionPatternsScreen, EmotionTag } from "@/components/Emotion";
+import { computeEmotionPatterns } from "@/lib/emotion";
 import { fmtMoney, isDiscreetHidden, setDiscreetHidden } from "@/lib/discreet";
 import EmailDomainHint from "@/components/EmailDomainHint";
 import { checkEmailDomain } from "@/lib/email-domain";
@@ -17,7 +19,7 @@ import { checkMoneyInput, formatMoneyInput, parseMoneyInput } from "@/lib/money-
 import { LimitNote, PlanBadge, PremiumBadge, PremiumInviteModal, type PremiumInviteState } from "@/components/Premium";
 import { FREE_LIMITS, shouldShowEmailConfirmation, type PremiumFeature } from "@/lib/plan";
 import { NO_DOCUMENTS_OR_BANK_DATA_SHORT } from "@/lib/legal";
-import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown, IconFileTypePdf, IconAlertTriangle, IconChevronLeft, IconChevronRight, IconPencil, IconDots, IconSettings, IconMail, IconLock, IconEye, IconEyeOff, IconArrowRight, IconShieldCheck, IconShoppingCart, IconRefresh, IconLink, IconUnlink, IconUsers, IconUser, IconShieldCheck as IconAdmin, IconFileExport, IconFileText, IconCrown, IconConfetti, IconBulb, IconShoppingBag, IconLayoutGrid, IconHeartbeat } from "@tabler/icons-react";
+import { IconChartBar, IconCreditCard, IconListCheck, IconLogout, IconMoon, IconPlus, IconSun, IconTarget, IconTrash, IconTrendingUp, IconWallet, IconX, IconDownload, IconCheck, IconChevronDown, IconFileTypePdf, IconAlertTriangle, IconChevronLeft, IconChevronRight, IconPencil, IconDots, IconSettings, IconMail, IconLock, IconEye, IconEyeOff, IconArrowRight, IconShieldCheck, IconShoppingCart, IconRefresh, IconLink, IconUnlink, IconUsers, IconUser, IconShieldCheck as IconAdmin, IconFileExport, IconFileText, IconCrown, IconConfetti, IconBulb, IconShoppingBag, IconLayoutGrid, IconHeartbeat, IconHeart } from "@tabler/icons-react";
 
 type Any = any;
 // Reserva enquanto os dados carregam. A lista de verdade vem do banco,
@@ -157,8 +159,9 @@ export default function Page() {
   const [resendMsg, setResendMsg] = useState("");
   const [resendError, setResendError] = useState(false);
   const [simulator, setSimulator] = useState<Any>(null);
-  // Folha "Mais" do menu inferior mobile: guarda Receitas, Investir
-  // e Espaços para a barra caber com cinco destinos folgados.
+  // Folha "Mais" do menu inferior mobile: guarda Saúde financeira,
+  // Como você gastou, Receitas, Investir e Espaços para a barra
+  // caber com cinco destinos folgados.
   const [moreOpen, setMoreOpen] = useState(false);
   const [moreClosing, setMoreClosing] = useState(false);
   const moreClosingRef = useRef(false);
@@ -403,6 +406,9 @@ export default function Page() {
   }, [data, month]);
 
   const health = useMemo(() => data ? computeFinancialHealth(data, month, user?.createdAt ? String(user.createdAt).slice(0, 7) : null, new Date(), fmtMoney) : null, [data, month, user?.createdAt, discreet]);
+  // Padrões de emoção e consumo do mês que a pessoa está vendo.
+  // A marcação não entra na nota da saúde, só nesta leitura.
+  const emotionPatterns = useMemo(() => data ? computeEmotionPatterns(data, month, fmtMoney) : null, [data, month, discreet]);
   const handleInstall = async () => {
     if (installEvt) {
       installEvt.prompt();
@@ -436,7 +442,7 @@ export default function Page() {
 
   const tabs = [
     ["balanco", "Balanço", IconChartBar], ["contas", "Contas", IconListCheck], ["cartoes", "Cartões", IconCreditCard],
-    ["metas", "Metas", IconTarget], ["investir", "Investir", IconTrendingUp], ["receitas", "Receitas", IconWallet], ["espacos", "Espaços", IconUsers], ["saude", "Saúde financeira", IconHeartbeat],
+    ["metas", "Metas", IconTarget], ["investir", "Investir", IconTrendingUp], ["receitas", "Receitas", IconWallet], ["espacos", "Espaços", IconUsers], ["saude", "Saúde financeira", IconHeartbeat], ["emocao", "Como você gastou", IconHeart],
   ] as const;
   // Menu inferior mobile: cinco destinos na barra e o restante na
   // folha "Mais". Quem está em Receitas, Investir ou Espaços vê o
@@ -444,6 +450,7 @@ export default function Page() {
   const mobileTabs = tabs.slice(0, 4);
   const moreTabs = [
     ["saude", "Saúde financeira", "Sua nota de 0 a 100 e o que mais pesa.", IconHeartbeat],
+    ["emocao", "Como você gastou", "Padrões entre emoção e consumo, só para você.", IconHeart],
     ["receitas", "Receitas", "Salário e rendas que entram no mês.", IconWallet],
     ["investir", "Investir", "Aportes e saldo das suas reservas.", IconTrendingUp],
     ["espacos", "Espaços", "Planejamento em grupo, separado do seu.", IconUsers],
@@ -507,7 +514,7 @@ export default function Page() {
         if (monthError) return fail(monthError);
       }
       setContasKind(form.kind === "variable" ? "variable" : "fixed");
-      post(form.id ? "updateExpense" : "expense", { ...form, name, amount: amount.value, category: form.category ?? defaultCategory(form.kind === "variable" ? "variable" : "fixed"), month: form.month ?? month, dueDay: dueDay.value });
+      post(form.id ? "updateExpense" : "expense", { ...form, name, amount: amount.value, category: form.category ?? defaultCategory(form.kind === "variable" ? "variable" : "fixed"), month: form.month ?? month, dueDay: dueDay.value, emotion: form.kind === "variable" ? (form.emotion ?? null) : null });
     } else if (modal === "card") {
       if (!name) return fail("Informe o nome do cartão. Exemplo: Ourocard.");
       const limit = checkMoneyInput(form.limit, { label: "o limite", allowZero: true });
@@ -529,7 +536,7 @@ export default function Page() {
       if (!Number.isInteger(count) || count < 1 || count > 60) return fail("Informe o número de parcelas, de 1 a 60.");
       const monthError = monthCheck(form.startMonth, "o mês da primeira parcela");
       if (monthError) return fail(monthError);
-      post("installment", { ...form, name, total: total.value, count });
+      post("installment", { ...form, name, total: total.value, count, emotion: form.emotion ?? null });
     } else if (modal === "goal") {
       if (!name) return fail("Informe o nome da meta. Exemplo: Reserva.");
       const target = checkMoneyInput(form.target, { label: "o valor alvo", required: true });
@@ -576,7 +583,7 @@ export default function Page() {
           <IconArrowRight size={16} className="shrink-0" />
         </button>}
         <div className="mt-auto space-y-1.5 border-t border-[var(--border)] pt-5 lg:desktop-sidebar-foot">
-          <button aria-pressed={discreet} aria-label={discreet ? "Modo discreto ligado, mostrar valores" : "Modo discreto desligado, ocultar valores"} title={discreet ? "Mostrar valores" : "Ocultar valores"} className={`flex w-full items-center gap-2.5 rounded-2xl px-3.5 py-3 text-[14px] font-semibold font-display lg:desktop-nav ${discreet ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "text-[var(--dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"}`} onClick={toggleDiscreet}>{discreet ? <IconEyeOff size={20} className="shrink-0" /> : <IconEye size={20} className="shrink-0" />}<span className="min-w-0 flex-1 whitespace-nowrap text-left">Modo discreto</span><span className="shrink-0 pl-1 text-xs font-bold">{discreet ? "Ligado" : "Desligado"}</span></button>
+          <button aria-pressed={discreet} aria-label={discreet ? "Modo discreto ligado, mostrar valores" : "Modo discreto desligado, ocultar valores"} title={discreet ? "Mostrar valores" : "Ocultar valores"} className={`flex w-full items-center gap-2 rounded-2xl px-3 py-3 text-[13px] font-semibold font-display lg:desktop-nav ${discreet ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "text-[var(--dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"}`} onClick={toggleDiscreet}>{discreet ? <IconEyeOff size={19} className="shrink-0" /> : <IconEye size={19} className="shrink-0" />}<span className="min-w-0 flex-1 whitespace-nowrap text-left">Modo discreto</span><span className="shrink-0 whitespace-nowrap text-[11px] font-bold">{discreet ? "Ligado" : "Desligado"}</span></button>
           <button className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-[15px] font-semibold text-[var(--dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] font-display lg:desktop-nav" onClick={() => { const d = !dark; setDark(d); document.documentElement.classList.toggle("dark", d); localStorage.setItem("financas-theme", d ? "dark" : "light"); }}>{dark ? <IconSun size={20} className="shrink-0" /> : <IconMoon size={20} className="shrink-0" />}{dark ? "Tema claro" : "Tema escuro"}</button>
           {user.isAdmin && <button onClick={() => setTab("admin")} aria-current={tab === "admin" ? "page" : undefined} className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-[15px] font-semibold font-display lg:desktop-nav ${tab === "admin" ? "bg-[var(--accent-soft)] text-[var(--accent)] lg:desktop-nav-active" : "text-[var(--dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"}`}><IconAdmin size={20} className="shrink-0" />Administração</button>}
           <button className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-[15px] font-semibold text-[var(--dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] font-display lg:desktop-nav" onClick={() => setSettingsOpen(true)}><IconSettings size={20} className="shrink-0" />Configurações</button>
@@ -643,8 +650,8 @@ export default function Page() {
       <div className={`hidden lg:flex lg:min-h-[72px] lg:items-center lg:pr-[468px] ${(tab === "admin" || tab === "espacos") ? "lg:mb-7" : ""}`}>
         <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--accent)] lg:desktop-eyebrow">MyFinzy · {monthLabel(month)}</p>
-          <h1 className="mt-1 truncate text-[28px] font-extrabold leading-none tracking-tight font-display lg:desktop-title">{{ balanco: "Balanço", contas: "Contas", cartoes: "Cartões", metas: "Metas", investir: "Investir", receitas: "Receitas", espacos: "Espaços", saude: "Saúde financeira", admin: "Administração" }[tab]}</h1>
-          <p className="mt-1.5 truncate text-sm text-[var(--dim)] lg:desktop-subtitle">{{ balanco: "Acompanhe sua sobra, pagamentos e próximos vencimentos.", contas: "Contas fixas e gastos variáveis do dia a dia, separados em abas.", cartoes: "Faturas, parcelamentos e vencimentos dos seus cartões.", metas: "Acompanhe o progresso dos seus objetivos.", investir: "Aportes mensais e saldo das suas reservas.", receitas: "Salário e rendas extras que entram no mês.", espacos: "Planejamento em grupo, separado das suas finanças pessoais.", saude: "Sua nota de 0 a 100, o que compõe e o próximo passo.", admin: "Usuários e planos, sem mostrar as finanças de ninguém." }[tab]}</p>
+          <h1 className="mt-1 truncate text-[28px] font-extrabold leading-none tracking-tight font-display lg:desktop-title">{{ balanco: "Balanço", contas: "Contas", cartoes: "Cartões", metas: "Metas", investir: "Investir", receitas: "Receitas", espacos: "Espaços", saude: "Saúde financeira", emocao: "Como você gastou", admin: "Administração" }[tab]}</h1>
+          <p className="mt-1.5 truncate text-sm text-[var(--dim)] lg:desktop-subtitle">{{ balanco: "Acompanhe sua sobra, pagamentos e próximos vencimentos.", contas: "Contas fixas e gastos variáveis do dia a dia, separados em abas.", cartoes: "Faturas, parcelamentos e vencimentos dos seus cartões.", metas: "Acompanhe o progresso dos seus objetivos.", investir: "Aportes mensais e saldo das suas reservas.", receitas: "Salário e rendas extras que entram no mês.", espacos: "Planejamento em grupo, separado das suas finanças pessoais.", saude: "Sua nota de 0 a 100, o que compõe e o próximo passo.", emocao: "Padrões entre emoção e consumo, pelo que você marcou.", admin: "Usuários e planos, sem mostrar as finanças de ninguém." }[tab]}</p>
         </div>
       </div>
       {tab !== "espacos" && tab !== "admin" && <div className="sticky top-2 z-40 mb-5 flex items-center justify-between gap-2 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-2 shadow-md backdrop-blur-xl backdrop-saturate-150 lg:static lg:backdrop-blur-none lg:-mt-[72px] lg:mb-9 lg:ml-auto lg:w-[440px] lg:rounded-[20px] lg:p-2.5 lg:desktop-monthbar">
@@ -822,7 +829,7 @@ export default function Page() {
               ? <Row key={e.id} title={e.name} sub={`${e.category}${e.dueDay ? ` · dia ${e.dueDay}` : ""}`} value={fmt(e.amount)} paid={e.paid} onToggle={() => post("toggleExpensePaid", { expenseId: e.id, month })} onEdit={() => open("expense", { id: e.id, name: e.name, amount: e.amount, kind: e.kind, category: e.category, dueDay: e.dueDay ?? "", month: e.month || month })} onDelete={() => del("expense", e.id, e.name)} />
               : e.source
                 ? <Row key={e.id} title={e.name} sub={market?.paused ? "Do app de mercado · pausado" : "Do app de mercado · automático"} value={fmt(e.amount)} />
-                : <Row key={e.id} title={e.name} sub={e._count?.additions ? `${e.category} · ${e._count.additions} ${e._count.additions === 1 ? "adição" : "adições"}` : e.category} value={fmt(e.amount)} onAdd={() => open("addExpense", { id: e.id, expenseName: e.name, currentAmount: e.amount, category: e.category, additions: e.additions || [], delta: "" })} onEdit={() => open("expense", { id: e.id, name: e.name, amount: e.amount, kind: e.kind, category: e.category, dueDay: e.dueDay ?? "", month: e.month || month })} onDelete={() => del("expense", e.id, e.name)} />
+                : <Row key={e.id} title={e.name} sub={e._count?.additions ? `${e.category} · ${e._count.additions} ${e._count.additions === 1 ? "adição" : "adições"}` : e.category} tag={<EmotionTag emotion={e.emotion} />} value={fmt(e.amount)} onAdd={() => open("addExpense", { id: e.id, expenseName: e.name, currentAmount: e.amount, category: e.category, additions: e.additions || [], delta: "" })} onEdit={() => open("expense", { id: e.id, name: e.name, amount: e.amount, kind: e.kind, category: e.category, dueDay: e.dueDay ?? "", month: e.month || month, emotion: e.emotion ?? null })} onDelete={() => del("expense", e.id, e.name)} />
             )}
             {list.length === 0 && <Empty text={contasKind === "fixed" ? "Nenhuma conta fixa neste mês ainda." : "Nenhum gasto variável neste mês. Ex.: pão, carne, mercado…"} />}
           </div>
@@ -884,7 +891,7 @@ export default function Page() {
               <div className="p-4 lg:p-5">
                 {r.parcels.length > 0 && <div className="mb-3 space-y-1.5">
                   {r.parcels.map((p: Any) => <div key={p.id} className="flex items-center justify-between gap-2 rounded-xl bg-[var(--surface-2)] px-3 py-2 text-sm">
-                    <span className="min-w-0 overflow-hidden whitespace-nowrap" style={fitLine(`${p.name} · parcela ${p.idx + 1} de ${p.count}`, 13.5, 330, 10)}>{p.name} <span className="text-[var(--dim)]">· parcela {p.idx + 1} de {p.count}</span></span>
+                    <span className="flex min-w-0 items-center gap-1.5"><span className="min-w-0 overflow-hidden whitespace-nowrap" style={fitLine(`${p.name} · parcela ${p.idx + 1} de ${p.count}`, 13.5, 330, 10)}>{p.name} <span className="text-[var(--dim)]">· parcela {p.idx + 1} de ${p.count}</span></span><EmotionTag emotion={p.emotion} /></span>
                     <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap font-semibold font-display">{fmt(p.value)}<button aria-label={`Excluir parcelamento ${p.name}`} className="grid h-7 w-7 place-items-center rounded-lg text-[var(--dim)]" onClick={() => del("installment", p.id, p.name)}><IconTrash size={15} /></button></span>
                   </div>)}
                 </div>}
@@ -994,6 +1001,7 @@ export default function Page() {
         </section>}
 
         {tab === "saude" && health && <FinancialHealthScreen health={health} monthLabel={monthLabel(month)} onBack={() => setTab("balanco")} onNavigate={setTab} />}
+        {tab === "emocao" && emotionPatterns && <EmotionPatternsScreen patterns={emotionPatterns} monthLabel={monthLabel(month)} fmt={fmt} onBack={() => setTab("balanco")} onNavigate={(t) => { if (t === "contas") setContasKind("variable"); setTab(t); }} />}
         {tab === "espacos" && <Spaces askConfirm={askConfirm} premium={premium} onPremium={() => openPremium("spaces")} />}
         {tab === "admin" && user.isAdmin && <Admin />}
       </>}
@@ -1081,8 +1089,8 @@ export default function Page() {
                 </div></>}
               {modal === "bill" && <><p className="text-sm text-[var(--dim)]">Valor da fatura fora das parcelas cadastradas (as parcelas entram sozinhas).</p>
                 <div><label>Valor fora das parcelas (R$)</label><input type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 1.500,00" {...FM("amount")} /></div></>}
-              {modal === "installment" && <><div><label>O que você parcelou</label><input placeholder="Geladeira, celular…" {...F("name")} /></div><div><label>Valor total (R$)</label><input type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 1.500,00" {...FM("total")} /></div><div className="grid grid-cols-2 gap-2"><div><label>Nº de parcelas</label><input type="text" inputMode="numeric" autoComplete="off" placeholder="Ex.: 10" {...F("count")} /></div><div><label>Primeira parcela</label><input type="month" {...F("startMonth")} /></div></div></>}
-              {modal === "expense" && <><div><label>Nome</label><input placeholder={form.kind === "variable" ? "Pão, carne, mercado…" : "Aluguel, energia, internet…"} {...F("name")} /></div><div><label>Valor (R$)</label><input type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 1.500,00" {...FM("amount")} /></div>{form.id && <div><label>Tipo</label><Segmented value={form.kind ?? "fixed"} onChange={(v: string) => set("kind", v)} options={[["fixed", "Fixo (todo mês)"], ["variable", "Variável (este mês)"]]} /></div>}{form.kind !== "variable" && <div><label>Vencimento (dia)</label><input type="text" inputMode="numeric" autoComplete="off" placeholder="Ex.: 10" {...F("dueDay")} /></div>}<div><label>Categoria</label><CustomSelect value={form.category ?? defaultCategory(form.kind === "variable" ? "variable" : "fixed")} onChange={(v: string) => set("category", v)} options={categories} /></div>{!form.id && form.kind !== "variable" && Number(form.dueDay) >= 1 && Number(form.dueDay) < new Date().getDate() && (form.month || month) === monthKey() && (
+              {modal === "installment" && <><div><label>O que você parcelou</label><input placeholder="Geladeira, celular…" {...F("name")} /></div><div><label>Valor total (R$)</label><input type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 1.500,00" {...FM("total")} /></div><div className="grid grid-cols-2 gap-2"><div><label>Nº de parcelas</label><input type="text" inputMode="numeric" autoComplete="off" placeholder="Ex.: 10" {...F("count")} /></div><div><label>Primeira parcela</label><input type="month" {...F("startMonth")} /></div></div><EmotionChips value={form.emotion} onChange={(v) => set("emotion", v)} /></>}
+              {modal === "expense" && <><div><label>Nome</label><input placeholder={form.kind === "variable" ? "Pão, carne, mercado…" : "Aluguel, energia, internet…"} {...F("name")} /></div><div><label>Valor (R$)</label><input type="text" inputMode="decimal" autoComplete="off" placeholder="Ex.: 1.500,00" {...FM("amount")} /></div>{form.id && <div><label>Tipo</label><Segmented value={form.kind ?? "fixed"} onChange={(v: string) => set("kind", v)} options={[["fixed", "Fixo (todo mês)"], ["variable", "Variável (este mês)"]]} /></div>}{form.kind !== "variable" && <div><label>Vencimento (dia)</label><input type="text" inputMode="numeric" autoComplete="off" placeholder="Ex.: 10" {...F("dueDay")} /></div>}<div><label>Categoria</label><CustomSelect value={form.category ?? defaultCategory(form.kind === "variable" ? "variable" : "fixed")} onChange={(v: string) => set("category", v)} options={categories} /></div>{form.kind === "variable" && <EmotionChips value={form.emotion} onChange={(v) => set("emotion", v)} />}{!form.id && form.kind !== "variable" && Number(form.dueDay) >= 1 && Number(form.dueDay) < new Date().getDate() && (form.month || month) === monthKey() && (
                 <div className="rounded-2xl bg-[var(--accent-soft)] px-4 py-3">
                   <p className="text-sm font-semibold leading-snug">O vencimento deste mês já passou. Você já pagou?</p>
                   <div className="mt-2.5"><Segmented value={form.paidThisMonth ? "sim" : "nao"} onChange={(v: string) => set("paidThisMonth", v === "sim")} options={[["sim", "Já paguei"], ["nao", "Ainda não"]]} /></div>
@@ -1385,7 +1393,7 @@ function RowMenu({ title, onAdd, onEdit, onDelete, onDisconnect, onCard }: Any) 
     </>, document.body)}
   </div>;
 }
-function Row({ title, sub, subDesktop, value, paid, danger, tone, onToggle, onAdd, onEdit, onDelete }: Any) {
+function Row({ title, sub, subDesktop, tag, value, paid, danger, tone, onToggle, onAdd, onEdit, onDelete }: Any) {
   // Item em card próprio, estilo app Android: nome em uma linha só (fonte adaptativa,
   // sem quebrar e sem "..."), detalhes e valor na linha de baixo, também em uma linha só.
   const hasMenu = !!(onAdd || onEdit || onDelete);
@@ -1398,8 +1406,9 @@ function Row({ title, sub, subDesktop, value, paid, danger, tone, onToggle, onAd
     <div className={`${hasMenu ? "-mr-9" : ""} mt-1 flex max-w-full items-baseline justify-between gap-2 lg:contents`}>
       <span className={`min-w-0 overflow-hidden whitespace-nowrap leading-tight lg:hidden ${danger ? "font-semibold text-[var(--accent)]" : "text-[var(--dim)]"}`} style={fitLine(sub, 12, subAvail / 0.55, 9)}>{sub}</span>
       <span className={`row-sub hidden min-w-0 overflow-hidden whitespace-nowrap leading-tight lg:col-start-1 lg:row-start-2 lg:mt-1 lg:block lg:overflow-visible ${danger ? "font-semibold text-[var(--accent)]" : "text-[var(--dim)]"}`} style={{ "--row-sub-len": Math.max(1, String(subDesktop || sub).length), "--row-value-len": Math.max(1, String(value).length) } as Any}>{subDesktop || sub}</span>
-      <span className={`row-value shrink-0 whitespace-nowrap font-bold font-display lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center lg:pl-2 lg:text-right ${paid ? "text-[var(--dim)]" : tone || ""}`} style={{ ...fitLine(value, 15, 150, 11), "--row-value-len": Math.max(1, String(value).length) } as Any}>{value}</span>
+      <span className={`row-value shrink-0 whitespace-nowrap font-bold font-display lg:col-start-2 ${tag ? "lg:row-span-3" : "lg:row-span-2"} lg:row-start-1 lg:self-center lg:pl-2 lg:text-right ${paid ? "text-[var(--dim)]" : tone || ""}`} style={{ ...fitLine(value, 15, 150, 11), "--row-value-len": Math.max(1, String(value).length) } as Any}>{value}</span>
     </div>
+    {tag ? <div className="mt-1.5 lg:col-start-1 lg:row-start-3 lg:mt-1.5">{tag}</div> : null}
   </>;
   return <div className="flex items-center gap-2.5 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 lg:rounded-3xl lg:p-5 lg:overflow-visible lg:desktop-card lg:desktop-row lg:transition-all lg:hover:-translate-y-0.5 lg:hover:border-[var(--accent)]/50">
     {onToggle

@@ -1,5 +1,5 @@
 "use client";
-import { IconArrowRight, IconChevronLeft, IconChevronRight, IconHeartbeat, IconInfoCircle } from "@tabler/icons-react";
+import { IconArrowRight, IconChevronLeft, IconChevronRight, IconHeart, IconHeartbeat, IconInfoCircle } from "@tabler/icons-react";
 import type { FinancialHealth as Health } from "@/lib/financial-health";
 
 // Saúde financeira: no Balanço só um informativo compacto com a nota
@@ -53,6 +53,8 @@ export function FinancialHealthScreen({
   onBack: () => void;
   onNavigate: (tab: string) => void;
 }) {
+  // Ligação discreta para os padrões de emoção e consumo. A marcação
+  // não entra na nota: se punisse, a pessoa pararia de marcar.
   const weakest = health.weakest;
   return (
     <section className="space-y-4 lg:space-y-6">
@@ -155,6 +157,21 @@ export function FinancialHealthScreen({
           </button>
         </div>
       )}
+
+      <button
+        type="button"
+        onClick={() => onNavigate("emocao")}
+        className="flex w-full items-center gap-3 rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5 text-left transition-colors hover:border-[var(--accent)] min-[400px]:px-5 lg:rounded-[24px] lg:px-7 lg:py-5"
+      >
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]">
+          <IconHeart size={20} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block whitespace-nowrap text-[15px] font-extrabold leading-tight font-display">Como você gastou</span>
+          <span className="mt-0.5 block text-[13px] leading-snug text-[var(--dim)]">Padrões entre emoção e consumo, sem mexer na nota.</span>
+        </span>
+        <IconChevronRight size={19} className="shrink-0 text-[var(--dim)]" />
+      </button>
 
       <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 lg:rounded-[28px] lg:p-9">
         <h3 className="flex items-center gap-2 text-base font-extrabold leading-tight font-display">

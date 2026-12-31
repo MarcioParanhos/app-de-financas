@@ -5,6 +5,8 @@ import { addMonthsKey, simulatePurchase, type SimulatorData } from "@/lib/purcha
 import ModalError from "@/components/ModalError";
 import { parseMoneyInput } from "@/lib/money-input";
 import { fmtMoney, isDiscreetHidden } from "@/lib/discreet";
+import { EmotionChips } from "@/components/Emotion";
+import type { EmotionKey } from "@/lib/emotion";
 
 type Any = any;
 
@@ -35,7 +37,7 @@ export default function PurchaseSimulator({
   discreet: boolean;
   onToggleDiscreet: () => void;
   onClose: () => void;
-  onAddInstallment: (payload: { cardId: string; name: string; total: number; count: number; startMonth: string }) => Promise<void>;
+  onAddInstallment: (payload: { cardId: string; name: string; total: number; count: number; startMonth: string; emotion: EmotionKey | null }) => Promise<void>;
 }) {
   const [name, setName] = useState("");
   const [valueText, setValueText] = useState("1800");
@@ -45,6 +47,9 @@ export default function PurchaseSimulator({
   const [manualText, setManualText] = useState("");
   const [error, setError] = useState("");
   const [confirming, setConfirming] = useState(false);
+  // Marcação opcional de como a compra aconteceu, só na confirmação:
+  // simular continua sem atrito e salvar sem marcar é normal.
+  const [emotion, setEmotion] = useState<EmotionKey | null>(null);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const cardSelectRef = useRef<HTMLSelectElement | null>(null);
@@ -114,6 +119,7 @@ export default function PurchaseSimulator({
         total: Math.round(value * 100) / 100,
         count,
         startMonth: firstParcelMonth,
+        emotion,
       });
       setSaved(true);
       setConfirming(false);
@@ -312,6 +318,9 @@ export default function PurchaseSimulator({
                 Adicionar <strong>{name.trim() || "Compra simulada"}</strong> de <strong>{fmt(value)}</strong>
                 {count === 1 ? " à vista" : ` em ${count}x de ${fmt(result.parcelValue)}`} no cartão <strong>{card?.name}</strong>, primeira parcela em <strong>{monthName(firstParcelMonth)}</strong>?
               </p>
+              <div className="mt-3.5">
+                <EmotionChips value={emotion} onChange={setEmotion} />
+              </div>
               <div className="mt-3 grid grid-cols-2 gap-2.5">
                 <button type="button" disabled={busy} onClick={() => setConfirming(false)} className="min-h-[46px] whitespace-nowrap rounded-xl bg-[var(--surface)] px-2 py-2.5 text-sm font-semibold text-[var(--dim)] disabled:opacity-60 font-display">Voltar</button>
                 <button type="button" disabled={busy} onClick={confirmAdd} className="min-h-[46px] whitespace-nowrap rounded-xl bg-[var(--accent)] px-2 py-2.5 text-sm font-bold text-[var(--on-accent)] disabled:opacity-60 font-display">

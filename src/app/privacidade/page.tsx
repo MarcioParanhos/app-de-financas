@@ -31,6 +31,7 @@ const SECTIONS: LegalSection[] = [
     bullets: [
       "Cadastro: seu nome e seu e-mail. A senha nunca é guardada em texto claro — guardamos só uma versão protegida dela (hash).",
       "Dados financeiros que você cadastra: receitas, contas fixas e variáveis, cartões (nome, banco, limite, vencimento e valores de fatura, nunca o número do cartão), parcelamentos, metas e investimentos.",
+      "Marcação de como a compra aconteceu (opcional): ao lançar um gasto variável ou uma compra parcelada, você pode indicar uma de cinco opções fechadas, necessidade, impulso, ansioso, recompensa ou planejada. Não há campo de texto livre sobre emoção. A marcação fica só na sua conta, não aparece nos Espaços, não é compartilhada com outros participantes, não é usada em anúncio e não entra na nota da Saúde financeira. Você pode remover a marcação editando o lançamento, e ela sai junto na exportação dos seus dados.",
       "Espaços compartilhados: nome do espaço, itens do planejamento, orçamentos, aportes, pagamentos e tarefas que você e os outros participantes registram. Seu nome aparece para os participantes do espaço.",
       "Integração com o app de mercado (opcional): se você conectar, guardamos o código de integração de forma criptografada, o nome da lista e o total sincronizado.",
       "Plano da conta: se sua conta é gratuita ou Premium e o registro da assinatura (sem dados do seu cartão de pagamento, que ficam com o provedor de pagamento).",
@@ -43,6 +44,7 @@ const SECTIONS: LegalSection[] = [
     bullets: [
       "Criar e manter sua conta e mostrar suas finanças só para você;",
       "Calcular seu balanço, vencimentos, metas e relatórios (como o PDF do mês);",
+      "Mostrar, só para você, os padrões entre as marcações de como a compra aconteceu e os seus gastos, na tela Como você gastou;",
       "Permitir o planejamento em grupo nos Espaços que você cria ou dos quais participa;",
       "Enviar e-mails necessários ao serviço, como o link de recuperação de senha;",
       "Administrar os planos gratuito e Premium e processar os pagamentos do Premium;",

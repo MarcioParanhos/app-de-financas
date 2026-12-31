@@ -4,6 +4,7 @@ import { currentUserId } from "@/lib/auth";
 import { errorResponse, userError } from "@/lib/errors";
 import { requireGoalSlot, requirePremium } from "@/lib/plan-server";
 import { parseMoneyInput } from "@/lib/money-input";
+import { parseEmotion } from "@/lib/emotion";
 
 // Limites básicos de entrada (segurança/higiene, sem mudar o uso
 // normal): textos com tamanho máximo, valores dentro de uma faixa
@@ -31,6 +32,15 @@ const cardData = (data: any) => ({
   dueDay: day(data.dueDay),
   closingDay: data.closingDay ? day(data.closingDay) : null,
 });
+
+// Marcação de como a compra aconteceu: só os cinco valores fechados
+// de src/lib/emotion.ts. Vazio é sem marcação, qualquer outra coisa
+// volta como erro explicado e nada é gravado.
+const emotion = (v: any) => {
+  const parsed = parseEmotion(v);
+  if (parsed.invalid) throw userError("Escolha como foi essa compra: necessidade, impulso, ansioso, recompensa ou planejada. Ou deixe sem marcar.");
+  return parsed.value;
+};
 
 async function ownCard(userId: string, cardId: string) {
   const c = await prisma.card.findFirst({ where: { id: cardId, userId } });
@@ -66,7 +76,7 @@ export async function POST(req: Request) {
       }
       case "installment":
         await ownCard(userId, str(data.cardId));
-        await prisma.installment.create({ data: { cardId: str(data.cardId), name: str(data.name) || "Parcelamento", total: requiredMoney(data.total, "Informe o valor total maior que zero. Exemplo: 1.500,00."), count: Math.min(360, Math.max(1, int(data.count))), startMonth: month(data.startMonth) } });
+        await prisma.installment.create({ data: { cardId: str(data.cardId), name: str(data.name) || "Parcelamento", total: requiredMoney(data.total, "Informe o valor total maior que zero. Exemplo: 1.500,00."), count: Math.min(360, Math.max(1, int(data.count))), startMonth: month(data.startMonth), emotion: emotion(data.emotion) } });
         break;
       case "expense": {
         // Conta fixa guarda o mês em que nasceu no campo month: o
@@ -78,7 +88,10 @@ export async function POST(req: Request) {
         // recusa em vez de cair no mês atual ou ficar invisível.
         if (kind === "variable" && !month(data.month)) throw userError("Informe o mês do gasto.");
         const startMonth = month(data.month) || null;
-        const created = await prisma.expense.create({ data: { userId, name: str(data.name) || "Gasto", amount: requiredMoney(data.amount, "Informe o valor maior que zero. Exemplo: 1.500,00."), category: str(data.category, 60) || "Outros", kind, month: startMonth, dueDay: data.dueDay ? day(data.dueDay) : null } });
+        // Marcação de emoção só no gasto variável: conta fixa é
+        // obrigação que se repete, não decisão de compra do mês.
+        const markedEmotion = emotion(data.emotion);
+        const created = await prisma.expense.create({ data: { userId, name: str(data.name) || "Gasto", amount: requiredMoney(data.amount, "Informe o valor maior que zero. Exemplo: 1.500,00."), category: str(data.category, 60) || "Outros", kind, month: startMonth, dueDay: data.dueDay ? day(data.dueDay) : null, emotion: kind === "variable" ? markedEmotion : null } });
         if (kind === "fixed" && data.paidThisMonth === true && startMonth) {
           await prisma.expensePayment.create({ data: { expenseId: created.id, month: startMonth, paid: true } });
         }
@@ -107,7 +120,10 @@ export async function POST(req: Request) {
         if (exp.source) throw userError("Esse gasto vem do app de mercado e é atualizado sozinho.");
         const kind = data.kind === "variable" ? "variable" : "fixed";
         // Não toca em ExpensePayment: o estado pago de cada mês é preservado.
-        await prisma.expense.update({ where: { id: exp.id }, data: { name: str(data.name) || "Gasto", amount: requiredMoney(data.amount, "Informe o valor maior que zero. Exemplo: 1.500,00."), category: str(data.category, 60) || "Outros", kind, month: kind === "variable" ? (month(data.month) || exp.month) : (exp.month || month(data.month) || null), dueDay: data.dueDay ? day(data.dueDay) : null } });
+        // Virar conta fixa limpa a marcação junto: ela só existe no
+        // gasto variável. Remover a marcação na edição grava null.
+        const markedEmotion = emotion(data.emotion);
+        await prisma.expense.update({ where: { id: exp.id }, data: { name: str(data.name) || "Gasto", amount: requiredMoney(data.amount, "Informe o valor maior que zero. Exemplo: 1.500,00."), category: str(data.category, 60) || "Outros", kind, month: kind === "variable" ? (month(data.month) || exp.month) : (exp.month || month(data.month) || null), dueDay: data.dueDay ? day(data.dueDay) : null, emotion: kind === "variable" ? markedEmotion : null } });
         break;
       }
       case "addToExpense": {

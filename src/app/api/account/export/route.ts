@@ -3,8 +3,11 @@ import { prisma } from "@/lib/prisma";
 import { currentUserId } from "@/lib/auth";
 
 // Exportar meus dados (LGPD, art. 18): JSON com os dados da conta do
-// usuário logado — só os dele. Nunca inclui senha (hash), token da
+// usuário logado, só os dele. Nunca inclui senha (hash), token da
 // integração com o mercado nem e-mails de outros participantes.
+// A marcação de como a compra aconteceu (campo emotion do gasto
+// variável e do parcelamento) entra na exportação junto do
+// lançamento, porque é dado da própria pessoa.
 export async function GET() {
   const userId = await currentUserId();
   if (!userId) return NextResponse.json({ error: "Sessão expirada. Entre de novo." }, { status: 401 });
@@ -58,7 +61,9 @@ export async function GET() {
     // vencimento, faturas e parcelamentos). Não há número de cartão.
     cartoes: user.cards.map((c: any) => ({
       ...strip(c, ["userId", "bills", "installments"]),
-      faturas: c.bills.map((b: any) => strip(b, ["cardId"])),
+      faturas: c.bills.map((b: any) => ({
+        ...strip(b, ["cardId"]),
+      })),
       parcelamentos: c.installments.map((i: any) => strip(i, ["cardId"])),
     })),
     despesas: user.expenses.map((e: any) => ({
