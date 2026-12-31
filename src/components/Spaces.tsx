@@ -12,13 +12,14 @@ import { LimitNote } from "@/components/Premium";
 import { FREE_LIMITS } from "@/lib/plan";
 import ModalError from "@/components/ModalError";
 import { checkMoneyInput, formatMoneyInput } from "@/lib/money-input";
+import { fmtMoney } from "@/lib/discreet";
 
 // Espaços compartilhados (casal, família, amigos): área separada das
 // finanças pessoais — nada aqui entra no Balanço. Só os membros veem
 // os itens, orçamentos e a poupança do espaço.
 
 type Any = any;
-const fmt = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const fmt = fmtMoney;
 const fitLine = (v: string, base: number, budget: number, min = 10) => ({
   fontSize: Math.max(min, Math.min(base, budget / Math.max(1, v.length))),
 });

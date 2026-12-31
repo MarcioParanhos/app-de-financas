@@ -98,7 +98,9 @@ export type FinancialHealth = {
 };
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
-const fmt = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+// Formatador padrão dos valores nas leituras. A tela passa o
+// formatador do modo discreto, que troca o valor pela máscara.
+const defaultFmt = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 // Curva por pontos: interpola entre as faixas documentadas acima.
@@ -214,7 +216,7 @@ function regularity(data: Any, month: string, accountStartMonth: string | null |
   return { ratio: clamp01(paid / due), months };
 }
 
-function compute(data: Any, month: string, accountStartMonth: string | null | undefined, today: Date): FinancialHealth {
+function compute(data: Any, month: string, accountStartMonth: string | null | undefined, today: Date, fmt: (v: number) => string): FinancialHealth {
   const s = snapshot(data, month, today);
   const missing: string[] = [];
   if (s.income <= 0) missing.push("Cadastre quanto você recebe no mês.");
@@ -389,15 +391,16 @@ export function computeFinancialHealth(
   data: Any,
   month: string,
   accountStartMonth?: string | null,
-  today: Date = new Date()
+  today: Date = new Date(),
+  fmt: (v: number) => string = defaultFmt
 ): FinancialHealth {
-  const health = compute(data, month, accountStartMonth, today);
+  const health = compute(data, month, accountStartMonth, today, fmt);
   // Variação só com mês anterior real: dentro do histórico da conta,
   // com nota calculável e completude parecida dos dois lados.
   const start = historyStartMonth(data, accountStartMonth);
   const previousMonth = addMonthsKey(month, -1);
   if (health.score !== null && (!start || previousMonth >= start)) {
-    const previous = compute(data, previousMonth, accountStartMonth, today);
+    const previous = compute(data, previousMonth, accountStartMonth, today, fmt);
     if (previous.score !== null && previous.completeness >= 70 && health.completeness >= 70) {
       health.previousScore = previous.score;
       health.previousDiff = health.score - previous.score;

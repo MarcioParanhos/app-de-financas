@@ -1,13 +1,14 @@
 "use client";
 import { useMemo, useRef, useState } from "react";
-import { IconAlertTriangle, IconBulb, IconCalendarClock, IconCheck, IconCreditCard, IconShoppingBag, IconX } from "@tabler/icons-react";
+import { IconAlertTriangle, IconBulb, IconCalendarClock, IconCheck, IconCreditCard, IconEye, IconEyeOff, IconShoppingBag, IconX } from "@tabler/icons-react";
 import { addMonthsKey, simulatePurchase, type SimulatorData } from "@/lib/purchase-simulator";
 import ModalError from "@/components/ModalError";
 import { parseMoneyInput } from "@/lib/money-input";
+import { fmtMoney, isDiscreetHidden } from "@/lib/discreet";
 
 type Any = any;
 
-const fmt = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const fmt = fmtMoney;
 const monthName = (m: string) => {
   const [y, mo] = m.split("-").map(Number);
   return new Date(y, mo - 1, 1).toLocaleDateString("pt-BR", { month: "long" });
@@ -23,12 +24,16 @@ export default function PurchaseSimulator({
   data,
   startMonth,
   initialCardId,
+  discreet,
+  onToggleDiscreet,
   onClose,
   onAddInstallment,
 }: {
   data: Any;
   startMonth: string;
   initialCardId?: string;
+  discreet: boolean;
+  onToggleDiscreet: () => void;
   onClose: () => void;
   onAddInstallment: (payload: { cardId: string; name: string; total: number; count: number; startMonth: string }) => Promise<void>;
 }) {
@@ -130,13 +135,18 @@ export default function PurchaseSimulator({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-1 flex items-center justify-between gap-3">
-          <h2 className="flex min-w-0 items-center gap-2 whitespace-nowrap text-lg font-bold font-display">
+          <h2 className="flex min-w-0 flex-1 items-center gap-2 whitespace-nowrap text-[15px] font-bold font-display min-[400px]:text-[17px] sm:text-lg">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[var(--accent)] text-[var(--on-accent)]"><IconShoppingBag size={19} /></span>
             Posso comprar isso?
           </h2>
-          <button aria-label="Fechar" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)]" onClick={onClose}>
-            <IconX size={19} />
-          </button>
+          <span className="flex shrink-0 gap-1.5">
+            <button aria-pressed={discreet} aria-label={discreet ? "Modo discreto ligado, mostrar valores" : "Modo discreto desligado, ocultar valores"} title={discreet ? "Mostrar valores" : "Ocultar valores"} className={`grid h-10 w-10 place-items-center rounded-full ${discreet ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "bg-[var(--surface-2)] text-[var(--dim)]"}`} onClick={onToggleDiscreet}>
+              {discreet ? <IconEyeOff size={19} /> : <IconEye size={19} />}
+            </button>
+            <button aria-label="Fechar" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--dim)]" onClick={onClose}>
+              <IconX size={19} />
+            </button>
+          </span>
         </div>
         <p className="mb-4 text-sm leading-snug text-[var(--dim)]">
           Simule antes de parcelar e veja o mês que aperta, usando suas receitas e contas recorrentes e as parcelas já cadastradas.
@@ -156,6 +166,7 @@ export default function PurchaseSimulator({
           <input
             type="range"
             aria-label="Ajustar valor da compra"
+            aria-valuetext={discreet ? "Valor oculto no modo discreto" : undefined}
             min={100}
             max={10000}
             step={50}
@@ -239,7 +250,7 @@ export default function PurchaseSimulator({
                 return (
                   <div key={m.month} className="flex min-w-0 flex-col items-center justify-end gap-1" title={`${monthName(m.month)}: sobra ${fmt(m.leftover)}${m.parcel ? `, com parcela de ${fmt(m.parcel)}` : ""}`}>
                     <span className={`whitespace-nowrap text-[10px] font-bold ${tight ? "text-[var(--accent)]" : "text-[var(--dim)]"}`}>
-                      {m.leftover < 0 ? "-" : ""}{Math.abs(m.leftover) >= 1000 ? `${(Math.abs(m.leftover) / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil` : Math.round(Math.abs(m.leftover)).toLocaleString("pt-BR")}
+                      {isDiscreetHidden() ? "••••" : <>{m.leftover < 0 ? "-" : ""}{Math.abs(m.leftover) >= 1000 ? `${(Math.abs(m.leftover) / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil` : Math.round(Math.abs(m.leftover)).toLocaleString("pt-BR")}</>}
                     </span>
                     <div
                       className={`w-full rounded-t-lg ${m.leftover < 0 ? "bg-[#dc2626]" : tight && result.verdict !== "good" ? "bg-[var(--accent)]" : "bg-[var(--teal)]"} ${m.parcel ? "" : "opacity-35"}`}

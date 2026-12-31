@@ -9,6 +9,7 @@ import { AppOpeningSkeleton, BalanceSkeleton } from "@/components/BalanceSkeleto
 import ModalError from "@/components/ModalError";
 import { FinancialHealthCard, FinancialHealthScreen } from "@/components/FinancialHealth";
 import { computeFinancialHealth } from "@/lib/financial-health";
+import { fmtMoney, isDiscreetHidden, setDiscreetHidden } from "@/lib/discreet";
 import EmailDomainHint from "@/components/EmailDomainHint";
 import { checkEmailDomain } from "@/lib/email-domain";
 import { historyRows, historyDiff } from "@/lib/history";
@@ -23,12 +24,13 @@ type Any = any;
 // editável na Administração, aba Listas suspensas.
 const CATEGORIES = ["Contas da casa", "Mercado", "Transporte", "Saúde", "Lazer", "Educação", "Assinaturas", "Outros"];
 const CARD_COLORS = ["#0f766e", "#e85d04", "#eab308", "#7c3aed", "#2563eb", "#db2777", "#16a34a", "#27272a"];
-const fmt = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const fmt = fmtMoney;
 // Valor compacto e inteiro para coluna estreita (histórico no celular):
 // "R$ 1,5" com a unidade "mil" embaixo. Nunca corta o número nem usa
 // reticências. O valor cheio continua no aria-label do gráfico e no
 // desktop, onde a coluna é larga.
 const fmtCompact = (v: number): { main: string; unit: string } => {
+  if (isDiscreetHidden()) return { main: "R$ ••••", unit: "" };
   const abs = Math.abs(v);
   const sign = v < 0 ? "-" : "";
   const one = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).replace(/,0$/, "");
@@ -131,6 +133,9 @@ export default function Page() {
   // conta, no mesmo padrão do aviso de nome. Null até ler, para o
   // card não piscar para quem já fechou.
   const [firstStepsDismissed, setFirstStepsDismissed] = useState<boolean | null>(null);
+  // Modo discreto: um toque oculta os valores, outro mostra. Só
+  // exibição, preferência deste aparelho por conta, sem migration.
+  const [discreet, setDiscreet] = useState(false);
   const [contasKind, setContasKind] = useState<"fixed" | "variable">("fixed");
   const [market, setMarket] = useState<Any>(null);
   const [marketCode, setMarketCode] = useState("");
@@ -212,6 +217,12 @@ export default function Page() {
       setNamePromptDismissed(localStorage.getItem(`myfinzy-name-prompt-dismissed:${user.email}`) === "1");
       setFirstStepsDismissed(localStorage.getItem(`myfinzy-first-steps-dismissed:${user.email}`) === "1");
       setMarketButtonVisible(localStorage.getItem(`myfinzy-market-button-hidden:${user.email}`) !== "1");
+      const savedDiscreet = localStorage.getItem(`myfinzy-discreet:${user.email}`) === "1";
+      setDiscreetHidden(savedDiscreet);
+      setDiscreet(savedDiscreet);
+    } else {
+      setDiscreetHidden(false);
+      setDiscreet(false);
     }
   }, [user?.email]);
   // Ao voltar do mercado, o botão nunca pode ficar preso em
@@ -233,6 +244,15 @@ export default function Page() {
       if (marketOpeningTimer.current) clearTimeout(marketOpeningTimer.current);
     };
   }, []);
+  const toggleDiscreet = () => {
+    const next = !discreet;
+    setDiscreetHidden(next);
+    setDiscreet(next);
+    if (user?.email) {
+      if (next) localStorage.setItem(`myfinzy-discreet:${user.email}`, "1");
+      else localStorage.removeItem(`myfinzy-discreet:${user.email}`);
+    }
+  };
   const toggleMarketButton = () => {
     const next = marketButtonVisible === false;
     setMarketButtonVisible(next);
@@ -382,7 +402,7 @@ export default function Page() {
     return { incomes, incomeTotal, cardRows, expenses, investments, billsTotal, expTotal, investPlanned, investDone, out, paid, remaining: incomeTotal - out - investPlanned, due, spending };
   }, [data, month]);
 
-  const health = useMemo(() => data ? computeFinancialHealth(data, month, user?.createdAt ? String(user.createdAt).slice(0, 7) : null) : null, [data, month, user?.createdAt]);
+  const health = useMemo(() => data ? computeFinancialHealth(data, month, user?.createdAt ? String(user.createdAt).slice(0, 7) : null, new Date(), fmtMoney) : null, [data, month, user?.createdAt, discreet]);
   const handleInstall = async () => {
     if (installEvt) {
       installEvt.prompt();
@@ -556,6 +576,7 @@ export default function Page() {
           <IconArrowRight size={16} className="shrink-0" />
         </button>}
         <div className="mt-auto space-y-1.5 border-t border-[var(--border)] pt-5 lg:desktop-sidebar-foot">
+          <button aria-pressed={discreet} aria-label={discreet ? "Modo discreto ligado, mostrar valores" : "Modo discreto desligado, ocultar valores"} title={discreet ? "Mostrar valores" : "Ocultar valores"} className={`flex w-full items-center gap-2.5 rounded-2xl px-3.5 py-3 text-[14px] font-semibold font-display lg:desktop-nav ${discreet ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "text-[var(--dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"}`} onClick={toggleDiscreet}>{discreet ? <IconEyeOff size={20} className="shrink-0" /> : <IconEye size={20} className="shrink-0" />}<span className="min-w-0 flex-1 whitespace-nowrap text-left">Modo discreto</span><span className="shrink-0 pl-1 text-xs font-bold">{discreet ? "Ligado" : "Desligado"}</span></button>
           <button className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-[15px] font-semibold text-[var(--dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] font-display lg:desktop-nav" onClick={() => { const d = !dark; setDark(d); document.documentElement.classList.toggle("dark", d); localStorage.setItem("financas-theme", d ? "dark" : "light"); }}>{dark ? <IconSun size={20} className="shrink-0" /> : <IconMoon size={20} className="shrink-0" />}{dark ? "Tema claro" : "Tema escuro"}</button>
           {user.isAdmin && <button onClick={() => setTab("admin")} aria-current={tab === "admin" ? "page" : undefined} className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-[15px] font-semibold font-display lg:desktop-nav ${tab === "admin" ? "bg-[var(--accent-soft)] text-[var(--accent)] lg:desktop-nav-active" : "text-[var(--dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"}`}><IconAdmin size={20} className="shrink-0" />Administração</button>}
           <button className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-[15px] font-semibold text-[var(--dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] font-display lg:desktop-nav" onClick={() => setSettingsOpen(true)}><IconSettings size={20} className="shrink-0" />Configurações</button>
@@ -565,9 +586,10 @@ export default function Page() {
       <header className="mb-5 flex items-center justify-between gap-1.5 lg:hidden">
         <div className="flex min-w-0 flex-1 items-center gap-1.5"><Logo size={34} /><div className="min-w-0 flex-1"><h1 className="flex flex-wrap items-center gap-x-1.5 gap-y-1"><span className="whitespace-nowrap text-[17px] font-bold leading-tight font-display">MyFinzy</span><PlanBadge premium={premium} trial={!!user.trial} trialDays={user.trialDaysLeft || 0} /></h1><p className="overflow-hidden whitespace-nowrap text-xs leading-snug text-[var(--dim)]" style={fitLine(user.name || user.email, 12, 300, 9.5)} title={user.email}>{user.name || user.email}</p></div></div>
         <div className="flex shrink-0 gap-1">
-          <button aria-label="Alternar tema" className="grid h-9 w-9 place-items-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--dim)]" onClick={() => { const d = !dark; setDark(d); document.documentElement.classList.toggle("dark", d); localStorage.setItem("financas-theme", d ? "dark" : "light"); }}>{dark ? <IconSun size={18} /> : <IconMoon size={18} />}</button>
-          {user.isAdmin && <button aria-label="Administração" title="Administração" className={`grid h-9 w-9 place-items-center rounded-full border border-[var(--border)] ${tab === "admin" ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "bg-[var(--surface)] text-[var(--dim)]"}`} onClick={() => setTab(tab === "admin" ? "balanco" : "admin")}><IconAdmin size={18} /></button>}
-          <button aria-label="Configurações" title="Configurações" className="grid h-9 w-9 place-items-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--dim)]" onClick={() => setSettingsOpen(true)}><IconSettings size={18} /></button>
+          <button aria-pressed={discreet} aria-label={discreet ? "Modo discreto ligado, mostrar valores" : "Modo discreto desligado, ocultar valores"} title={discreet ? "Mostrar valores" : "Ocultar valores"} className={`grid h-10 w-10 place-items-center rounded-full border ${discreet ? "border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--accent)]" : "border-[var(--border)] bg-[var(--surface)] text-[var(--dim)]"}`} onClick={toggleDiscreet}>{discreet ? <IconEyeOff size={19} /> : <IconEye size={19} />}</button>
+          <button aria-label="Alternar tema" className="grid h-10 w-10 place-items-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--dim)]" onClick={() => { const d = !dark; setDark(d); document.documentElement.classList.toggle("dark", d); localStorage.setItem("financas-theme", d ? "dark" : "light"); }}>{dark ? <IconSun size={18} /> : <IconMoon size={18} />}</button>
+          {user.isAdmin && <button aria-label="Administração" title="Administração" className={`grid h-10 w-10 place-items-center rounded-full border border-[var(--border)] ${tab === "admin" ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "bg-[var(--surface)] text-[var(--dim)]"}`} onClick={() => setTab(tab === "admin" ? "balanco" : "admin")}><IconAdmin size={18} /></button>}
+          <button aria-label="Configurações" title="Configurações" className="grid h-10 w-10 place-items-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--dim)]" onClick={() => setSettingsOpen(true)}><IconSettings size={18} /></button>
         </div>
       </header>
 
@@ -1096,6 +1118,8 @@ export default function Page() {
           data={data}
           startMonth={monthKey()}
           initialCardId={simulator.cardId}
+          discreet={discreet}
+          onToggleDiscreet={toggleDiscreet}
           onClose={() => setSimulator(null)}
           onAddInstallment={async (payload) => { await api("/api/items", { type: "installment", data: payload }); await load(); }}
         />
